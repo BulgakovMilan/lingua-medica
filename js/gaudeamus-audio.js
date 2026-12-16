@@ -9,18 +9,27 @@
 
   /**
    * Verified Public Domain archival vocal recordings of "Gaudeamus igitur"
-   * with acoustically refined & auditively verified line-by-line timestamps.
+   * with acoustically refined & auditively verified line-by-line timestamps
+   * (including explicit (bis) repeats).
    *
-   * Stanza 6 ("Vivat et res publica") intentionally has vocalAvailable: false
-   * because no verified open-licensed (PD/CC) vocal recording of stanza 6
-   * was available without anti-bot restrictions; spoken normative audio is
-   * provided instead, with zero fabricated timestamps.
+   * Each track carries its own complete stanza/line timeline so switching
+   * recordings never silently substitutes another track.
+   *
+   * Stanza 6 ("Vivat et res publica") currently has no directly accessible
+   * open-licensed (PD/CC) vocal recording without anti-bot restrictions;
+   * normative spoken audio is provided instead, with zero fabricated timestamps.
    */
+  const DEFAULT_TRACK_ID = 'loc1917';
+  const TRACK_ORDER = ['loc1917', 'leonhardt1902'];
+
   const TRACKS = {
     loc1917: {
       id: 'loc1917',
       src: './audio/gaudeamus-1917.mp3',
       duration: 186.11,
+      year: '1917 г.',
+      shortLabel: 'Баритон и оркестр (1917)',
+      coverageLabel: 'купл. 1–3, 7',
       title: 'Gaudeamus igitur (1917) — куплеты 1, 2, 3, 7',
       performer: 'Arthur Herschmann (баритон) и King’s Orchestra (дир. Edward T. King)',
       recorded: '15 февраля 1917 (Columbia A2226 / matrix 47360)',
@@ -28,141 +37,192 @@
       archiveUrl: 'https://archive.org/details/loc-jukebox-21451-gaudeamus-igitur',
       license: 'Public Domain Mark 1.0 (17 U.S.C. § 1401)',
       licenseUrl: 'https://creativecommons.org/publicdomain/mark/1.0/',
-      stanzas: [1, 2, 3, 7]
+      stanzas: [1, 2, 3, 7],
+      timeline: {
+        1: {
+          start: 7.97,
+          end: 45.02,
+          segments: [
+            { lineNo: 1, start: 7.97, end: 11.78, bis: false },
+            { lineNo: 2, start: 11.78, end: 15.52, bis: false },
+            { lineNo: 1, start: 15.52, end: 19.11, bis: true },
+            { lineNo: 2, start: 19.11, end: 22.80, bis: true },
+            { lineNo: 3, start: 22.80, end: 26.80, bis: false },
+            { lineNo: 4, start: 26.80, end: 30.66, bis: false },
+            { lineNo: 5, start: 30.66, end: 37.09, bis: false },
+            { lineNo: 5, start: 37.09, end: 45.02, bis: true }
+          ]
+        },
+        2: {
+          start: 50.08,
+          end: 88.92,
+          variantNotice: 'В записи 1917 г. строки 3–5 поются в традиционном варианте: «Vadite ad superos, transite ad inferos, ubi iam fuere».',
+          segments: [
+            { lineNo: 1, start: 50.08, end: 54.12, bis: false },
+            { lineNo: 2, start: 54.12, end: 57.80, bis: false },
+            { lineNo: 1, start: 57.80, end: 61.58, bis: true },
+            { lineNo: 2, start: 61.58, end: 65.45, bis: true },
+            { lineNo: 3, start: 65.45, end: 69.50, bis: false },
+            { lineNo: 4, start: 69.50, end: 73.28, bis: false },
+            { lineNo: 5, start: 73.28, end: 80.28, bis: false },
+            { lineNo: 5, start: 80.28, end: 88.92, bis: true }
+          ]
+        },
+        3: {
+          start: 93.88,
+          end: 132.79,
+          segments: [
+            { lineNo: 1, start: 93.88, end: 97.61, bis: false },
+            { lineNo: 2, start: 97.61, end: 101.53, bis: false },
+            { lineNo: 1, start: 101.53, end: 105.30, bis: true },
+            { lineNo: 2, start: 105.30, end: 109.17, bis: true },
+            { lineNo: 3, start: 109.17, end: 112.95, bis: false },
+            { lineNo: 4, start: 112.95, end: 117.17, bis: false },
+            { lineNo: 5, start: 117.17, end: 124.47, bis: false },
+            { lineNo: 5, start: 124.47, end: 132.79, bis: true }
+          ]
+        },
+        7: {
+          start: 138.01,
+          end: 180.01,
+          variantNotice: 'В записи 1917 г. в строке 2 звучит традиционный вариант «pereant osores» вместо «pereant dolores».',
+          segments: [
+            { lineNo: 1, start: 138.01, end: 142.09, bis: false },
+            { lineNo: 2, start: 142.09, end: 145.65, bis: false },
+            { lineNo: 1, start: 145.65, end: 149.59, bis: true },
+            { lineNo: 2, start: 149.59, end: 153.66, bis: true },
+            { lineNo: 3, start: 153.66, end: 157.71, bis: false },
+            { lineNo: 4, start: 157.71, end: 161.75, bis: false },
+            { lineNo: 5, start: 161.75, end: 169.18, bis: false },
+            { lineNo: 5, start: 169.18, end: 180.01, bis: true }
+          ]
+        }
+      }
     },
     leonhardt1902: {
       id: 'leonhardt1902',
-      src: './audio/gaudeamus-1902-s45.mp3',
-      duration: 77.30,
-      title: 'Gaudeamus igitur (1902) — куплеты 4 и 5',
+      src: './audio/gaudeamus-1902.mp3',
+      duration: 117.52,
+      year: '1902 г.',
+      shortLabel: 'Баритон и фортепиано (1902)',
+      coverageLabel: 'купл. 1, 4, 5',
+      title: 'Gaudeamus igitur (1902) — куплеты 1, 4, 5',
       performer: 'Robert Leonhardt (баритон) с фортепиано',
-      recorded: '1902 (Gramophone 42037, matrix 2759 B; фрагмент куплетов 4–5)',
+      recorded: '1902 (Gramophone 42037, matrix 2759 B; полная запись куплетов 1, 4, 5)',
       archive: 'Коллекция Irving S. Gilmore / Internet Archive (irvinggilmore06)',
       archiveUrl: 'https://archive.org/details/irvinggilmore06',
       license: 'Public Domain Mark 1.0',
       licenseUrl: 'https://creativecommons.org/publicdomain/mark/1.0/',
-      stanzas: [4, 5]
+      stanzas: [1, 4, 5],
+      timeline: {
+        1: {
+          start: 0.55,
+          end: 37.30,
+          segments: [
+            { lineNo: 1, start: 0.55, end: 4.50, bis: false },
+            { lineNo: 2, start: 4.50, end: 8.50, bis: false },
+            { lineNo: 1, start: 8.50, end: 12.25, bis: true },
+            { lineNo: 2, start: 12.25, end: 15.90, bis: true },
+            { lineNo: 3, start: 15.90, end: 19.70, bis: false },
+            { lineNo: 4, start: 19.70, end: 23.60, bis: false },
+            { lineNo: 5, start: 23.60, end: 29.80, bis: false },
+            { lineNo: 5, start: 29.80, end: 37.30, bis: true }
+          ]
+        },
+        4: {
+          start: 37.49,
+          end: 72.99,
+          segments: [
+            { lineNo: 1, start: 37.49, end: 41.39, bis: false },
+            { lineNo: 2, start: 41.39, end: 45.20, bis: false },
+            { lineNo: 1, start: 45.20, end: 48.89, bis: true },
+            { lineNo: 2, start: 48.89, end: 52.59, bis: true },
+            { lineNo: 3, start: 52.59, end: 56.39, bis: false },
+            { lineNo: 4, start: 56.39, end: 60.20, bis: false },
+            { lineNo: 5, start: 60.20, end: 66.07, bis: false },
+            { lineNo: 5, start: 66.07, end: 72.99, bis: true }
+          ]
+        },
+        5: {
+          start: 73.63,
+          end: 112.62,
+          segments: [
+            { lineNo: 1, start: 73.63, end: 77.46, bis: false },
+            { lineNo: 2, start: 77.46, end: 81.30, bis: false },
+            { lineNo: 1, start: 81.30, end: 85.08, bis: true },
+            { lineNo: 2, start: 85.08, end: 88.99, bis: true },
+            { lineNo: 3, start: 88.99, end: 92.76, bis: false },
+            { lineNo: 4, start: 92.76, end: 96.53, bis: false },
+            { lineNo: 5, start: 96.53, end: 103.28, bis: false },
+            { lineNo: 5, start: 103.28, end: 112.62, bis: true }
+          ]
+        }
+      }
     }
   };
 
-  // Exact timeline per stanza.
-  // Each segment maps directly to a lineNo and marks whether it is a (bis) repeat.
-  const STANZAS = {
-    1: {
-      vocalAvailable: true,
-      trackId: 'loc1917',
-      start: 7.97,
-      end: 45.02,
-      segments: [
-        { lineNo: 1, start: 7.97, end: 11.78, bis: false },
-        { lineNo: 2, start: 11.78, end: 15.52, bis: false },
-        { lineNo: 1, start: 15.52, end: 19.11, bis: true },
-        { lineNo: 2, start: 19.11, end: 22.80, bis: true },
-        { lineNo: 3, start: 22.80, end: 26.80, bis: false },
-        { lineNo: 4, start: 26.80, end: 30.66, bis: false },
-        { lineNo: 5, start: 30.66, end: 37.09, bis: false },
-        { lineNo: 5, start: 37.09, end: 45.02, bis: true }
-      ]
-    },
-    2: {
-      vocalAvailable: true,
-      trackId: 'loc1917',
-      start: 50.08,
-      end: 88.92,
-      variantNotice: 'В записи 1917 г. строки 3–5 поются в традиционном варианте: «Vadite ad superos, transite ad inferos, ubi iam fuere».',
-      segments: [
-        { lineNo: 1, start: 50.08, end: 54.12, bis: false },
-        { lineNo: 2, start: 54.12, end: 57.80, bis: false },
-        { lineNo: 1, start: 57.80, end: 61.58, bis: true },
-        { lineNo: 2, start: 61.58, end: 65.45, bis: true },
-        { lineNo: 3, start: 65.45, end: 69.50, bis: false },
-        { lineNo: 4, start: 69.50, end: 73.28, bis: false },
-        { lineNo: 5, start: 73.28, end: 80.28, bis: false },
-        { lineNo: 5, start: 80.28, end: 88.92, bis: true }
-      ]
-    },
-    3: {
-      vocalAvailable: true,
-      trackId: 'loc1917',
-      start: 93.88,
-      end: 132.79,
-      segments: [
-        { lineNo: 1, start: 93.88, end: 97.61, bis: false },
-        { lineNo: 2, start: 97.61, end: 101.53, bis: false },
-        { lineNo: 1, start: 101.53, end: 105.30, bis: true },
-        { lineNo: 2, start: 105.30, end: 109.17, bis: true },
-        { lineNo: 3, start: 109.17, end: 112.95, bis: false },
-        { lineNo: 4, start: 112.95, end: 117.17, bis: false },
-        { lineNo: 5, start: 117.17, end: 124.47, bis: false },
-        { lineNo: 5, start: 124.47, end: 132.79, bis: true }
-      ]
-    },
-    4: {
-      vocalAvailable: true,
-      trackId: 'leonhardt1902',
-      start: 0.81,
-      end: 36.31,
-      segments: [
-        { lineNo: 1, start: 0.81, end: 4.71, bis: false },
-        { lineNo: 2, start: 4.71, end: 8.52, bis: false },
-        { lineNo: 1, start: 8.52, end: 12.21, bis: true },
-        { lineNo: 2, start: 12.21, end: 15.91, bis: true },
-        { lineNo: 3, start: 15.91, end: 19.71, bis: false },
-        { lineNo: 4, start: 19.71, end: 23.52, bis: false },
-        { lineNo: 5, start: 23.52, end: 29.39, bis: false },
-        { lineNo: 5, start: 29.39, end: 36.31, bis: true }
-      ]
-    },
-    5: {
-      vocalAvailable: true,
-      trackId: 'leonhardt1902',
-      start: 36.95,
-      end: 75.94,
-      segments: [
-        { lineNo: 1, start: 36.95, end: 40.78, bis: false },
-        { lineNo: 2, start: 40.78, end: 44.62, bis: false },
-        { lineNo: 1, start: 44.62, end: 48.40, bis: true },
-        { lineNo: 2, start: 48.40, end: 52.31, bis: true },
-        { lineNo: 3, start: 52.31, end: 56.08, bis: false },
-        { lineNo: 4, start: 56.08, end: 59.85, bis: false },
-        { lineNo: 5, start: 59.85, end: 66.60, bis: false },
-        { lineNo: 5, start: 66.60, end: 75.94, bis: true }
-      ]
-    },
-    6: {
+  function resolveTrackId(trackId) {
+    return (trackId && TRACKS[trackId]) ? trackId : DEFAULT_TRACK_ID;
+  }
+
+  function getAlternativeTracksForStanza(stanzaNo, excludeTrackId) {
+    const out = [];
+    for (const tid of TRACK_ORDER) {
+      if (tid === excludeTrackId) continue;
+      const tr = TRACKS[tid];
+      if (tr && tr.timeline && tr.timeline[stanzaNo]) out.push(tid);
+    }
+    return out;
+  }
+
+  function getStanzaInfo(stanzaNo, trackId) {
+    const tid = resolveTrackId(trackId);
+    const tr = TRACKS[tid];
+    const entry = tr && tr.timeline ? tr.timeline[stanzaNo] : null;
+    if (entry) {
+      return {
+        vocalAvailable: true,
+        trackId: tid,
+        start: entry.start,
+        end: entry.end,
+        variantNotice: entry.variantNotice || null,
+        segments: entry.segments,
+        alternatives: getAlternativeTracksForStanza(stanzaNo, tid)
+      };
+    }
+    const alternatives = getAlternativeTracksForStanza(stanzaNo, tid);
+    return {
       vocalAvailable: false,
-      trackId: null,
+      trackId: tid,
       start: null,
       end: null,
-      unavailableReason: 'Проверенная вокальная запись 6-го куплета под свободной лицензией (PD/CC) недоступна; используйте режим «Прочитать» для нормативного произношения.',
-      segments: []
-    },
-    7: {
-      vocalAvailable: true,
-      trackId: 'loc1917',
-      start: 138.01,
-      end: 180.01,
-      variantNotice: 'В записи 1917 г. в строке 2 звучит традиционный вариант «pereant osores» вместо «pereant dolores».',
-      segments: [
-        { lineNo: 1, start: 138.01, end: 142.09, bis: false },
-        { lineNo: 2, start: 142.09, end: 145.65, bis: false },
-        { lineNo: 1, start: 145.65, end: 149.59, bis: true },
-        { lineNo: 2, start: 149.59, end: 153.66, bis: true },
-        { lineNo: 3, start: 153.66, end: 157.71, bis: false },
-        { lineNo: 4, start: 157.71, end: 161.75, bis: false },
-        { lineNo: 5, start: 161.75, end: 169.18, bis: false },
-        { lineNo: 5, start: 169.18, end: 180.01, bis: true }
-      ]
-    }
-  };
+      variantNotice: null,
+      segments: [],
+      alternatives,
+      unavailableReason: alternatives.length
+        ? `В выбранной записи (${tr.year}) этого куплета нет — он доступен в записи ${TRACKS[alternatives[0]].year}`
+        : 'Свободной вокальной записи 6-го куплета (PD/CC) пока нет — доступно нормативное учебное чтение.'
+    };
+  }
 
-  function getLineVocalRange(stanzaNo, lineNo, includeBisPair) {
-    const st = STANZAS[stanzaNo];
+  // Backward-compatible summary map (primary track per covered stanza across verified archive)
+  const STANZAS = {};
+  for (let s = 1; s <= 7; s++) {
+    const primary = getStanzaInfo(s, DEFAULT_TRACK_ID);
+    if (primary.vocalAvailable) {
+      STANZAS[s] = primary;
+    } else if (primary.alternatives.length) {
+      STANZAS[s] = getStanzaInfo(s, primary.alternatives[0]);
+    } else {
+      STANZAS[s] = primary;
+    }
+  }
+
+  function getLineVocalRange(stanzaNo, lineNo, includeBisPair, trackId) {
+    const st = trackId ? getStanzaInfo(stanzaNo, trackId) : STANZAS[stanzaNo];
     if (!st || !st.vocalAvailable) return null;
     const matches = st.segments.filter(s => s.lineNo === lineNo);
     if (!matches.length) return null;
-    // For lines 1-2 (sung as a pair twice) or line 5 (sung twice):
-    // Default returns the primary first singing; if includeBisPair && lineNo === 5, plays both repeats seamlessly.
     if (includeBisPair && lineNo === 5 && matches.length >= 2) {
       return { trackId: st.trackId, start: matches[0].start, end: matches[matches.length - 1].end, bis: true };
     }
@@ -170,9 +230,10 @@
   }
 
   function findActiveSegment(trackId, timeSec) {
-    for (const [sKey, st] of Object.entries(STANZAS)) {
-      if (!st.vocalAvailable || st.trackId !== trackId) continue;
-      for (const seg of st.segments) {
+    const tr = TRACKS[trackId];
+    if (!tr || !tr.timeline) return null;
+    for (const [sKey, entry] of Object.entries(tr.timeline)) {
+      for (const seg of entry.segments) {
         if (timeSec >= seg.start - 0.05 && timeSec < seg.end) {
           return { stanza: Number(sKey), lineNo: seg.lineNo, bis: seg.bis, start: seg.start, end: seg.end };
         }
@@ -182,8 +243,12 @@
   }
 
   return {
+    DEFAULT_TRACK_ID,
+    TRACK_ORDER,
     TRACKS,
     STANZAS,
+    getStanzaInfo,
+    getAlternativeTracksForStanza,
     getLineVocalRange,
     findActiveSegment
   };

@@ -60,7 +60,7 @@
     gaudRevealedLines: s0.gaudRevealedLines,
     gaudLoopLine: s0.gaudLoopLine,
     gaudAutoScroll: s0.gaudAutoScroll,
-    gaudTrackMode: s0.gaudTrackMode || 'auto',
+    gaudTrackMode: s0.gaudTrackMode || GAUD_AUDIO.DEFAULT_TRACK_ID || 'loc1917',
     gaudWordTipSeen: !!s0.gaudWordTipSeen,
     onboardingDismissed: !!s0.onboardingDismissed,
     storagePersistent: loaded.persistent,
@@ -316,22 +316,23 @@
   }
 
   function getPreferredVocalTrackId() {
-    if (app.gaudTrackMode === 'loc1917' || app.gaudTrackMode === 'leonhardt1902') {
+    if (app.gaudTrackMode && GAUD_AUDIO.TRACKS[app.gaudTrackMode]) {
       return app.gaudTrackMode;
     }
-    if (app.gaudActiveStanza === 4 || app.gaudActiveStanza === 5) return 'leonhardt1902';
-    return 'loc1917';
+    return GAUD_AUDIO.DEFAULT_TRACK_ID || 'loc1917';
   }
 
   function updateGaudeamusTrackButtons() {
+    const activeTid = getPreferredVocalTrackId();
     document.querySelectorAll('#gaud-track-pills [data-gaud-track]').forEach(btn => {
-      const active = btn.dataset.gaudTrack === app.gaudTrackMode;
+      const active = btn.dataset.gaudTrack === activeTid;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', String(active));
     });
     const dot = document.getElementById('gaud-opts-dot');
     if (dot) {
-      const hasCustom = app.gaudLoopLine || !app.gaudAutoScroll || app.gaudTrackMode !== 'auto';
+      const defTid = GAUD_AUDIO.DEFAULT_TRACK_ID || 'loc1917';
+      const hasCustom = app.gaudLoopLine || !app.gaudAutoScroll || activeTid !== defTid;
       dot.classList.toggle('hidden', !hasCustom);
     }
   }
@@ -413,10 +414,11 @@
       if (tDur && durStr !== lastDurTimeStr) { tDur.textContent = durStr; lastDurTimeStr = durStr; }
 
       if (sub) {
-        const yearTag = info.trackId === 'loc1917' ? '1917 г.' : '1902 г.';
+        const yearTag = tr.year || (info.trackId === 'loc1917' ? '1917 г.' : '1902 г.');
+        const covTag = tr.coverageLabel || '';
         const loopTag = app.gaudLoopLine ? ' · Повтор' : '';
         const seg = GAUD_AUDIO.findActiveSegment(info.trackId, curSec);
-        let nextSub = `Вокал ${yearTag} (${info.trackId === 'loc1917' ? 'купл. 1–3, 7' : 'купл. 4–5'})${loopTag}`;
+        let nextSub = `${tr.shortLabel} · ${covTag}${loopTag}`;
         if (info.active && seg) {
           nextSub = `Куплет ${seg.stanza}, стр. ${seg.lineNo}${seg.bis ? ' (bis)' : ''} · ${yearTag}${loopTag}`;
           setActiveSingingHighlight(`${seg.stanza}:${seg.lineNo}`);
@@ -451,9 +453,9 @@
       if (tDur && durStr !== lastDurTimeStr) { tDur.textContent = durStr; lastDurTimeStr = durStr; }
       if (sub) {
         const loopTag = app.gaudLoopLine ? ' · Повтор' : '';
-        const idleSub = tid === 'leonhardt1902'
-          ? `Вокал 1902 г. (купл. 4–5)${loopTag} · выберите строку или куплет`
-          : `Вокал 1917 г. (купл. 1–3, 7)${loopTag} · выберите строку или куплет`;
+        const idleSub = tr
+          ? `${tr.shortLabel} · ${tr.coverageLabel}${loopTag}`
+          : `Баритон и оркестр (1917) · купл. 1–3, 7${loopTag}`;
         if (idleSub !== lastSubText) { sub.textContent = idleSub; lastSubText = idleSub; }
       }
       updateFollowPill();
@@ -463,7 +465,6 @@
   // --- Static SVG Icon Hydration (Zero Emoji, preserving pre-populated text for CLS <= 0.05) ---
   function initStaticIcons() {
     const setHtml = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
-    setHtml('ico-stats-slot', ICO.svg('bar-chart', 'lm-ico lm-ico-sm'));
     setHtml('ico-settings-slot', ICO.svg('settings', 'lm-ico'));
     setHtml('ico-search-slot', ICO.svg('search', 'lm-ico lm-ico-sm'));
     setHtml('ico-filter-slot', ICO.svg('filter', 'lm-ico lm-ico-sm'));
@@ -546,9 +547,9 @@
       const t1 = GAUD_AUDIO.TRACKS.loc1917;
       const t2 = GAUD_AUDIO.TRACKS.leonhardt1902;
       licBox.innerHTML = `
-        <div><strong>Куплеты 1, 2, 3, 7:</strong> ${escapeHtml(t1.performer)}, ${escapeHtml(t1.recorded)}. Архив: <a href="${t1.archiveUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t1.archive)}</a>. Лицензия: <a href="${t1.licenseUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t1.license)}</a>.</div>
-        <div><strong>Куплеты 4 и 5:</strong> ${escapeHtml(t2.performer)}, ${escapeHtml(t2.recorded)}. Архив: <a href="${t2.archiveUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t2.archive)}</a>. Лицензия: <a href="${t2.licenseUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t2.license)}</a>.</div>
-        <div><strong>Куплет 6 (Vivat et res publica):</strong> свободная вокальная запись (PD/CC) отсутствует; для всех 5 строк доступно нормативное чтение.</div>
+        <div><strong>По умолчанию — ${escapeHtml(t1.shortLabel)} (куплеты 1, 2, 3, 7):</strong> ${escapeHtml(t1.performer)}, ${escapeHtml(t1.recorded)}. Архив: <a href="${t1.archiveUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t1.archive)}</a>. Лицензия: <a href="${t1.licenseUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t1.license)}</a>.</div>
+        <div><strong>Альтернатива — ${escapeHtml(t2.shortLabel)} (куплеты 1, 4, 5):</strong> ${escapeHtml(t2.performer)}, ${escapeHtml(t2.recorded)}. Архив: <a href="${t2.archiveUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t2.archive)}</a>. Лицензия: <a href="${t2.licenseUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t2.license)}</a>.</div>
+        <div><strong>Куплет 6 (Vivat et res publica):</strong> свободная вокальная запись под открытой лицензией (PD/CC) без ограничений доступа пока отсутствует; неполные записи не выдаются за полный 7-куплетный гимн — для всех 5 строк куплета доступно нормативное учебное чтение.</div>
       `;
     }
   }
@@ -927,8 +928,14 @@
     setText('stat-sem2', p.sem2.mastered);
 
     const reqTotal = Math.max(1, p.requiredTotal);
-    document.getElementById('bar-mastered').style.width = ((p.requiredMastered / reqTotal) * 100).toFixed(1) + '%';
+    const ratio = p.requiredMastered / reqTotal;
+    document.getElementById('bar-mastered').style.width = (ratio * 100).toFixed(1) + '%';
     document.getElementById('bar-review').style.width = ((p.requiredReview / reqTotal) * 100).toFixed(1) + '%';
+    const ringArc = document.getElementById('ring-mastered-arc');
+    if (ringArc) {
+      const circ = 46.5;
+      ringArc.setAttribute('stroke-dashoffset', (circ * (1 - Math.min(1, Math.max(0, ratio)))).toFixed(2));
+    }
 
     const duePill = document.querySelector('#range-pills [data-range="due"]');
     if (duePill) duePill.textContent = p.dueCount > 0 ? `Пора повторить (${p.dueCount})` : 'Пора повторить';
@@ -2116,7 +2123,8 @@
     const line = st && st.lines.find(l => l.lineNo === lineNo);
     const existing = document.querySelector(`[data-gaud-line="${stanzaNo}:${lineNo}"]`);
     if (!st || !line || !existing) return;
-    const audioSt = GAUD_AUDIO.STANZAS[st.stanza] || { vocalAvailable: false };
+    const activeTid = getPreferredVocalTrackId();
+    const audioSt = GAUD_AUDIO.getStanzaInfo(st.stanza, activeTid);
     const tpl = document.createElement('template');
     tpl.innerHTML = buildGaudeamusLineHtml(st, line, audioSt).trim();
     const fresh = tpl.content.firstElementChild;
@@ -2130,17 +2138,24 @@
 
   function renderGaudeamus() {
     const container = document.getElementById('gaud-container');
+    const activeTid = getPreferredVocalTrackId();
+    const activeTrack = GAUD_AUDIO.TRACKS[activeTid];
     const list = app.gaudActiveStanza === 0
       ? GAUDEAMUS
       : GAUDEAMUS.filter(st => st.stanza === app.gaudActiveStanza);
 
     container.innerHTML = list.map((st, listIdx) => {
       const mastered = app.gaudStanzaStatus[st.stanza] === 'mastered';
-      const audioSt = GAUD_AUDIO.STANZAS[st.stanza] || { vocalAvailable: false };
-      const trackMeta = audioSt.trackId ? GAUD_AUDIO.TRACKS[audioSt.trackId] : null;
-      const trackBadge = audioSt.vocalAvailable && trackMeta
-        ? `<span class="lm-sem-tag">${audioSt.trackId === 'loc1917' ? 'Вокал 1917 г.' : 'Вокал 1902 г.'}</span>`
-        : `<span class="lm-sem-tag">Только чтение</span>`;
+      const audioSt = GAUD_AUDIO.getStanzaInfo(st.stanza, activeTid);
+      const altTid = (!audioSt.vocalAvailable && audioSt.alternatives && audioSt.alternatives.length)
+        ? audioSt.alternatives[0]
+        : null;
+      const altTrack = altTid ? GAUD_AUDIO.TRACKS[altTid] : null;
+      const trackBadge = audioSt.vocalAvailable && activeTrack
+        ? `<span class="lm-sem-tag">Вокал ${escapeHtml(activeTrack.year)}</span>`
+        : (altTrack
+          ? `<span class="lm-sem-tag">Есть в ${escapeHtml(altTrack.year)}</span>`
+          : `<span class="lm-sem-tag">Только чтение</span>`);
 
       return `
         <article data-stanza="${st.stanza}" class="lm-card ${mastered ? 'is-mastered' : ''}">
@@ -2155,8 +2170,8 @@
               </button>
               <button type="button" data-gaud-sing-stanza="${st.stanza}" ${audioSt.vocalAvailable ? '' : 'disabled'}
                 class="lm-btn ${audioSt.vocalAvailable ? 'lm-btn-primary' : 'lm-btn-surface'}"
-                title="${audioSt.vocalAvailable ? 'Вокальное исполнение куплета' : escapeHtml(audioSt.unavailableReason || 'Вокальная запись недоступна')}">
-                ${ICO.svg('music', 'lm-ico lm-ico-sm')}<span>${audioSt.vocalAvailable ? 'Как поётся' : 'Без вокала'}</span>
+                title="${audioSt.vocalAvailable ? escapeHtml('Вокальное исполнение куплета (' + activeTrack.year + ')') : escapeHtml(audioSt.unavailableReason || 'Вокальная запись недоступна')}">
+                ${ICO.svg('music', 'lm-ico lm-ico-sm')}<span>${audioSt.vocalAvailable ? 'Как поётся' : 'Нет в записи'}</span>
               </button>
               <button type="button" data-gaud-master="${st.stanza}" class="lm-act-btn ${mastered ? 'is-mastered' : ''}" aria-pressed="${mastered}">
                 ${ICO.svg(mastered ? 'check-circle' : 'check', 'lm-ico lm-ico-sm')}<span>Выучил</span>
@@ -2165,7 +2180,14 @@
           </div>
 
           ${(listIdx === 0 && !app.gaudWordTipSeen && app.gaudMode !== 'train-la') ? `<div id="gaud-word-tip" class="lm-gaud-word-tip">Нажмите на любое слово в строке или кнопку «Пословно», чтобы увидеть перевод слов этой строки.</div>` : ''}
-          ${!audioSt.vocalAvailable ? `<div style="margin-bottom:8px;font-size:12.5px;color:var(--muted);">Открытой вокальной записи 6-го куплета нет — доступно нормативное учебное чтение.</div>` : ''}
+          ${(!audioSt.vocalAvailable && altTrack) ? `
+            <div class="lm-gaud-alt-bar">
+              <span>В выбранной записи (${escapeHtml(activeTrack.year)}) этого куплета нет — он доступен в записи ${escapeHtml(altTrack.year)}</span>
+              <button type="button" data-gaud-switch-track="${altTid}:${st.stanza}" class="lm-gaud-alt-btn">
+                ${ICO.svg('music', 'lm-ico lm-ico-sm')}<span>Переключить на ${escapeHtml(altTrack.year)}</span>
+              </button>
+            </div>` : ''}
+          ${(!audioSt.vocalAvailable && !altTrack) ? `<div style="margin-bottom:8px;font-size:12.5px;color:var(--muted);">Свободной вокальной записи 6-го куплета (PD/CC) пока нет — доступно нормативное учебное чтение.</div>` : ''}
 
           <div class="lm-gaud-lines">
             ${st.lines.map(line => buildGaudeamusLineHtml(st, line, audioSt)).join('')}
@@ -3214,27 +3236,61 @@
     }, opts || {}));
   }
 
+  function switchVocalRecording(nextTrackId, autoPlayStanzaNo) {
+    const tr = GAUD_AUDIO.TRACKS[nextTrackId];
+    if (!tr) return;
+    app.gaudTrackMode = nextTrackId;
+    app.activeVocalTrackId = nextTrackId;
+    syncControlsFromState();
+    saveState();
+    if (app.tab === 'gaudeamus') renderGaudeamus();
+    if (autoPlayStanzaNo) {
+      const ast = GAUD_AUDIO.getStanzaInfo(autoPlayStanzaNo, nextTrackId);
+      if (ast && ast.vocalAvailable) {
+        startVocalTrack(nextTrackId, {
+          start: ast.start,
+          end: ast.end,
+          stanza: autoPlayStanzaNo,
+          label: `Вокал (${tr.year}): Куплет ${autoPlayStanzaNo}`
+        });
+        showToast(`Выбрана запись: ${tr.shortLabel}`);
+        return;
+      }
+    }
+    startVocalTrack(nextTrackId, { start: 0, end: null });
+    showToast(`Выбрана запись: ${tr.shortLabel}`);
+  }
+
   document.getElementById('gaud-player-play').addEventListener('click', () => {
     const st = speechCtrl.getState();
-    if (st.activeKind === 'vocal') {
+    const activeTid = getPreferredVocalTrackId();
+    if (st.activeKind === 'vocal' && app.activeVocalTrackId === activeTid) {
       speechCtrl.togglePause();
       return;
     }
     if (app.gaudActiveStanza > 0) {
-      const ast = GAUD_AUDIO.STANZAS[app.gaudActiveStanza];
+      const ast = GAUD_AUDIO.getStanzaInfo(app.gaudActiveStanza, activeTid);
       if (ast && ast.vocalAvailable) {
-        startVocalTrack(ast.trackId, {
+        startVocalTrack(activeTid, {
           start: ast.start,
           end: ast.end,
           stanza: app.gaudActiveStanza,
           label: `Вокал: Куплет ${app.gaudActiveStanza}`
         });
+      } else if (ast && ast.alternatives && ast.alternatives.length) {
+        const altTid = ast.alternatives[0];
+        const altTr = GAUD_AUDIO.TRACKS[altTid];
+        showToast(`Куплета ${app.gaudActiveStanza} нет в текущей записи`, {
+          actionLabel: `Переключить на ${altTr.year}`,
+          durationMs: 5500,
+          onAction: () => switchVocalRecording(altTid, app.gaudActiveStanza)
+        });
       } else {
-        showToast('Для 6-го куплета вокальная запись недоступна — доступно нормативное чтение.');
+        showToast('Для 6-го куплета свободная вокальная запись пока недоступна — используйте «Прочитать».');
       }
       return;
     }
-    startVocalTrack(getPreferredVocalTrackId(), { start: 0, end: null });
+    startVocalTrack(activeTid, { start: 0, end: null });
   });
 
   document.getElementById('gaud-player-stop').addEventListener('click', () => {
@@ -3267,17 +3323,12 @@
     const btn = e.target.closest('[data-gaud-track]');
     if (!btn) return;
     const mode = btn.dataset.gaudTrack;
-    app.gaudTrackMode = mode;
-    app.activeVocalTrackId = getPreferredVocalTrackId();
-    syncControlsFromState();
-    saveState();
+    if (!GAUD_AUDIO.TRACKS[mode]) return;
     closeGaudPopovers();
-    if (mode === 'loc1917' || mode === 'leonhardt1902') {
-      startVocalTrack(mode, { start: 0, end: null });
-    } else {
-      if (speechCtrl.getState().activeKind !== 'vocal') updateVocalPlayerUI({ active: false });
-      showToast('Автовыбор вокальной записи по куплету');
-    }
+    const targetStanza = app.gaudActiveStanza > 0 && GAUD_AUDIO.getStanzaInfo(app.gaudActiveStanza, mode).vocalAvailable
+      ? app.gaudActiveStanza
+      : null;
+    switchVocalRecording(mode, targetStanza);
   });
 
   // Scrubber state-machine (ENG-P1-3): preview on input, single commit on change, guaranteed release on cancel/blur/window pointerup!
@@ -3357,10 +3408,6 @@
     const btn = e.target.closest('[data-gaud-stanza]');
     if (!btn) return;
     app.gaudActiveStanza = Number(btn.dataset.gaudStanza);
-    if (app.gaudTrackMode === 'auto' && speechCtrl.getState().activeKind !== 'vocal') {
-      app.activeVocalTrackId = getPreferredVocalTrackId();
-      updateVocalPlayerUI({ active: false });
-    }
     syncControlsFromState();
     saveState();
     renderGaudeamus();
@@ -3485,15 +3532,22 @@
       }
       return;
     }
+    const switchTr = e.target.closest('[data-gaud-switch-track]');
+    if (switchTr) {
+      const [tid, stStr] = switchTr.dataset.gaudSwitchTrack.split(':');
+      switchVocalRecording(tid, Number(stStr) || null);
+      return;
+    }
     const singSt = e.target.closest('[data-gaud-sing-stanza]');
     if (singSt) {
       const sn = Number(singSt.dataset.gaudSingStanza);
-      const ast = GAUD_AUDIO.STANZAS[sn];
+      const activeTid = getPreferredVocalTrackId();
+      const ast = GAUD_AUDIO.getStanzaInfo(sn, activeTid);
       if (!ast || !ast.vocalAvailable) {
-        showToast('Для 6-го куплета вокальная запись недоступна.');
+        showToast((ast && ast.unavailableReason) || 'Вокальная запись для этого куплета недоступна.');
         return;
       }
-      startVocalTrack(ast.trackId, {
+      startVocalTrack(activeTid, {
         start: ast.start,
         end: ast.end,
         stanza: sn,
@@ -3513,9 +3567,10 @@
     const singLn = e.target.closest('[data-gaud-sing-line]');
     if (singLn) {
       const [sn, lno] = singLn.dataset.gaudSingLine.split(':').map(Number);
-      const rng = GAUD_AUDIO.getLineVocalRange(sn, lno, false);
+      const activeTid = getPreferredVocalTrackId();
+      const rng = GAUD_AUDIO.getLineVocalRange(sn, lno, false, activeTid);
       if (!rng) {
-        showToast('Вокальный фрагмент для этой строки недоступен.');
+        showToast('Вокальный фрагмент для этой строки отсутствует в выбранной записи.');
         return;
       }
       startVocalTrack(rng.trackId, {

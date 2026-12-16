@@ -336,3 +336,51 @@ test('Gaudeamus word-by-word glossary covers 100% of words across all 7 stanzas 
   assert.ok(!appJsText.includes('Словарь и грамматический разбор куплета'), 'Stanza-bottom dictionary table must be replaced by per-line translation');
   assert.ok(cssText.includes('repeat(2, minmax(0, 1fr))'), 'Phonetics grid must use minmax(0, 1fr) for identical card widths');
 });
+
+test('Gaudeamus multi-track architecture enforces explicit track choice without silent substitution, and SVG brand mark uses 100% paths', () => {
+  assert.equal(GAUD_AUDIO.DEFAULT_TRACK_ID, 'loc1917');
+  assert.deepEqual(GAUD_AUDIO.TRACKS.loc1917.stanzas, [1, 2, 3, 7]);
+  assert.deepEqual(GAUD_AUDIO.TRACKS.leonhardt1902.stanzas, [1, 4, 5]);
+
+  // Legacy 'auto' migrates cleanly to default 'loc1917'
+  assert.equal(LatinState.sanitizeState({ gaudTrackMode: 'auto' }).gaudTrackMode, 'loc1917');
+  assert.equal(LatinState.sanitizeState({ gaudTrackMode: 'leonhardt1902' }).gaudTrackMode, 'leonhardt1902');
+
+  // Stanza 1 is available in BOTH verified PD tracks with distinct timelines!
+  const s1_1917 = GAUD_AUDIO.getStanzaInfo(1, 'loc1917');
+  const s1_1902 = GAUD_AUDIO.getStanzaInfo(1, 'leonhardt1902');
+  assert.equal(s1_1917.vocalAvailable, true);
+  assert.equal(s1_1902.vocalAvailable, true);
+  assert.equal(s1_1917.trackId, 'loc1917');
+  assert.equal(s1_1902.trackId, 'leonhardt1902');
+  assert.equal(s1_1902.segments.length, 8);
+  assert.equal(GAUD_AUDIO.findActiveSegment('leonhardt1902', 2.0)?.stanza, 1);
+  assert.equal(GAUD_AUDIO.findActiveSegment('leonhardt1902', 39.0)?.stanza, 4);
+  assert.equal(GAUD_AUDIO.findActiveSegment('leonhardt1902', 75.0)?.stanza, 5);
+
+  // Stanza 4 on loc1917 MUST NOT silently substitute leonhardt1902; exposes explicit alternative instead
+  const s4_on_1917 = GAUD_AUDIO.getStanzaInfo(4, 'loc1917');
+  assert.equal(s4_on_1917.vocalAvailable, false);
+  assert.deepEqual(s4_on_1917.alternatives, ['leonhardt1902']);
+  assert.equal(GAUD_AUDIO.getLineVocalRange(4, 1, false, 'loc1917'), null);
+  assert.ok(GAUD_AUDIO.getLineVocalRange(4, 1, false, 'leonhardt1902'));
+
+  // Stanza 2 on leonhardt1902 exposes explicit alternative loc1917
+  const s2_on_1902 = GAUD_AUDIO.getStanzaInfo(2, 'leonhardt1902');
+  assert.equal(s2_on_1902.vocalAvailable, false);
+  assert.deepEqual(s2_on_1902.alternatives, ['loc1917']);
+
+  // Stanza 6 honestly has zero vocal recordings and zero fabricated timestamps
+  const s6 = GAUD_AUDIO.getStanzaInfo(6, 'loc1917');
+  assert.equal(s6.vocalAvailable, false);
+  assert.deepEqual(s6.alternatives, []);
+
+  // Vector medallion & favicon must contain 0 <text> nodes (100% font-independent vector paths)
+  const favicon = fs.readFileSync(path.join(ROOT, 'assets', 'favicon.svg'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(!/<text\b/i.test(favicon), 'favicon.svg must not use font-dependent <text>');
+  assert.match(favicon, /<circle\b/);
+  assert.match(favicon, /<path\b/);
+  assert.match(html, /class="lm-medallion"/);
+  assert.ok(!/class="lm-crest"/.test(html), 'Old placeholder div.lm-crest must be replaced by vector medallion');
+});

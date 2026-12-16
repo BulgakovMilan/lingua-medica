@@ -15,9 +15,9 @@
 
 ## Источники и лицензии аудиоматериалов
 
-- **Вокал *Gaudeamus igitur* (куплеты 1, 2, 3, 7):** `audio/gaudeamus-1917.mp3` — Arthur Herschmann (баритон) & King's Orchestra, 15.02.1917, Library of Congress National Jukebox / Internet Archive (`loc-jukebox-21451-gaudeamus-igitur`). Лицензия: **Public Domain Mark 1.0**.
-- **Вокал *Gaudeamus igitur* (куплеты 4, 5):** `audio/gaudeamus-1902-s45.mp3` — Robert Leonhardt (баритон и фортепиано), 1902, Internet Archive (`irvinggilmore06`). Лицензия: **Public Domain Mark 1.0**.
-- **Куплет 6 (*Vivat et res publica*):** свободной вокальной записи в проверенных открытых архивах без ограничений доступа не найдено; в интерфейсе честно указана недоступность вокального фрагмента и доступно нормативное чтение.
+- **Вокал *Gaudeamus igitur* (по умолчанию — куплеты 1, 2, 3, 7):** `audio/gaudeamus-1917.mp3` — Arthur Herschmann (баритон) & King's Orchestra, 15.02.1917, Library of Congress National Jukebox / Internet Archive (`loc-jukebox-21451-gaudeamus-igitur`). Лицензия: **Public Domain Mark 1.0**.
+- **Вокал *Gaudeamus igitur* (альтернатива — куплеты 1, 4, 5):** `audio/gaudeamus-1902.mp3` — полная запись Robert Leonhardt (баритон и фортепиано), 1902, Internet Archive (`irvinggilmore06`). Лицензия: **Public Domain Mark 1.0**. Выбор исполнения запоминается в `localStorage`; если выбранный куплет отсутствует в активной записи, интерфейс явно предлагает переключиться без скрытой подмены.
+- **Куплет 6 (*Vivat et res publica*):** свободной вокальной записи в проверенных открытых архивах без ограничений доступа не найдено (запись Caltech Glee Club CC0 на IMSLP закрыта капчей `IMSLP - Bot Check`, а коммерческие/университетские сайты без открытой лицензии не включаются); в интерфейсе честно указана недоступность вокального фрагмента и доступно нормативное чтение.
 - **Нормативное чтение афоризмов и строк гимна:** `audio/la/*.mp3` и `audio/gaud-read/*.mp3` — локально синтезированы мягким тёплым мужским академическим голосом (`aidar`, Silero TTS v3.1 RU, MIT, естественный темп 95%) с явной простановкой латинских ударений, разделением зияний и тёплым студийным мастерингом.
 
 ## Проверка локально
