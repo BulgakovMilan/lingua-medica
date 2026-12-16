@@ -3,7 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Латынь 1–216 · Семестры 1–2 и Gaudeamus</title>
+  <title>Lingua Medica — Академическая платформа по медицинской латыни</title>
+  <meta name="description" content="Академическая учебная платформа по медицинской латыни для студентов и преподавателей: 216 афоризмов двух семестров, нормативная озвучка, тренажёр, зачёт, фонетика и гимн Gaudeamus с вокальным исполнением." />
+  <meta name="theme-color" content="#7C2232" />
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+
+  <!-- Open Graph & Messenger Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ru_RU" />
+  <meta property="og:site_name" content="Lingua Medica" />
+  <meta property="og:title" content="Lingua Medica — Медицинская латынь (1–2 семестр и Gaudeamus)" />
+  <meta property="og:description" content="216 латинских афоризмов с разбором и нормативным произношением, тренажёр, устный зачёт и студенческий гимн Gaudeamus с вокальным исполнением." />
+  <meta property="og:url" content="https://bulgakovmilan.github.io/lingua-medica/" />
+  <meta property="og:image" content="https://bulgakovmilan.github.io/lingua-medica/assets/og-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Lingua Medica — Медицинская латынь" />
+  <meta name="twitter:description" content="216 афоризмов, нормативное произношение, тренажёр, зачёт и гимн Gaudeamus." />
+  <meta name="twitter:image" content="https://bulgakovmilan.github.io/lingua-medica/assets/og-card.png" />
+
+  <!-- Pre-paint theme & hide-mode boot (prevents flicker on reload) -->
   <script>
     (function () {
       try {
@@ -20,2548 +41,700 @@
       } catch (e) {}
     })();
   </script>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/design-system.css" />
+
+  <script src="./js/icons.js"></script>
   <script src="./js/state.js"></script>
   <script src="./js/speech.js"></script>
   <script src="./js/aphorisms-data.js"></script>
   <script src="./js/gaudeamus-data.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg: #FAF8F5;
-      --surface: #FFFFFF;
-      --surface-alt: #FAF8F5;
-      --surface-hover: #F3EFE8;
-      --ink: #1E2430;
-      --muted: #5F6878;
-      --border: #E6E0D6;
-      --border-soft: #EDE8DF;
-      --accent: #8B2635;
-      --accent-hover: #711D2A;
-      --accent-soft: #FDF2F3;
-      --accent-soft-border: #F5D0D5;
-      --stress: #9F1239;
-      --stress-underline: rgba(159, 18, 57, 0.35);
-    }
-    html[data-theme="dark"] {
-      --bg: #12151C;
-      --surface: #1A1F29;
-      --surface-alt: #222836;
-      --surface-hover: #2A3142;
-      --ink: #ECEEF2;
-      --muted: #A3ACBE;
-      --border: #2E3647;
-      --border-soft: #262D3C;
-      --accent: #B53849;
-      --accent-hover: #C84B5C;
-      --accent-soft: #2D1A20;
-      --accent-soft-border: #592C36;
-      --stress: #FB7185;
-      --stress-underline: rgba(251, 113, 133, 0.45);
-    }
-    body {
-      font-family: 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background-color: var(--bg);
-      color: var(--ink);
-      -webkit-font-smoothing: antialiased;
-    }
-    .font-latin {
-      font-family: 'Noto Serif', 'Times New Roman', Georgia, serif;
-    }
-    .stressed-vowel {
-      position: relative;
-      display: inline-block;
-      color: var(--stress);
-      font-weight: 700;
-      text-decoration: underline;
-      text-decoration-color: var(--stress-underline);
-      text-underline-offset: 2px;
-    }
-    .stressed-vowel::before {
-      content: '';
-      position: absolute;
-      left: 50%;
-      top: -0.09em;
-      width: 0;
-      height: 0.24em;
-      border-left: 0.11em solid currentColor;
-      border-radius: 1px;
-      transform: translateX(-20%) rotate(28deg);
-      pointer-events: none;
-    }
-    .tr-line {
-      padding-top: 0.16em;
-    }
-    html[data-theme="dark"] .bg-white { background-color: var(--surface) !important; }
-    html[data-theme="dark"] .bg-\[\#FAF8F5\],
-    html[data-theme="dark"] .bg-\[\#FAF8F5\]\/95,
-    html[data-theme="dark"] .bg-\[\#FAF8F5\]\/80,
-    html[data-theme="dark"] .bg-\[\#F3EFE8\] { background-color: var(--surface-alt) !important; }
-    html[data-theme="dark"] .hover\:bg-\[\#F0EBE2\]:hover,
-    html[data-theme="dark"] .hover\:bg-\[\#F3EFE8\]:hover,
-    html[data-theme="dark"] .hover\:bg-\[\#F2EDE4\]:hover,
-    html[data-theme="dark"] .hover\:bg-\[\#FAF8F5\]:hover { background-color: var(--surface-hover) !important; }
-    html[data-theme="dark"] .bg-\[\#1E2430\] { background-color: #2E374B !important; border: 1px solid #434E68; }
-    html[data-theme="dark"] .hover\:bg-\[\#2F3747\]:hover { background-color: #3A455E !important; }
-    html[data-theme="dark"] header.sticky { background-color: rgba(18, 21, 28, 0.94) !important; }
-    html[data-theme="dark"] .bg-\[\#FDF2F3\] { background-color: var(--accent-soft) !important; }
-    html[data-theme="dark"] .border-\[\#E6E0D6\],
-    html[data-theme="dark"] .border-\[\#EDE8DF\],
-    html[data-theme="dark"] .border-\[\#D6CEC2\] { border-color: var(--border) !important; }
-    html[data-theme="dark"] .border-\[\#F5D0D5\] { border-color: var(--accent-soft-border) !important; }
-    html[data-theme="dark"] .text-\[\#1E2430\] { color: var(--ink) !important; }
-    html[data-theme="dark"] .text-\[\#5F6878\] { color: var(--muted) !important; }
-    html[data-theme="dark"] .text-\[\#8B2635\] { color: #F28B99 !important; }
-    html[data-theme="dark"] .bg-amber-50 { background-color: rgba(180, 120, 20, 0.16) !important; }
-    html[data-theme="dark"] .border-amber-200,
-    html[data-theme="dark"] .border-amber-300 { border-color: rgba(217, 155, 38, 0.4) !important; }
-    html[data-theme="dark"] .text-amber-900,
-    html[data-theme="dark"] .text-amber-800,
-    html[data-theme="dark"] .text-amber-950 { color: #FCD34D !important; }
-    html[data-theme="dark"] .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.15) !important; }
-    html[data-theme="dark"] .border-emerald-200 { border-color: rgba(16, 185, 129, 0.4) !important; }
-    html[data-theme="dark"] .text-emerald-800,
-    html[data-theme="dark"] .text-emerald-900 { color: #6EE7B7 !important; }
-    html[data-theme="dark"] .bg-rose-50 { background-color: rgba(244, 63, 94, 0.15) !important; }
-    html[data-theme="dark"] .border-rose-200 { border-color: rgba(244, 63, 94, 0.4) !important; }
-    html[data-theme="dark"] .text-rose-800,
-    html[data-theme="dark"] .text-rose-900 { color: #FDA4AF !important; }
-    html[data-theme="dark"] .bg-sky-50 { background-color: rgba(56, 189, 248, 0.12) !important; }
-    html[data-theme="dark"] .border-sky-200 { border-color: rgba(56, 189, 248, 0.35) !important; }
-    html[data-theme="dark"] .text-sky-900 { color: #7DD3FC !important; }
-
-    .fade-in {
-      animation: fadeIn 0.16s ease-out;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(3px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .fade-in { animation: none; }
-      * { transition-duration: 0.01ms !important; }
-    }
-    button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-    .nav-tab {
-      background-color: var(--surface);
-      color: var(--ink);
-      border: 1px solid var(--border);
-    }
-    .nav-tab:hover {
-      background-color: var(--surface-hover);
-    }
-    .nav-tab.is-active {
-      background-color: var(--accent);
-      color: #FFFFFF;
-      border-color: var(--accent);
-      box-shadow: 0 1px 2px rgba(139, 38, 53, 0.25);
-    }
-    .seg-btn {
-      background-color: var(--surface);
-      color: var(--ink);
-      border: 1px solid var(--border);
-    }
-    .seg-btn:hover {
-      background-color: var(--surface-hover);
-    }
-    .seg-btn.is-active {
-      background-color: var(--ink);
-      color: var(--bg);
-      border-color: var(--ink);
-    }
-    .safe-bottom-bar {
-      padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
-    }
-    #learn-container article {
-      scroll-margin-top: 150px;
-    }
-    /* Zero-specificity offline fallback (never overrides Tailwind when online).
-       NOTE: :where(.hidden) MUST remain LAST so it wins over :where(.flex/.grid/.fixed) offline! */
-    :where(.max-w-4xl) { max-width: 56rem; margin-left: auto; margin-right: auto; }
-    :where(.grid) { display: grid; gap: 0.5rem; }
-    :where(.grid-cols-5) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-    :where(.grid-cols-3) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    :where(.flex) { display: flex; }
-    :where(.flex-wrap) { flex-wrap: wrap; }
-    :where(.items-center) { align-items: center; }
-    :where(.justify-between) { justify-content: space-between; }
-    :where(.justify-center) { justify-content: center; }
-    :where(.rounded-2xl) { border-radius: 1rem; }
-    :where(.rounded-xl) { border-radius: 0.75rem; }
-    :where(.rounded-lg) { border-radius: 0.5rem; }
-    :where(.border) { border: 1px solid var(--border); }
-    :where(.bg-white) { background-color: var(--surface); }
-    :where(.p-4) { padding: 1rem; }
-    :where(.pb-28) { padding-bottom: 7rem; }
-    :where(.w-4) { width: 1rem; }
-    :where(.h-4) { height: 1rem; }
-    :where(.opacity-0) { opacity: 0; }
-    :where(.pointer-events-none) { pointer-events: none; }
-    :where(.space-y-2\.5 > :not([hidden]) ~ :not([hidden])) { margin-top: 0.625rem; }
-    :where(.fixed) { position: fixed; }
-    :where(.bottom-16) { bottom: 4rem; }
-    :where(.fixed.inset-0) { position: fixed; inset: 0; align-items: center; justify-content: center; background: rgba(0,0,0,0.45); z-index: 50; }
-    :where(.fixed.bottom-0) { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; }
-    :where(.hidden) { display: none; }
-    @media print {
-      header, #shared-filters, #floating-learn-bar, #tts-player-bar, #btn-print-list,
-      #learn-toolbar-controls, #settings-modal, #feedback-modal, #toast,
-      button[data-learn-speak], button[data-learn-slow], button[data-learn-ru],
-      button[data-learn-star], button[data-learn-done], .no-print {
-        display: none !important;
-      }
-      body { background: #FFFFFF !important; color: #000000 !important; }
-      main { max-width: 100% !important; padding: 0 !important; }
-      article { break-inside: avoid; border-color: #CCCCCC !important; }
-      details { display: block !important; }
-      details > ul, details > div { display: block !important; }
-    }
-  </style>
+  <script src="./js/gaudeamus-audio.js"></script>
 </head>
-<body class="min-h-screen flex flex-col">
+<body>
+
   <!-- Header -->
-  <header class="sticky top-0 z-30 bg-[#FAF8F5]/95 backdrop-blur border-b border-[#E6E0D6]">
-    <div class="max-w-4xl mx-auto px-3 sm:px-5 pt-2.5 pb-2">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#8B2635] text-white flex items-center justify-center font-latin font-semibold text-base sm:text-lg shadow-sm shrink-0">
-            L
+  <header class="lm-header">
+    <div class="lm-wrap lm-header-inner">
+      <div class="lm-top-row">
+        <a href="#top" id="brand-home" class="lm-brand" aria-label="Lingua Medica — в начало">
+          <div class="lm-crest" aria-hidden="true">LM</div>
+          <div class="lm-brand-text">
+            <h1 class="lm-brand-title">Lingua Medica</h1>
+            <p class="lm-brand-sub">Медицинская латынь · 1–2 семестр</p>
           </div>
-          <div class="min-w-0">
-            <h1 class="text-sm sm:text-lg font-bold tracking-tight leading-tight text-[#1E2430] truncate">
-              Латынь 1–216
-            </h1>
-            <p class="text-[11px] text-[#5F6878] truncate">1–2 семестр и гимн Gaudeamus</p>
-          </div>
-        </div>
+        </a>
 
-        <!-- Compact stats + Controls -->
-        <div class="flex items-center gap-1 text-xs shrink-0">
-          <div class="px-2 py-1 rounded-lg bg-white border border-[#E6E0D6] flex items-center gap-1" title="Выучено из 216 выражений">
-            <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
-            <strong id="stat-mastered" class="text-[#1E2430]">0</strong><span class="text-[#5F6878]">/216</span>
-          </div>
-          <div class="hidden sm:flex px-2 py-1 rounded-lg bg-white border border-[#E6E0D6] items-center gap-1" title="1 семестр (1–100) / 2 семестр (101–216)">
-            <span class="text-[#5F6878]">I:</span><strong id="stat-sem1">0</strong><span class="text-[#5F6878]">/100</span>
-            <span class="text-[#E6E0D6]">·</span>
-            <span class="text-[#5F6878]">II:</span><strong id="stat-sem2">0</strong><span class="text-[#5F6878]">/116</span>
-          </div>
-          <div class="px-2 py-1 rounded-lg bg-white border border-[#E6E0D6] flex items-center gap-0.5" title="Серия верных ответов">
-            <span>🔥</span>
-            <strong id="stat-streak" class="text-[#1E2430]">0</strong>
-          </div>
-          <button id="btn-toggle-theme" type="button" title="Светлая / тёмная тема" aria-pressed="false" aria-label="Переключить тему"
-            class="p-1.5 rounded-lg bg-white border border-[#E6E0D6] hover:bg-[#F3EFE8] text-[#1E2430] transition text-xs leading-none">
-            <span id="theme-icon" aria-hidden="true">🌙</span>
+        <div class="lm-top-actions">
+          <button id="btn-open-stats" type="button" class="lm-stat-pill" title="Статистика изучения" aria-label="Открыть статистику изучения">
+            <span class="lm-dot" aria-hidden="true"></span>
+            <strong id="stat-mastered">0</strong><span class="lm-stat-muted">/216</span>
           </button>
-          <button id="btn-open-settings" type="button" title="Настройки озвучки и сброс" aria-label="Настройки озвучки и сброс"
-            class="p-1.5 rounded-lg bg-white border border-[#E6E0D6] hover:bg-[#F3EFE8] text-[#1E2430] transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-          </button>
+          <div class="lm-stat-pill lm-hide-xs" title="1 семестр (1–100) и 2 семестр (101–216)">
+            <span class="lm-stat-muted">I:</span><strong id="stat-sem1">0</strong><span class="lm-stat-muted">/100</span>
+            <span class="lm-stat-muted">·</span>
+            <span class="lm-stat-muted">II:</span><strong id="stat-sem2">0</strong><span class="lm-stat-muted">/116</span>
+          </div>
+          <div class="lm-stat-pill" title="Серия верных ответов">
+            <span id="ico-streak-slot"></span>
+            <strong id="stat-streak">0</strong>
+          </div>
+          <button id="btn-toggle-theme" type="button" class="lm-icon-btn" aria-pressed="false" aria-label="Переключить тему оформления" title="Светлая / тёмная тема"></button>
+          <button id="btn-open-settings" type="button" class="lm-icon-btn" aria-label="Настройки и резервная копия" title="Настройки и перенос прогресса"></button>
         </div>
       </div>
 
-      <!-- Progress bar -->
-      <div class="mt-2 h-1.5 w-full bg-[#E6E0D6] rounded-full overflow-hidden flex">
-        <div id="bar-mastered" class="h-full bg-emerald-600 transition-all duration-300" style="width:0%"></div>
-        <div id="bar-review" class="h-full bg-amber-400 transition-all duration-300" style="width:0%"></div>
+      <div class="lm-progress-track" aria-hidden="true">
+        <div id="bar-mastered" class="lm-progress-ok" style="width:0%"></div>
+        <div id="bar-review" class="lm-progress-warn" style="width:0%"></div>
       </div>
 
-      <!-- 5-Column Responsive Navigation -->
-      <nav class="mt-2 grid grid-cols-5 gap-1" aria-label="Разделы">
-        <button type="button" data-tab="learn" class="nav-tab is-active min-w-0 overflow-hidden py-1.5 px-0.5 sm:px-2.5 rounded-xl text-[10px] sm:text-xs font-semibold transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1">
-          <span>📖</span><span class="truncate max-w-full">Учить</span>
-        </button>
-        <button type="button" data-tab="exam" class="nav-tab min-w-0 overflow-hidden py-1.5 px-0.5 sm:px-2.5 rounded-xl text-[10px] sm:text-xs font-semibold transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1">
-          <span>🎯</span><span class="truncate max-w-full">Зачёт</span>
-        </button>
-        <button type="button" data-tab="practice" class="nav-tab min-w-0 overflow-hidden py-1.5 px-0.5 sm:px-2.5 rounded-xl text-[10px] sm:text-xs font-semibold transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1">
-          <span>🧩</span><span class="truncate max-w-full">Тренажёр</span>
-        </button>
-        <button type="button" data-tab="gaudeamus" class="nav-tab min-w-0 overflow-hidden py-1.5 px-0.5 sm:px-2.5 rounded-xl text-[10px] sm:text-xs font-semibold transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1">
-          <span>🎵</span><span class="truncate max-w-full">Gaudeamus</span>
-        </button>
-        <button type="button" data-tab="phonetics" class="nav-tab min-w-0 overflow-hidden py-1.5 px-0.5 sm:px-2.5 rounded-xl text-[10px] sm:text-xs font-semibold transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1">
-          <span>🗣️</span><span class="truncate max-w-full">Чтение</span>
-        </button>
+      <!-- Primary Navigation: Учить → Тренажёр → Зачёт → Gaudeamus → Чтение -->
+      <nav class="lm-nav" aria-label="Основные разделы">
+        <button type="button" data-tab="learn" class="lm-nav-tab is-active"></button>
+        <button type="button" data-tab="practice" class="lm-nav-tab"></button>
+        <button type="button" data-tab="exam" class="lm-nav-tab"></button>
+        <button type="button" data-tab="gaudeamus" class="lm-nav-tab"></button>
+        <button type="button" data-tab="phonetics" class="lm-nav-tab"></button>
       </nav>
     </div>
   </header>
 
   <!-- Main Workspace -->
-  <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-5 pt-3.5 pb-28">
-    <div id="storage-warning" class="hidden mb-3 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
-      Браузер ограничил доступ к localStorage — настройки и прогресс действуют только до закрытия вкладки.
+  <main id="top" class="lm-wrap lm-main">
+    <div id="storage-warning" class="hidden lm-inline-note" style="margin-top:0;margin-bottom:12px;">
+      Браузер ограничил локальное хранилище — прогресс сохраняется только в текущей вкладке. Вы можете сохранить его через «Настройки → Экспорт».
     </div>
 
-    <!-- Active TTS Playback Bar (appears while speaking) -->
-    <div id="tts-player-bar" class="hidden mb-3 px-3.5 py-2 rounded-xl bg-white border border-[#E6E0D6] shadow-xs flex flex-wrap items-center justify-between gap-2 text-xs">
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="inline-block w-2 h-2 rounded-full bg-[#8B2635] animate-pulse shrink-0"></span>
-        <span id="tts-now-playing" class="font-medium text-[#1E2430] truncate">Воспроизведение...</span>
+    <!-- Unified Active Audio Playback Bar -->
+    <div id="tts-player-bar" class="hidden lm-audio-bar" role="region" aria-label="Воспроизведение аудио">
+      <div class="lm-audio-now">
+        <span class="lm-pulse-dot" aria-hidden="true"></span>
+        <span id="tts-now-playing" class="lm-audio-label">Воспроизведение…</span>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="tts-btn-pause" type="button" class="px-2.5 py-1 rounded-lg border border-[#E6E0D6] bg-[#FAF8F5] hover:bg-[#F0EBE2] font-medium transition">⏸ Пауза</button>
-        <button id="tts-btn-repeat" type="button" class="px-2.5 py-1 rounded-lg border border-[#E6E0D6] bg-[#FAF8F5] hover:bg-[#F0EBE2] font-medium transition">🔁 Ещё раз</button>
-        <button id="tts-btn-stop" type="button" class="px-2.5 py-1 rounded-lg bg-[#8B2635] text-white font-medium hover:bg-[#711D2A] transition">⏹ Стоп</button>
+      <div class="lm-seg-group">
+        <button id="tts-btn-pause" type="button" class="lm-btn lm-btn-surface"></button>
+        <button id="tts-btn-repeat" type="button" class="lm-btn lm-btn-surface"></button>
+        <button id="tts-btn-stop" type="button" class="lm-btn lm-btn-primary"></button>
       </div>
     </div>
 
-    <!-- Unified Semester, Block & Filter Selector -->
-    <section id="shared-filters" class="mb-4 bg-white border border-[#E6E0D6] rounded-2xl p-3 sm:p-3.5 shadow-2xs space-y-2.5">
-      <!-- Semester row -->
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-1.5" id="semester-pills">
-          <button type="button" data-sem="all" class="seg-btn is-active px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">Все (1–216)</button>
-          <button type="button" data-sem="sem1" class="seg-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">1 сем. (1–100)</button>
-          <button type="button" data-sem="sem2" class="seg-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">2 сем. (101–216)</button>
+    <!-- Quick Resume Strip (shown only when returning to saved non-top study item) -->
+    <div id="resume-bar" class="hidden lm-resume-bar">
+      <span id="resume-text" style="color:var(--ink-soft);"></span>
+      <div class="lm-seg-group">
+        <button id="btn-resume-go" type="button" class="lm-btn lm-btn-primary">Продолжить</button>
+        <button id="btn-resume-dismiss" type="button" class="lm-icon-btn" aria-label="Скрыть подсказку"></button>
+      </div>
+    </div>
+
+    <!-- Unified Semester, Filters, Order & Block Selector -->
+    <section id="shared-filters" class="lm-panel lm-filters-box" aria-label="Выбор программы и фильтры">
+      <div class="lm-filter-top">
+        <div class="lm-seg-group" id="semester-pills" role="group" aria-label="Семестр">
+          <button type="button" data-sem="all" class="lm-seg is-active">Все (1–216)</button>
+          <button type="button" data-sem="sem1" class="lm-seg">1 сем. (1–100)</button>
+          <button type="button" data-sem="sem2" class="lm-seg">2 сем. (101–216)</button>
         </div>
-        <div class="flex items-center gap-1.5 text-xs">
-          <span class="text-[#5F6878] hidden sm:inline">I: <strong id="sem1-pct">0/100</strong> · II: <strong id="sem2-pct">0/116</strong></span>
-          <span id="deck-count" class="px-2.5 py-1 rounded-lg bg-[#FDF2F3] text-[#8B2635] font-semibold whitespace-nowrap">216 фраз</span>
+
+        <div class="lm-seg-group">
+          <span class="lm-stat-muted lm-hide-xs" style="font-size:12px;">
+            I: <strong id="sem1-pct" style="color:var(--ink);">0/100</strong> · II: <strong id="sem2-pct" style="color:var(--ink);">0/116</strong>
+          </span>
+          <span id="deck-count" class="lm-count-badge">216 фраз</span>
+          <button id="btn-toggle-mobile-filters" type="button" class="lm-mobile-filter-toggle" aria-expanded="false" aria-controls="filter-details-body"></button>
         </div>
       </div>
 
-      <!-- Status filter row -->
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-1.5" id="range-pills">
-          <button type="button" data-range="all" class="seg-btn is-active px-2.5 py-1 rounded-lg text-xs font-medium transition">Весь выбор</button>
-          <button type="button" data-range="unmastered" class="seg-btn px-2 py-1 rounded-lg text-xs font-medium transition">Невыученные</button>
-          <button type="button" data-range="review" class="seg-btn px-2 py-1 rounded-lg text-xs font-medium transition">Повторить</button>
-          <button type="button" data-range="starred" class="seg-btn px-2 py-1 rounded-lg text-xs font-medium transition">★ Трудные</button>
-        </div>
-        <button id="btn-shuffle" type="button" class="hidden px-2.5 py-1 rounded-lg text-xs font-medium border border-[#E6E0D6] bg-[#FAF8F5] hover:bg-[#F0EBE2] text-[#1E2430] transition items-center gap-1">
-          <span>🔀</span><span id="shuffle-label">Вперемешку</span>
-        </button>
-      </div>
+      <div id="filter-details-body" class="lm-filter-details is-collapsed-mobile">
+        <div class="lm-filter-subrow">
+          <div class="lm-seg-group" id="range-pills" role="group" aria-label="Фильтр состояния">
+            <button type="button" data-range="all" class="lm-seg is-active">Весь выбор</button>
+            <button type="button" data-range="unmastered" class="lm-seg">Невыученные</button>
+            <button type="button" data-range="due" class="lm-seg">К повторению</button>
+            <button type="button" data-range="review" class="lm-seg">Повторить</button>
+            <button type="button" data-range="starred" class="lm-seg">Трудные</button>
+          </div>
 
-      <!-- Block Buttons -->
-      <div class="grid grid-cols-2 min-[380px]:grid-cols-3 sm:grid-cols-6 gap-1.5" id="block-bars"></div>
+          <div class="lm-seg-group">
+            <!-- Order Controls: По порядку / Вразнобой / Перемешать (works in Learn, Practice, Exam) -->
+            <div class="lm-order-bar" id="order-controls" role="group" aria-label="Порядок карточек">
+              <button type="button" id="btn-order-ordered" class="lm-order-btn is-active"></button>
+              <button type="button" id="btn-order-shuffled" class="lm-order-btn"></button>
+              <button type="button" id="btn-order-reshuffle" class="lm-order-btn" title="Сформировать новую случайную последовательность"></button>
+            </div>
+
+            <!-- Session Size Selector (Practice & Exam) -->
+            <div id="session-size-wrap" class="hidden lm-seg-group">
+              <label for="select-session-size" class="sr-only">Количество карточек в занятии</label>
+              <select id="select-session-size" class="lm-select" style="width:auto;min-height:34px;padding:4px 8px;font-size:12px;">
+                <option value="0">Все карточки</option>
+                <option value="10">10 карточек</option>
+                <option value="20">20 карточек</option>
+                <option value="40">40 карточек</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Block progress grid -->
+        <div class="lm-block-grid" id="block-bars"></div>
+      </div>
     </section>
 
     <!-- ========================================== -->
-    <!-- TAB 1: LEARN / STUDY LIST (УЧИТЬ)          -->
+    <!-- TAB 1: УЧИТЬ (LEARN)                       -->
     <!-- ========================================== -->
-    <section id="view-learn" class="fade-in">
-      <div id="learn-toolbar-controls" class="bg-white border border-[#E6E0D6] rounded-2xl p-3.5 mb-3.5 space-y-2.5">
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input id="learn-search" type="search" aria-label="Поиск по номеру, переводу или латыни" placeholder="Поиск (латынь, русский или #150)..."
-            class="w-full sm:flex-1 min-w-0 px-3.5 py-2 rounded-xl border border-[#E6E0D6] bg-[#FAF8F5] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#8B2635]/25 text-sm" />
-          <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0">
-            <button id="btn-toggle-all-dicts" type="button" aria-pressed="false" title="Раскрыть или свернуть все словарные разборы"
-              class="px-2.5 py-2 rounded-xl border border-[#E6E0D6] bg-[#FAF8F5] hover:bg-[#F0EBE2] text-xs font-medium text-[#1E2430] transition whitespace-nowrap">
-              📚 Разборы
-            </button>
-            <button id="btn-print-list" type="button" title="Печать выбранного списка"
-              class="px-2.5 py-2 rounded-xl border border-[#E6E0D6] bg-[#FAF8F5] hover:bg-[#F0EBE2] text-xs font-medium text-[#1E2430] transition whitespace-nowrap">
-              🖨 Печать
-            </button>
-            <button id="btn-start-exam-from-learn" type="button"
-              class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-[#8B2635] hover:bg-[#711D2A] text-white text-xs sm:text-sm font-semibold transition whitespace-nowrap">
-              🎯 На зачёт →
-            </button>
+    <section id="view-learn" aria-label="Изучение афоризмов">
+      <div class="lm-panel lm-learn-toolbar">
+        <div class="lm-search-row">
+          <div class="lm-search-wrap">
+            <span id="ico-search-slot" class="lm-search-ico"></span>
+            <input id="learn-search" type="search" placeholder="Поиск по латыни, переводу или #150…" class="lm-search-input" autocomplete="off" />
+            <button id="learn-search-clear" type="button" class="hidden lm-search-clear" aria-label="Очистить поиск"></button>
+          </div>
+          <div class="lm-toolbar-actions">
+            <button id="btn-expand-all-dicts" type="button" class="lm-btn lm-btn-surface" aria-pressed="false"></button>
+            <button id="btn-print-list" type="button" class="lm-btn lm-btn-surface"></button>
+            <button id="btn-go-practice" type="button" class="lm-btn lm-btn-ink"></button>
           </div>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5F6878]">
-          <span id="learn-hint-text">Режим запоминания сохраняется автоматически при уходе со страницы.</span>
-          <div class="flex flex-wrap items-center gap-3">
-            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium text-[#1E2430]">
-              <input id="learn-hide-latin" type="checkbox" class="rounded accent-[#8B2635]" />
+
+        <div class="lm-disclosure-row">
+          <div class="lm-seg-group" style="gap:12px;">
+            <label class="lm-check-label">
+              <input id="learn-hide-latin" type="checkbox" />
               <span>Скрыть латынь</span>
             </label>
-            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium text-[#1E2430]">
-              <input id="learn-hide-ru" type="checkbox" class="rounded accent-[#8B2635]" />
+            <label class="lm-check-label">
+              <input id="learn-hide-ru" type="checkbox" />
               <span>Скрыть перевод</span>
             </label>
-            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium text-[#1E2430]">
-              <input id="learn-hide-dict" type="checkbox" class="rounded accent-[#8B2635]" />
+            <label class="lm-check-label">
+              <input id="learn-hide-dict" type="checkbox" />
               <span>Скрыть разбор</span>
             </label>
           </div>
+          <details class="lm-details" style="border:none;padding:0;">
+            <summary>Дополнительные блоки</summary>
+            <div class="lm-seg-group" style="gap:12px;margin-top:6px;">
+              <label class="lm-check-label">
+                <input id="opt-show-rules" type="checkbox" />
+                <span>Показывать правила чтения</span>
+              </label>
+              <label class="lm-check-label">
+                <input id="opt-show-analogues" type="checkbox" />
+                <span>Показывать русские аналоги</span>
+              </label>
+            </div>
+          </details>
         </div>
       </div>
 
-      <div id="learn-jump-notice" class="hidden mb-2.5 px-3.5 py-2 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900"></div>
-      <div id="learn-container" class="space-y-2.5"></div>
+      <div id="learn-jump-notice" class="hidden lm-inline-note" style="margin-bottom:12px;"></div>
+      <div id="learn-container" class="lm-cards-list"></div>
     </section>
 
     <!-- ========================================== -->
-    <!-- TAB 2: ORAL EXAM (ЗАЧЁТ)                   -->
+    <!-- TAB 2: ТРЕНАЖЁР (PRACTICE)                 -->
     <!-- ========================================== -->
-    <section id="view-exam" class="hidden fade-in">
-      <div id="exam-card-wrap" class="bg-white border border-[#E6E0D6] rounded-2xl shadow-sm overflow-hidden">
-        <div id="exam-timer-track" class="h-1 bg-[#F0EBE2] hidden">
-          <div id="exam-timer-bar" class="h-full bg-[#8B2635] transition-all duration-100" style="width:100%"></div>
+    <section id="view-practice" class="hidden" aria-label="Тренажёр запоминания">
+      <div class="lm-subtabs" role="tablist">
+        <button id="pmode-cards" type="button" class="lm-subtab is-active" role="tab"></button>
+        <button id="pmode-tiles" type="button" class="lm-subtab" role="tab"></button>
+        <button id="pmode-type" type="button" class="lm-subtab" role="tab"></button>
+      </div>
+
+      <!-- Submode A: Flashcards -->
+      <div id="sub-cards">
+        <div id="flashcard-wrap" class="lm-stage-card">
+          <div class="lm-stage-head">
+            <div class="lm-seg-group">
+              <span id="fc-num" class="lm-id-tag">#1</span>
+              <span id="fc-sem-badge" class="lm-sem-tag">1 сем.</span>
+              <span id="card-pos" class="lm-stat-muted">1 / 216</span>
+              <span id="fc-status-badge" class="hidden lm-status-tag"></span>
+            </div>
+            <div class="lm-seg-group">
+              <button id="card-dir-rula" type="button" class="lm-seg is-active">RU → LA</button>
+              <button id="card-dir-laru" type="button" class="lm-seg">LA → RU</button>
+              <button id="fc-star" type="button" class="lm-icon-btn" aria-label="Отметить как трудную"></button>
+            </div>
+          </div>
+
+          <div class="lm-stage-body">
+            <div id="fc-surface" class="lm-flash-surface" role="button" tabindex="0">
+              <div id="fc-side-label" class="lm-kicker">Перевод на русский</div>
+              <div id="fc-main-text" class="lm-stage-prompt"></div>
+              <div id="fc-sub-text" style="margin-top:8px;font-size:13.5px;color:var(--muted);"></div>
+              <div id="fc-tr-box" class="hidden lm-tr-pill tr-line"></div>
+              <div id="fc-rules" class="hidden lm-rule-chips" style="justify-content:center;margin-top:10px;"></div>
+              <div style="margin-top:18px;font-size:12px;color:var(--muted);">Нажмите на карточку, чтобы перевернуть</div>
+            </div>
+
+            <div class="lm-card-footer" style="margin-top:14px;">
+              <div class="lm-card-primary-actions">
+                <button id="fc-mark-mastered" type="button" class="lm-act-btn"></button>
+                <button id="fc-mark-review" type="button" class="lm-act-btn"></button>
+              </div>
+              <div class="lm-card-audio-actions">
+                <button id="fc-speak-la" type="button" class="lm-act-btn lm-act-btn-audio" title="Прослушать латынь"></button>
+                <button id="fc-speak-la-slow" type="button" class="lm-act-btn" title="Медленно 0.72×"></button>
+                <button id="fc-speak-ru" type="button" class="lm-act-btn" title="Перевод на русском"></button>
+              </div>
+            </div>
+
+            <details class="lm-details" style="margin-top:12px;">
+              <summary>Словарный разбор</summary>
+              <ul id="fc-dict" class="lm-details-body lm-dict-list font-latin"></ul>
+            </details>
+
+            <div style="margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <button id="fc-prev" type="button" class="lm-btn lm-btn-surface"></button>
+              <button id="fc-flip-btn" type="button" class="lm-btn lm-btn-primary">Перевернуть</button>
+              <button id="fc-next" type="button" class="lm-btn lm-btn-surface"></button>
+            </div>
+          </div>
+        </div>
+        <div id="fc-empty" class="hidden lm-panel" style="text-align:center;padding:32px;color:var(--muted);">
+          В этой выборке карточек нет. Измените фильтр выше.
+        </div>
+      </div>
+
+      <!-- Submode B: Word Tiles & Typing -->
+      <div id="sub-builder" class="hidden">
+        <div id="builder-card" class="lm-stage-card">
+          <div class="lm-stage-head">
+            <div class="lm-seg-group">
+              <span id="b-num" class="lm-id-tag">#1</span>
+              <span id="b-pos" class="lm-stat-muted">1 / 216</span>
+            </div>
+            <span class="lm-stat-muted">Соберите латинскую фразу</span>
+          </div>
+
+          <div class="lm-stage-body">
+            <h3 id="b-ru" class="lm-stage-prompt" style="text-align:center;margin-bottom:6px;"></h3>
+            <p id="b-analogue" class="hidden" style="text-align:center;font-size:13px;font-style:italic;color:var(--muted);margin-bottom:14px;"></p>
+
+            <div id="b-tiles-area" style="margin-top:14px;">
+              <div id="b-selected-zone" class="lm-tile-zone"></div>
+              <div id="b-bank-zone" class="lm-tile-bank"></div>
+              <div style="margin-top:14px;display:flex;justify-content:center;gap:8px;">
+                <button id="b-clear" type="button" class="lm-btn lm-btn-surface">Очистить</button>
+                <button id="b-check-tiles" type="button" class="lm-btn lm-btn-primary">Проверить</button>
+              </div>
+            </div>
+
+            <div id="b-type-area" class="hidden" style="margin-top:14px;max-width:520px;margin-left:auto;margin-right:auto;">
+              <input id="b-type-input" type="text" autocomplete="off" spellcheck="false"
+                placeholder="Введите латинскую фразу (без ударений)…" class="lm-text-input font-latin" style="min-height:44px;font-size:16px;" />
+              <div style="margin-top:10px;display:flex;justify-content:center;gap:8px;">
+                <button id="b-type-hint" type="button" class="lm-btn lm-btn-surface"></button>
+                <button id="b-check-type" type="button" class="lm-btn lm-btn-primary">Проверить</button>
+              </div>
+            </div>
+
+            <div id="b-feedback" class="hidden" style="margin-top:16px;padding:14px;border-radius:var(--radius-md);border:1px solid var(--border);text-align:center;">
+              <div id="b-fb-title" style="font-weight:700;font-size:15px;"></div>
+              <div id="b-fb-diff" class="font-latin" style="margin-top:6px;font-size:14px;"></div>
+              <div id="b-fb-correct" class="font-latin" style="margin-top:8px;font-size:1.15rem;font-weight:600;color:var(--ink);"></div>
+              <div id="b-fb-tr" class="tr-line" style="margin-top:4px;"></div>
+              <div style="margin-top:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
+                <button id="b-speak-correct" type="button" class="lm-btn lm-btn-ink"></button>
+                <button id="b-next-after" type="button" class="lm-btn lm-btn-primary">Дальше</button>
+              </div>
+            </div>
+
+            <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-soft);display:flex;justify-content:space-between;gap:8px;">
+              <button id="b-prev" type="button" class="lm-btn lm-btn-surface"></button>
+              <button id="b-skip" type="button" class="lm-btn lm-btn-surface"></button>
+            </div>
+          </div>
+        </div>
+        <div id="b-empty" class="hidden lm-panel" style="text-align:center;padding:32px;color:var(--muted);">
+          Нет доступных выражений для этой выборки.
+        </div>
+      </div>
+
+      <div style="margin-top:14px;display:flex;justify-content:flex-end;">
+        <button id="btn-practice-to-exam" type="button" class="lm-btn lm-btn-surface"></button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: ЗАЧЁТ (ORAL EXAM)                   -->
+    <!-- ========================================== -->
+    <section id="view-exam" class="hidden" aria-label="Устный зачёт">
+      <div id="exam-card" class="lm-stage-card">
+        <div id="exam-timer-track" class="hidden" style="height:4px;background:var(--border-soft);overflow:hidden;">
+          <div id="exam-timer-bar" style="height:100%;background:var(--accent);width:100%;"></div>
         </div>
 
-        <div class="px-4 sm:px-6 py-3 bg-[#FAF8F5]/80 border-b border-[#EDE8DF] flex items-center justify-between gap-2 text-xs">
-          <div class="flex items-center gap-2">
-            <span id="exam-num" class="px-2 py-0.5 rounded-md bg-white border border-[#E6E0D6] font-bold text-[#8B2635]">#1</span>
-            <span id="exam-sem-badge" class="px-1.5 py-0.5 rounded bg-[#FAF8F5] border border-[#E6E0D6] text-[11px] font-medium text-[#5F6878]">1 сем.</span>
-            <span id="exam-pos" class="font-medium text-[#5F6878]">1 из 216</span>
-            <span id="exam-status-badge" class="hidden px-2 py-0.5 rounded-md text-[11px] font-medium"></span>
+        <div class="lm-stage-head">
+          <div class="lm-seg-group">
+            <span id="exam-num" class="lm-id-tag">#1</span>
+            <span id="exam-sem-badge" class="lm-sem-tag">1 сем.</span>
+            <span id="exam-pos" class="lm-stat-muted">1 из 216</span>
+            <span id="exam-status-badge" class="hidden lm-status-tag"></span>
           </div>
-          <div class="flex items-center gap-1.5">
-            <button id="exam-drill-errors" type="button" class="hidden px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-900 font-semibold transition">
-              🔁 Ошибки (0)
-            </button>
-            <button id="exam-toggle-opts" type="button" class="px-2.5 py-1 rounded-lg border border-[#E6E0D6] bg-white hover:bg-[#FAF8F5] text-[#5F6878] font-medium transition">
-              ⚙ Опции
-            </button>
-            <button id="exam-star" type="button" title="В трудные"
-              class="px-2.5 py-1 rounded-lg border border-[#E6E0D6] bg-white font-medium hover:bg-[#FAF8F5] transition">
-              ☆
-            </button>
+          <div class="lm-seg-group">
+            <button id="exam-drill-errors" type="button" class="hidden lm-btn lm-btn-warn"></button>
+            <button id="exam-toggle-opts" type="button" class="lm-btn lm-btn-surface"></button>
+            <button id="exam-star" type="button" class="lm-icon-btn" aria-label="Отметить как трудную"></button>
           </div>
         </div>
 
-        <div id="exam-opts-drawer" class="hidden px-4 sm:px-6 py-2.5 bg-[#FAF8F5] border-b border-[#EDE8DF] flex flex-wrap items-center gap-3 text-xs">
-          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-[#1E2430]">
-            <input id="opt-show-stress" type="checkbox" checked class="rounded accent-[#8B2635]" />
+        <div id="exam-opts-drawer" class="hidden" style="padding:10px 14px;background:var(--surface-alt);border-bottom:1px solid var(--border-soft);display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:12.5px;">
+          <div class="lm-seg-group">
+            <button id="exam-dir-rula" type="button" class="lm-seg is-active">RU → LA</button>
+            <button id="exam-dir-laru" type="button" class="lm-seg">LA → RU</button>
+          </div>
+          <label class="lm-check-label">
+            <input id="opt-show-stress" type="checkbox" checked />
             <span>Показывать ударения</span>
           </label>
-          <select id="opt-prompt-mode" class="rounded-lg border border-[#E6E0D6] bg-white px-2 py-1 text-xs font-medium text-[#1E2430]">
+          <select id="opt-prompt-mode" class="lm-select" style="width:auto;padding:5px 8px;font-size:12px;">
             <option value="both">Перевод + аналог</option>
             <option value="ru">Только перевод</option>
             <option value="analogue">Только аналог</option>
           </select>
-          <select id="opt-timer" class="rounded-lg border border-[#E6E0D6] bg-white px-2 py-1 text-xs font-medium text-[#1E2430]">
+          <select id="opt-timer" class="lm-select" style="width:auto;padding:5px 8px;font-size:12px;">
             <option value="0">Без таймера</option>
-            <option value="7">⏱ 7 сек</option>
-            <option value="12">⏱ 12 сек</option>
-            <option value="20">⏱ 20 сек</option>
+            <option value="7">Таймер 7 сек</option>
+            <option value="12">Таймер 12 сек</option>
+            <option value="20">Таймер 20 сек</option>
           </select>
         </div>
 
-        <div class="p-5 sm:p-7">
-          <div class="text-center py-3 sm:py-5 px-1">
-            <div class="inline-flex items-center gap-2 text-xs font-semibold text-[#8B2635] mb-2">
-              <span class="uppercase tracking-wider">Назови на латыни вслух</span>
-              <span id="exam-timer-text" class="hidden px-1.5 py-0.5 rounded bg-[#FDF2F3] text-[#8B2635] font-mono"></span>
+        <div class="lm-stage-body">
+          <div style="text-align:center;padding:8px 0;">
+            <div class="lm-kicker" style="display:inline-flex;align-items:center;gap:8px;">
+              <span id="exam-kicker-text">Назовите на латыни вслух</span>
+              <span id="exam-timer-text" class="hidden lm-count-badge"></span>
             </div>
-            <h2 id="exam-ru" class="text-2xl sm:text-3xl font-bold text-[#1E2430] leading-snug max-w-2xl mx-auto"></h2>
-            <p id="exam-analogue" class="mt-2 text-sm text-[#5F6878] italic hidden"></p>
+            <h2 id="exam-ru" class="lm-stage-prompt"></h2>
+            <p id="exam-analogue" class="hidden" style="margin-top:8px;font-size:13.5px;font-style:italic;color:var(--muted);"></p>
 
-            <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
-              <button id="exam-speak-ru" type="button"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF8F5] hover:bg-[#F0EBE2] border border-[#E6E0D6] text-xs font-medium text-[#1E2430] transition">
-                🗣 Послушать перевод
-              </button>
-              <button id="exam-hint-letters" type="button"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF8F5] hover:bg-[#F0EBE2] border border-[#E6E0D6] text-xs font-medium text-[#5F6878] transition">
-                💡 Первые буквы <span class="hidden sm:inline opacity-70">(H)</span>
-              </button>
-              <button id="exam-hint-dict" type="button"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF8F5] hover:bg-[#F0EBE2] border border-[#E6E0D6] text-xs font-medium text-[#5F6878] transition">
-                📖 Словарные слова
-              </button>
+            <div style="margin-top:14px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
+              <button id="exam-hint-letters" type="button" class="lm-btn lm-btn-surface"></button>
+              <button id="exam-hint-dict" type="button" class="lm-btn lm-btn-surface"></button>
+              <button id="exam-speak-prompt" type="button" class="lm-btn lm-btn-surface"></button>
             </div>
 
-            <div id="exam-hints-box" class="mt-3 max-w-xl mx-auto space-y-2 hidden text-left">
-              <div id="exam-hint-letters-out" class="hidden px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-base font-latin text-amber-950 text-center tracking-wide"></div>
-              <div id="exam-hint-dict-out" class="hidden px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-xs font-latin text-[#5F6878] space-y-1"></div>
+            <div id="exam-hints-box" class="hidden" style="margin-top:12px;max-width:560px;margin-left:auto;margin-right:auto;text-align:left;display:flex;flex-direction:column;gap:8px;">
+              <div id="exam-hint-letters-out" class="hidden lm-inline-note font-latin" style="text-align:center;font-size:15px;letter-spacing:0.03em;"></div>
+              <div id="exam-hint-dict-out" class="hidden lm-panel font-latin" style="padding:10px 12px;font-size:12.5px;color:var(--ink-soft);"></div>
             </div>
           </div>
 
-          <div id="exam-reveal-wrap" class="mt-3 text-center">
-            <button id="exam-reveal-btn" type="button"
-              class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-[#8B2635] hover:bg-[#711D2A] text-white font-semibold text-sm sm:text-base shadow-sm transition">
-              Показать ответ и произношение <span class="hidden sm:inline opacity-75 text-xs font-normal ml-1">(Пробел)</span>
+          <div id="exam-reveal-wrap" style="margin-top:14px;text-align:center;">
+            <button id="exam-reveal-btn" type="button" class="lm-btn lm-btn-primary" style="min-height:46px;padding:10px 26px;font-size:14px;">
+              Показать ответ и произношение
             </button>
           </div>
 
-          <div id="exam-answer-wrap" class="hidden mt-4 pt-5 border-t border-[#E6E0D6] fade-in">
-            <div class="text-center">
-              <div class="flex items-center justify-center flex-wrap gap-2">
-                <p id="exam-latin" class="font-latin text-2xl sm:text-3xl font-semibold text-[#1E2430] leading-snug"></p>
-                <span id="exam-abbr" class="hidden px-2 py-0.5 rounded bg-[#F3EFE8] text-xs font-mono font-semibold text-[#5F6878]"></span>
+          <div id="exam-answer-wrap" class="hidden" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border-soft);">
+            <div style="text-align:center;">
+              <div style="display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;">
+                <p id="exam-latin" class="lm-stage-latin"></p>
+                <span id="exam-abbr" class="hidden lm-sem-tag"></span>
+              </div>
+              <div id="exam-tr-wrap" class="lm-tr-pill">
+                <span style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--accent-text);">Чтение:</span>
+                <span id="exam-tr" class="tr-line" style="color:var(--ink);"></span>
+              </div>
+              <p id="exam-answer-ru" class="hidden" style="margin-top:10px;font-size:1.15rem;font-weight:700;color:var(--ink);"></p>
+
+              <div style="margin-top:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
+                <button id="exam-speak-la" type="button" class="lm-btn lm-btn-ink"></button>
+                <button id="exam-speak-la-slow" type="button" class="lm-btn lm-btn-surface"></button>
               </div>
 
-              <div class="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#FDF2F3] border border-[#F5D0D5] text-base sm:text-lg text-[#1E2430]">
-                <span class="text-xs font-semibold uppercase tracking-wide text-[#8B2635]">Читается:</span>
-                <span id="exam-tr" class="font-medium tr-line"></span>
-              </div>
-
-              <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
-                <button id="exam-speak-la" type="button"
-                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1E2430] hover:bg-[#2F3747] text-white text-xs sm:text-sm font-medium transition">
-                  <span>🔊</span> Послушать латынь <span class="hidden sm:inline opacity-70">(L)</span>
-                </button>
-                <button id="exam-speak-la-slow" type="button"
-                  class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FAF8F5] hover:bg-[#F0EBE2] border border-[#E6E0D6] text-xs sm:text-sm font-medium text-[#1E2430] transition">
-                  <span>🐢</span> Медленно
-                </button>
-              </div>
-
-              <div id="exam-rules" class="mt-3.5 flex flex-wrap items-center justify-center gap-1.5"></div>
-              <div id="exam-note" class="hidden mt-2.5 max-w-xl mx-auto px-3 py-1.5 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-900"></div>
+              <div id="exam-rules" class="lm-rule-chips" style="justify-content:center;margin-top:12px;"></div>
+              <div id="exam-note" class="hidden lm-inline-note" style="max-width:560px;margin-left:auto;margin-right:auto;text-align:left;"></div>
             </div>
 
-            <details class="mt-4 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] px-3.5 py-2.5">
-              <summary class="text-xs font-semibold text-[#5F6878] cursor-pointer select-none">Словарный разбор</summary>
-              <ul id="exam-dict" class="mt-2 text-xs sm:text-sm font-latin text-[#1E2430] space-y-1"></ul>
+            <details class="lm-details" style="margin-top:14px;">
+              <summary>Словарный разбор</summary>
+              <ul id="exam-dict" class="lm-details-body lm-dict-list font-latin"></ul>
             </details>
 
-            <div class="mt-5">
-              <div class="text-center text-xs font-medium text-[#5F6878] mb-2">Как получилось ответить?</div>
-              <div class="grid grid-cols-3 gap-2 sm:gap-3">
-                <button id="exam-rate-again" type="button"
-                  class="py-3 px-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-900 font-semibold text-xs sm:text-sm transition flex flex-col items-center gap-0.5">
-                  <span>❌ Не помню</span>
-                  <span class="text-[10px] sm:text-[11px] font-normal opacity-75">Вернётся скоро</span>
+            <div style="margin-top:16px;">
+              <div style="text-align:center;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px;">Оцените ответ</div>
+              <div class="lm-rate-grid">
+                <button id="exam-rate-again" type="button" class="lm-rate-btn lm-btn-warn">
+                  <span>Не помню</span>
+                  <span class="lm-rate-sub">повторить позже</span>
                 </button>
-                <button id="exam-rate-hard" type="button"
-                  class="py-3 px-2 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold text-xs sm:text-sm transition flex flex-col items-center gap-0.5">
-                  <span>🤔 С ошибкой</span>
-                  <span class="text-[10px] sm:text-[11px] font-normal opacity-75">На повторение</span>
+                <button id="exam-rate-hard" type="button" class="lm-rate-btn lm-btn-gold">
+                  <span>С паузой</span>
+                  <span class="lm-rate-sub">на повторение</span>
                 </button>
-                <button id="exam-rate-good" type="button"
-                  class="py-3 px-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-semibold text-xs sm:text-sm transition flex flex-col items-center gap-0.5">
-                  <span>✅ Чётко</span>
-                  <span class="text-[10px] sm:text-[11px] font-normal opacity-75">Выучено</span>
+                <button id="exam-rate-good" type="button" class="lm-rate-btn lm-btn-ok">
+                  <span>Уверенно</span>
+                  <span class="lm-rate-sub">выучено</span>
                 </button>
               </div>
             </div>
           </div>
+
+          <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-soft);display:flex;justify-content:space-between;gap:8px;">
+            <button id="exam-prev" type="button" class="lm-btn lm-btn-surface"></button>
+            <button id="exam-next" type="button" class="lm-btn lm-btn-surface"></button>
+          </div>
         </div>
       </div>
 
-      <div id="exam-empty" class="hidden bg-white border border-[#E6E0D6] rounded-2xl p-8 text-center">
-        <div class="text-3xl mb-2">🎉</div>
-        <h3 class="text-lg font-bold text-[#1E2430]">В этой выборке карточек нет</h3>
-        <p class="text-sm text-[#5F6878] mt-1">Выбери другой блок выше или переключись на «Весь выбор».</p>
-        <button id="exam-reset-filter" type="button" class="mt-4 px-4 py-2 rounded-xl bg-[#8B2635] text-white text-sm font-medium hover:bg-[#711D2A] transition">
-          Показать всё
-        </button>
+      <div id="exam-empty" class="hidden lm-panel" style="text-align:center;padding:32px;">
+        <p style="font-weight:700;margin-bottom:6px;">В выбранной группе нет карточек</p>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Выберите другой семестр, блок или фильтр выше.</p>
+        <button id="exam-reset-filter" type="button" class="lm-btn lm-btn-primary">Показать весь выбор</button>
       </div>
     </section>
 
     <!-- ========================================== -->
-    <!-- TAB 3: PRACTICE (КАРТОЧКИ + СОБЕРИ/НАПИШИ) -->
+    <!-- TAB 4: GAUDEAMUS (VOCAL + SPOKEN + GRAMMAR)-->
     <!-- ========================================== -->
-    <section id="view-practice" class="hidden fade-in">
-      <div class="mb-3.5 grid grid-cols-3 gap-1.5 bg-white border border-[#E6E0D6] rounded-xl p-1.5">
-        <button id="pmode-cards" type="button" class="seg-btn is-active py-2 px-2 rounded-lg text-xs sm:text-sm font-medium transition">🃏 Карточки</button>
-        <button id="pmode-tiles" type="button" class="seg-btn py-2 px-2 rounded-lg text-xs sm:text-sm font-medium transition">🧩 Из слов</button>
-        <button id="pmode-type" type="button" class="seg-btn py-2 px-2 rounded-lg text-xs sm:text-sm font-medium transition">⌨️ Написать</button>
+    <section id="view-gaudeamus" class="hidden" aria-label="Студенческий гимн Gaudeamus">
+      <!-- Integrated Editorial Vocal Audio Player -->
+      <div id="gaud-vocal-player" class="lm-vocal-player">
+        <div class="lm-vocal-top">
+          <div class="lm-vocal-controls">
+            <button id="gaud-player-play" type="button" class="lm-play-circle" aria-label="Воспроизвести вокальную запись"></button>
+            <button id="gaud-player-stop" type="button" class="lm-icon-btn" aria-label="Остановить воспроизведение" title="Стоп"></button>
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <h2 class="font-latin" style="font-size:1.1rem;font-weight:700;color:var(--ink);">Gaudeamus igitur</h2>
+                <span id="gaud-progress-badge" class="lm-count-badge">0/7 куплетов</span>
+              </div>
+              <div id="gaud-player-subtitle" style="font-size:12px;color:var(--muted);">Вокальное исполнение: выберите куплет или нажмите «Воспроизвести»</div>
+            </div>
+          </div>
+
+          <div class="lm-seg-group">
+            <button id="gaud-loop-toggle" type="button" class="lm-btn lm-btn-surface" aria-pressed="false" title="Циклический повтор выбранной строки или куплета"></button>
+            <button id="gaud-autoscroll-toggle" type="button" class="lm-btn lm-btn-surface" aria-pressed="true" title="Автоматическая прокрутка за поющей строкой"></button>
+          </div>
+        </div>
+
+        <div class="lm-scrubber-row">
+          <span id="gaud-time-cur">0:00</span>
+          <input id="gaud-scrubber" type="range" min="0" max="186" step="0.1" value="0" class="lm-range-input" aria-label="Позиция воспроизведения гимна" />
+          <span id="gaud-time-dur">3:06</span>
+        </div>
+
+        <details class="lm-details" style="margin-top:10px;">
+          <summary>Источники и лицензии вокальных записей</summary>
+          <div id="gaud-license-info" class="lm-details-body" style="font-size:12.5px;display:flex;flex-direction:column;gap:6px;"></div>
+        </details>
       </div>
 
-      <div id="sub-cards">
-        <div id="flashcard-wrap" class="bg-white border border-[#E6E0D6] rounded-2xl shadow-sm overflow-hidden">
-          <div class="px-4 sm:px-6 py-3 bg-[#FAF8F5]/80 border-b border-[#EDE8DF] flex items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-2">
-              <span id="fc-num" class="px-2 py-0.5 rounded-md bg-white border border-[#E6E0D6] font-bold text-[#8B2635]">#1</span>
-              <span id="card-pos" class="font-medium text-[#5F6878]">1 / 216</span>
-              <span id="fc-status-badge" class="hidden px-2 py-0.5 rounded-md text-[11px] font-medium"></span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button id="card-dir-rula" type="button" class="seg-btn is-active px-2 py-1 rounded-lg font-medium transition">RU → LA</button>
-              <button id="card-dir-laru" type="button" class="seg-btn px-2 py-1 rounded-lg font-medium transition">LA → RU</button>
-              <button id="fc-star" type="button" class="px-2 py-1 rounded-lg border border-[#E6E0D6] bg-white font-medium hover:bg-[#FAF8F5] transition">☆</button>
-            </div>
+      <!-- Gaudeamus Study Controls -->
+      <div class="lm-panel" style="margin-bottom:14px;display:flex;flex-direction:column;gap:10px;">
+        <div class="lm-filter-subrow">
+          <div class="lm-seg-group" id="gaud-mode-pills">
+            <button type="button" data-gaud-mode="read" class="lm-seg is-active">Чтение</button>
+            <button type="button" data-gaud-mode="hide-ru" class="lm-seg">Скрыть перевод</button>
+            <button type="button" data-gaud-mode="train-la" class="lm-seg">Тренировка строк</button>
           </div>
 
-          <div class="p-5 sm:p-7">
-            <div id="fc-surface" class="min-h-[200px] flex flex-col items-center justify-center text-center py-6 px-3 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] cursor-pointer hover:border-[#C9BFB0] transition">
-              <div id="fc-side-label" class="text-[11px] font-semibold uppercase tracking-wider text-[#8B2635] mb-2">Перевод на русский</div>
-              <div id="fc-main-text" class="text-2xl sm:text-3xl font-bold text-[#1E2430] leading-snug max-w-2xl"></div>
-              <div id="fc-sub-text" class="mt-2.5 text-sm text-[#5F6878]"></div>
-              <div id="fc-tr-box" class="hidden mt-3 px-4 py-1.5 rounded-xl bg-[#FDF2F3] border border-[#F5D0D5] text-base font-medium text-[#1E2430] tr-line"></div>
-              <div id="fc-rules" class="hidden mt-3 flex flex-wrap justify-center gap-1.5"></div>
-              <div class="mt-5 text-xs text-[#5F6878]">Нажми на карточку, чтобы перевернуть</div>
-            </div>
-
-            <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5">
-                <button id="fc-speak-la" type="button" class="px-3 py-1.5 rounded-lg bg-[#1E2430] hover:bg-[#2F3747] text-white text-xs font-medium transition">🔊 Латынь</button>
-                <button id="fc-speak-la-slow" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#FAF8F5] hover:bg-[#F0EBE2] border border-[#E6E0D6] text-xs font-medium transition">🐢</button>
-                <button id="fc-speak-ru" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#FAF8F5] hover:bg-[#F0EBE2] border border-[#E6E0D6] text-xs font-medium transition">🗣 RU</button>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <button id="fc-mark-review" type="button" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-medium transition">Повторить</button>
-                <button id="fc-mark-mastered" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-xs font-medium transition">✓ Знаю</button>
-              </div>
-            </div>
-
-            <details class="mt-4 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] px-3.5 py-2.5">
-              <summary class="text-xs font-semibold text-[#5F6878] cursor-pointer select-none">Словарный разбор</summary>
-              <ul id="fc-dict" class="mt-2 text-xs sm:text-sm font-latin text-[#1E2430] space-y-1"></ul>
-            </details>
-
-            <div class="mt-5 flex items-center justify-between gap-2">
-              <button id="fc-prev" type="button" class="px-4 py-2 rounded-xl border border-[#E6E0D6] bg-white hover:bg-[#FAF8F5] text-sm font-medium transition">← Назад</button>
-              <button id="fc-flip-btn" type="button" class="px-5 py-2 rounded-xl bg-[#8B2635] hover:bg-[#711D2A] text-white text-sm font-medium transition">Перевернуть</button>
-              <button id="fc-next" type="button" class="px-4 py-2 rounded-xl border border-[#E6E0D6] bg-white hover:bg-[#FAF8F5] text-sm font-medium transition">Дальше →</button>
-            </div>
+          <div class="lm-seg-group" style="gap:10px;">
+            <label class="lm-check-label">
+              <input id="gaud-show-stress" type="checkbox" checked />
+              <span>Ударения</span>
+            </label>
+            <label class="lm-check-label">
+              <input id="gaud-show-docx-accents" type="checkbox" />
+              <span>Ритмические акценты разбора</span>
+            </label>
           </div>
         </div>
-        <div id="fc-empty" class="hidden bg-white border border-[#E6E0D6] rounded-2xl p-8 text-center">
-          <p class="text-sm text-[#5F6878]">В этой выборке карточек нет. Выбери другой блок выше.</p>
+
+        <div class="lm-seg-group" id="gaud-stanza-pills">
+          <button type="button" data-gaud-stanza="0" class="lm-seg is-active">Все 7</button>
+          <button type="button" data-gaud-stanza="1" class="lm-seg">1</button>
+          <button type="button" data-gaud-stanza="2" class="lm-seg">2</button>
+          <button type="button" data-gaud-stanza="3" class="lm-seg">3</button>
+          <button type="button" data-gaud-stanza="4" class="lm-seg">4</button>
+          <button type="button" data-gaud-stanza="5" class="lm-seg">5</button>
+          <button type="button" data-gaud-stanza="6" class="lm-seg">6</button>
+          <button type="button" data-gaud-stanza="7" class="lm-seg">7</button>
         </div>
       </div>
 
-      <div id="sub-builder" class="hidden">
-        <div id="builder-card" class="bg-white border border-[#E6E0D6] rounded-2xl shadow-sm overflow-hidden">
-          <div class="px-4 sm:px-6 py-3 bg-[#FAF8F5]/80 border-b border-[#EDE8DF] flex items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-2">
-              <span id="b-num" class="px-2 py-0.5 rounded-md bg-white border border-[#E6E0D6] font-bold text-[#8B2635]">#1</span>
-              <span id="b-pos" class="font-medium text-[#5F6878]">1 / 216</span>
-            </div>
-            <span class="text-[#5F6878]">Собери латинскую фразу</span>
-          </div>
-
-          <div class="p-5 sm:p-7">
-            <h3 id="b-ru" class="text-xl sm:text-2xl font-bold text-[#1E2430] text-center my-2"></h3>
-            <p id="b-analogue" class="text-sm text-[#5F6878] italic text-center mb-4 hidden"></p>
-
-            <div id="b-tiles-area" class="mt-4">
-              <div id="b-selected-zone" class="min-h-[64px] p-3 rounded-xl bg-[#FAF8F5] border-2 border-dashed border-[#D6CEC2] flex flex-wrap gap-2 items-center justify-center mb-4">
-                <span class="text-xs text-[#5F6878]">Нажимай на слова ниже по порядку</span>
-              </div>
-              <div id="b-bank-zone" class="flex flex-wrap gap-2 justify-center mb-5"></div>
-              <div class="flex flex-wrap items-center justify-center gap-2">
-                <button id="b-clear-tiles" type="button" class="px-4 py-2 rounded-xl border border-[#E6E0D6] bg-white hover:bg-[#FAF8F5] text-sm font-medium transition">Очистить</button>
-                <button id="b-check-tiles" type="button" class="px-6 py-2 rounded-xl bg-[#8B2635] hover:bg-[#711D2A] text-white text-sm font-semibold transition">Проверить</button>
-              </div>
-            </div>
-
-            <div id="b-type-area" class="hidden mt-4">
-              <div class="max-w-xl mx-auto">
-                <input id="b-input" type="text" autocomplete="off" spellcheck="false"
-                  placeholder="Введи латинскую фразу (без ударений)..."
-                  class="w-full px-4 py-3 rounded-xl border border-[#D6CEC2] bg-[#FAF8F5] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#8B2635]/30 focus:border-[#8B2635] text-base font-latin" />
-                <div class="mt-3 flex items-center justify-center gap-2">
-                  <button id="b-check-type" type="button" class="px-6 py-2 rounded-xl bg-[#8B2635] hover:bg-[#711D2A] text-white text-sm font-semibold transition">Проверить</button>
-                  <button id="b-giveup" type="button" class="px-4 py-2 rounded-xl border border-[#E6E0D6] bg-white hover:bg-[#FAF8F5] text-sm font-medium transition">Ответ</button>
-                </div>
-              </div>
-            </div>
-
-            <div id="b-feedback" class="hidden mt-5 p-4 rounded-xl border fade-in">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div id="b-fb-title" class="font-bold text-sm"></div>
-                <button id="b-speak-la" type="button" class="px-3 py-1 rounded-lg bg-[#1E2430] text-white text-xs font-medium hover:bg-[#2F3747] transition">🔊 Латынь</button>
-              </div>
-              <div id="b-fb-diff" class="mt-2 text-sm font-latin"></div>
-              <div id="b-fb-correct" class="mt-2 font-latin text-lg font-semibold text-[#1E2430]"></div>
-              <div id="b-fb-tr" class="mt-1 text-sm text-[#8B2635] font-medium tr-line"></div>
-            </div>
-
-            <div class="mt-5 pt-4 border-t border-[#E6E0D6] flex items-center justify-between">
-              <button id="b-prev" type="button" class="px-4 py-2 rounded-xl border border-[#E6E0D6] bg-white hover:bg-[#FAF8F5] text-sm font-medium transition">← Назад</button>
-              <button id="b-next" type="button" class="px-5 py-2 rounded-xl bg-[#1E2430] hover:bg-[#2F3747] text-white text-sm font-medium transition">Дальше →</button>
-            </div>
-          </div>
-        </div>
-        <div id="b-empty" class="hidden bg-white border border-[#E6E0D6] rounded-2xl p-8 text-center">
-          <p class="text-sm text-[#5F6878]">В этой выборке карточек нет. Выбери другой блок выше.</p>
-        </div>
-      </div>
+      <div id="gaud-container" class="lm-cards-list"></div>
     </section>
 
     <!-- ========================================== -->
-    <!-- TAB 4: GAUDEAMUS (7 КУПЛЕТОВ И РАЗБОР)     -->
+    <!-- TAB 5: ЧТЕНИЕ (PHONETICS)                  -->
     <!-- ========================================== -->
-    <section id="view-gaudeamus" class="hidden fade-in space-y-4">
-      <div class="bg-white border border-[#E6E0D6] rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3">
-        <div class="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h2 class="text-lg font-bold text-[#1E2430]">Gaudeamus igitur · Куплеты 1–7</h2>
-            <p class="mt-0.5 text-xs sm:text-sm text-[#5F6878]">
-              Учебная последовательность по слайдам 1–7 с построчным переводом и грамматическим разбором (существительные, прилагательные, глаголы, прочее).
-            </p>
+    <section id="view-phonetics" class="hidden" aria-label="Фонетика и правила чтения">
+      <div class="lm-panel" style="margin-bottom:14px;">
+        <h2 style="font-size:1.05rem;font-weight:700;margin-bottom:6px;">Правила чтения медицинской латыни</h2>
+        <p style="font-size:13.5px;color:var(--muted);">
+          Нажмите на любой пример, чтобы прослушать нормативное произношение. Знак акута (<span class="font-latin" style="font-weight:700;color:var(--ink);">á, é, í, ó, ú</span>) обозначает <strong>ударение</strong>, а макрон (<span class="font-latin" style="font-weight:700;color:var(--ink);">ā, ē, ī, ō, ū</span>) и бреве (<span class="font-latin" style="font-weight:700;color:var(--ink);">ă, ĕ, ĭ, ŏ, ŭ</span>) — <strong>долготу или краткость</strong> слога.
+        </p>
+
+        <details class="lm-details" style="margin-top:10px;">
+          <summary>Сравнение традиций произношения (медицинская, классическая, церковная)</summary>
+          <div class="lm-table-wrap">
+            <table class="lm-table">
+              <thead>
+                <tr>
+                  <th>Элемент</th>
+                  <th>Медицинская (принята здесь)</th>
+                  <th>Классическая</th>
+                  <th>Церковная</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="font-latin" style="font-weight:600;">c перед e, i, y, ae, oe</td><td style="font-weight:600;">[ц]</td><td>[к]</td><td>[ч]</td></tr>
+                <tr><td class="font-latin" style="font-weight:600;">ti + гласная</td><td style="font-weight:600;">[ци] (кроме s/t/x и под ударением)</td><td>[ти]</td><td>[ци]</td></tr>
+                <tr><td class="font-latin" style="font-weight:600;">ae, oe</td><td style="font-weight:600;">[э]</td><td>[аэ], [оэ]</td><td>[э]</td></tr>
+                <tr><td class="font-latin" style="font-weight:600;">v</td><td style="font-weight:600;">[в]</td><td>[ў]</td><td>[в]</td></tr>
+                <tr><td class="font-latin" style="font-weight:600;">gn</td><td style="font-weight:600;">[гн]</td><td>[нгн] / [гн]</td><td>[нь]</td></tr>
+                <tr><td class="font-latin" style="font-weight:600;">h</td><td style="font-weight:600;">придых. [г / х]</td><td>слабый [h]</td><td>немое</td></tr>
+                <tr><td class="font-latin" style="font-weight:600;">s между гласными</td><td style="font-weight:600;">[з]</td><td>[с]</td><td>[з]</td></tr>
+              </tbody>
+            </table>
           </div>
-          <span id="gaud-progress-badge" class="px-2.5 py-1 rounded-lg bg-[#FDF2F3] text-[#8B2635] text-xs font-semibold whitespace-nowrap">0/7 куплетов</span>
-        </div>
+        </details>
 
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" data-gaud-mode="read" class="seg-btn is-active px-3 py-1.5 rounded-lg text-xs font-medium transition">📖 Чтение</button>
-          <button type="button" data-gaud-mode="hide-ru" class="seg-btn px-3 py-1.5 rounded-lg text-xs font-medium transition">🙈 Скрыть перевод</button>
-          <button type="button" data-gaud-mode="train-la" class="seg-btn px-3 py-1.5 rounded-lg text-xs font-medium transition">🎯 Тренировка строк</button>
-          <label class="ml-auto inline-flex items-center gap-1.5 cursor-pointer select-none text-xs font-medium text-[#1E2430]">
-            <input id="gaud-show-stress" type="checkbox" checked class="rounded accent-[#8B2635]" />
-            <span>Ритмические ударения (DOCX)</span>
-          </label>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-1.5" id="gaud-stanza-pills">
-          <button type="button" data-gaud-stanza="0" class="seg-btn is-active px-2.5 py-1 rounded-lg text-xs font-medium transition">Все 7</button>
-          <button type="button" data-gaud-stanza="1" class="seg-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">1</button>
-          <button type="button" data-gaud-stanza="2" class="seg-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">2</button>
-          <button type="button" data-gaud-stanza="3" class="seg-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">3</button>
-          <button type="button" data-gaud-stanza="4" class="seg-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">4</button>
-          <button type="button" data-gaud-stanza="5" class="seg-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">5</button>
-          <button type="button" data-gaud-stanza="6" class="seg-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">6</button>
-          <button type="button" data-gaud-stanza="7" class="seg-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">7</button>
-        </div>
-
-        <div class="px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#EDE8DF] text-xs text-[#5F6878]">
-          Озвучка в разделе Gaudeamus выполняет <strong>построчное чтение</strong> текста (не пение). Встроенного аудиофайла в учебной презентации нет.
-        </div>
-      </div>
-
-      <div id="gaudeamus-container" class="space-y-4"></div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- TAB 5: PRONUNCIATION GUIDE (ЧТЕНИЕ И TTS)  -->
-    <!-- ========================================== -->
-    <section id="view-phonetics" class="hidden fade-in space-y-4">
-      <div class="bg-white border border-[#E6E0D6] rounded-2xl p-5 shadow-2xs space-y-3">
-        <div>
-          <h2 class="text-lg font-bold text-[#1E2430]">Как правильно читать латынь</h2>
-          <p class="mt-1 text-sm text-[#5F6878]">
-            Традиционное академическое (медицинское) произношение, принятое на российских кафедрах. Нажми на любой пример, чтобы услышать чтение по транскрипции.
+        <details class="lm-details" style="margin-top:8px;">
+          <summary>О системе озвучки</summary>
+          <p class="lm-details-body" style="font-size:12.5px;color:var(--muted);">
+            Все 216 афоризмов и 35 строк гимна озвучены заранее подготовленными аудиозаписями с явным управлением ударением в соответствии с российской медицинской традицией и загружаются лениво по запросу. При медленном воспроизведении (0.72×) используется сохранение высоты тона. Системный синтезатор браузера используется только для озвучивания русского перевода и как резерв при отсутствии сети.
           </p>
-        </div>
-
-        <!-- Audio limitations & honest fallback notice -->
-        <div class="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-xs text-[#5F6878] space-y-1.5">
-          <div class="font-semibold text-[#1E2430]">Как работает озвучка и её ограничения</div>
-          <p>Браузеры и Windows не содержат встроенного латинского голоса (<code class="font-mono">la</code>). Чтобы не искажать фонетику случайным английским голосом, режим по умолчанию озвучивает проверенную медицинскую транскрипцию (<code class="font-mono">ru-RU</code>).</p>
-          <p>В настройках можно переключить голос на немецкий (искажает <code class="font-mono">v→[ф]</code>, <code class="font-mono">st→[шт]</code>, <code class="font-mono">z→[ц]</code>) или итальянский (церковное <code class="font-mono">c→[ч]</code>, <code class="font-mono">sc→[ш]</code>), но для медицинской латыни точнее транскрипция.</p>
-          <div id="phonetics-voice-summary" class="font-medium text-[#1E2430]"></div>
-        </div>
+        </details>
       </div>
 
-      <div id="phonetics-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
-
-      <div class="bg-white border border-[#E6E0D6] rounded-2xl p-5 shadow-2xs space-y-2 text-xs text-[#5F6878]">
-        <h3 class="text-sm font-bold text-[#1E2430]">Важно: ударение (´) ≠ долгота гласного (¯ / ˘)</h3>
-        <p>Знак акута (<span class="font-latin font-semibold text-[#1E2430]">á, é, í, ó, ú</span>) обозначает <strong>место ударения</strong>. Макрон (<span class="font-latin font-semibold text-[#1E2430]">ā, ē, ī, ō, ū</span>) и бреве (<span class="font-latin font-semibold text-[#1E2430]">ă, ĕ, ĭ, ŏ, ŭ</span>) обозначают <strong>долготу или краткость</strong> слога, от которой зависит ударение в словах из 3 и более слогов.</p>
-        <p>Слог бывает долгим <strong>по природе</strong> (долгий гласный или дифтонг) или <strong>по положению</strong> (гласный перед двумя и более согласными, например <span class="font-latin text-[#1E2430]">curā́ntur, profḗcto</span> — в кафедральных таблицах такой ударный слог часто также отмечается макроном как учебная подсказка).</p>
-      </div>
-
-      <!-- Comparison of 3 traditions -->
-      <div class="bg-white border border-[#E6E0D6] rounded-2xl p-5 shadow-2xs">
-        <h3 class="text-base font-bold text-[#1E2430] mb-2">Различия трёх традиций произношения (не смешивать)</h3>
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs text-left border-collapse">
-            <thead>
-              <tr class="border-b border-[#E6E0D6] text-[#5F6878]">
-                <th class="py-2 pr-3 font-semibold">Буква / сочетание</th>
-                <th class="py-2 pr-3 font-semibold text-[#8B2635]">Медицинская (в тренажёре)</th>
-                <th class="py-2 pr-3 font-semibold">Классическая (реконстр.)</th>
-                <th class="py-2 font-semibold">Церковная (итальянская)</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#EDE8DF] text-[#1E2430]">
-              <tr><td class="py-2 pr-3 font-mono">c + e, i, y, ae, oe</td><td class="py-2 pr-3 font-semibold">[ц]</td><td class="py-2 pr-3">всегда [к]</td><td class="py-2">[ч]</td></tr>
-              <tr><td class="py-2 pr-3 font-mono">ti + гласная</td><td class="py-2 pr-3 font-semibold">[ци]</td><td class="py-2 pr-3">[ти]</td><td class="py-2">[ци]</td></tr>
-              <tr><td class="py-2 pr-3 font-mono">ae, oe</td><td class="py-2 pr-3 font-semibold">[э]</td><td class="py-2 pr-3">[аэ], [оэ]</td><td class="py-2">[э]</td></tr>
-              <tr><td class="py-2 pr-3 font-mono">v</td><td class="py-2 pr-3 font-semibold">[в]</td><td class="py-2 pr-3">[ў] (полугласный)</td><td class="py-2">[в]</td></tr>
-              <tr><td class="py-2 pr-3 font-mono">gn</td><td class="py-2 pr-3 font-semibold">[гн]</td><td class="py-2 pr-3">[нгн] / [гн]</td><td class="py-2">[нь]</td></tr>
-              <tr><td class="py-2 pr-3 font-mono">h</td><td class="py-2 pr-3 font-semibold">придых. [х/г]</td><td class="py-2 pr-3">слабый [h]</td><td class="py-2">немое</td></tr>
-              <tr><td class="py-2 pr-3 font-mono">s между гл.</td><td class="py-2 pr-3 font-semibold">[з]</td><td class="py-2 pr-3">всегда [с]</td><td class="py-2">[з]</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <div id="phonetics-grid" class="lm-phon-grid"></div>
     </section>
 
     <!-- Footer -->
-    <footer class="mt-8 pt-4 border-t border-[#E6E0D6] flex flex-wrap items-center justify-between gap-2 text-xs text-[#5F6878]">
-      <span>Учебный тренажёр по материалам курса (неофициальный проект, не является официальным ресурсом МГУ).</span>
-      <button id="btn-open-feedback" type="button" class="underline hover:text-[#1E2430] transition">Сообщить о неточности</button>
+    <footer class="lm-footer">
+      <span>Lingua Medica — независимая учебная платформа по медицинской латыни (не является официальным ресурсом какого-либо университета).</span>
+      <button id="btn-open-feedback" type="button" style="text-decoration:underline;color:var(--muted);">Сообщить о неточности</button>
     </footer>
   </main>
 
-  <!-- Floating compact study mode bar -->
-  <div id="floating-learn-bar" class="fixed bottom-0 inset-x-0 z-30 border-t border-[#E6E0D6] bg-[#FAF8F5]/95 backdrop-blur px-2.5 sm:px-3 pt-2 safe-bottom-bar" style="background-color: var(--bg);">
-    <div class="max-w-4xl mx-auto flex items-center justify-between gap-1.5 text-[11px] sm:text-xs">
-      <div class="flex items-center gap-1 sm:gap-1.5 min-w-0 flex-1 overflow-x-auto py-0.5">
-        <button id="bar-toggle-latin" type="button" aria-pressed="false"
-          class="seg-btn px-2 sm:px-2.5 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0">
-          👁 Латынь
-        </button>
-        <button id="bar-toggle-ru" type="button" aria-pressed="false"
-          class="seg-btn px-2 sm:px-2.5 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0">
-          👁 Перевод
-        </button>
-        <button id="bar-toggle-dict" type="button" aria-pressed="false"
-          class="seg-btn px-2 sm:px-2.5 py-1.5 rounded-lg font-medium whitespace-nowrap transition shrink-0">
-          👁 Разбор
-        </button>
+  <!-- Floating Bottom Study Mode Bar (Visible in Learn tab, thumb-friendly) -->
+  <div id="floating-learn-bar" class="lm-bottom-bar" role="region" aria-label="Быстрое управление скрытием">
+    <div class="lm-bottom-inner">
+      <div class="lm-bottom-toggles">
+        <button id="bar-toggle-latin" type="button" aria-pressed="false" class="lm-bottom-btn"></button>
+        <button id="bar-toggle-ru" type="button" aria-pressed="false" class="lm-bottom-btn"></button>
+        <button id="bar-toggle-dict" type="button" aria-pressed="false" class="lm-bottom-btn"></button>
       </div>
-      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-        <button id="bar-reset-peeks" type="button" class="hidden px-2 sm:px-2.5 py-1.5 rounded-lg border border-[#E6E0D6] bg-white text-[#1E2430] font-medium whitespace-nowrap transition">
-          Скрыть снова
-        </button>
-        <button id="bar-scroll-top" type="button" title="Наверх" aria-label="Наверх к фильтрам"
-          class="px-2.5 py-1.5 rounded-lg border border-[#E6E0D6] bg-white text-[#1E2430] font-semibold transition">
-          ↑
-        </button>
+      <div class="lm-seg-group" style="flex-shrink:0;">
+        <button id="bar-reset-peeks" type="button" class="hidden lm-bottom-btn">Скрыть</button>
+        <button id="bar-scroll-top" type="button" class="lm-icon-btn" style="min-height:40px;min-width:40px;" aria-label="Наверх" title="Наверх"></button>
       </div>
     </div>
   </div>
 
-  <!-- Settings Modal -->
-  <div id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white border border-[#E6E0D6] rounded-2xl max-w-md w-full p-5 shadow-xl fade-in">
-      <div class="flex items-center justify-between mb-4">
-        <h3 id="settings-title" class="text-base font-bold text-[#1E2430]">Настройки озвучки и прогресса</h3>
-        <button id="btn-close-settings" type="button" aria-label="Закрыть настройки" class="p-1 rounded-lg hover:bg-[#FAF8F5] text-[#5F6878]">✕</button>
+  <!-- Modal: Study Statistics -->
+  <div id="stats-modal" role="dialog" aria-modal="true" aria-labelledby="stats-title" class="hidden lm-modal-backdrop">
+    <div class="lm-modal">
+      <div class="lm-modal-head">
+        <h3 id="stats-title" class="lm-modal-title">Статистика изучения</h3>
+        <button id="btn-close-stats" type="button" class="lm-icon-btn" aria-label="Закрыть статистику"></button>
+      </div>
+      <div id="stats-modal-body" style="display:flex;flex-direction:column;gap:12px;"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Settings & Progress Transfer -->
+  <div id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" class="hidden lm-modal-backdrop">
+    <div class="lm-modal">
+      <div class="lm-modal-head">
+        <h3 id="settings-title" class="lm-modal-title">Настройки и перенос прогресса</h3>
+        <button id="btn-close-settings" type="button" class="lm-icon-btn" aria-label="Закрыть настройки"></button>
       </div>
 
-      <div class="space-y-4 text-sm">
-        <div>
-          <label for="set-la-voice-mode" class="block text-xs font-semibold text-[#5F6878] uppercase tracking-wider mb-1.5">Режим озвучки латыни</label>
-          <select id="set-la-voice-mode" class="w-full px-3 py-2 rounded-xl border border-[#E6E0D6] bg-[#FAF8F5] text-sm">
-            <option value="ru-tr">Фонетическая мед. латынь (RU-синтезатор, точно)</option>
-            <option value="auto">Авто (рекомендуемый мед. режим)</option>
-            <option value="de">Немецкий голос (⚠ v→[ф], st→[шт], z→[ц])</option>
-            <option value="it">Итальянский голос (⚠ церковное c→[ч], ti→[ти])</option>
-          </select>
-          <p id="voice-status-note" class="mt-1.5 text-xs text-[#5F6878]"></p>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div>
-            <label for="set-tts-rate" class="block text-xs font-semibold text-[#5F6878] uppercase tracking-wider mb-1.5">Скорость</label>
-            <select id="set-tts-rate" class="w-full px-3 py-2 rounded-xl border border-[#E6E0D6] bg-[#FAF8F5] text-sm">
-              <option value="0.65">0.65× (медленно)</option>
-              <option value="0.9">0.9× (учебная)</option>
-              <option value="1.05">1.05× (обычная)</option>
+            <label for="set-audio-rate" class="lm-field-label">Скорость речи</label>
+            <select id="set-audio-rate" class="lm-select">
+              <option value="0.72">0.72× (медленно)</option>
+              <option value="0.9">0.9× (размеренно)</option>
+              <option value="1">1.0× (обычная)</option>
+              <option value="1.1">1.1× (быстрее)</option>
             </select>
           </div>
-          <div class="flex items-end pb-1">
-            <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-[#1E2430]">
-              <input id="set-auto-speak" type="checkbox" class="rounded accent-[#8B2635]" />
+          <div style="display:flex;align-items:flex-end;padding-bottom:6px;">
+            <label class="lm-check-label">
+              <input id="set-auto-speak" type="checkbox" />
               <span>Автоозвучка ответа</span>
             </label>
           </div>
         </div>
 
-        <div class="pt-3 border-t border-[#E6E0D6]">
-          <div class="text-xs font-semibold text-[#5F6878] uppercase tracking-wider mb-2">Сброс прогресса</div>
-          <div id="reset-confirm-row" class="flex items-center justify-between gap-2">
-            <span class="text-xs text-[#5F6878]">Сбросить отметки «Выучено», «Повторить», избранное, серию и статус куплетов Gaudeamus</span>
-            <button id="btn-ask-reset" type="button" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-semibold transition shrink-0">
-              Сбросить
-            </button>
+        <div style="padding-top:12px;border-top:1px solid var(--border-soft);">
+          <div class="lm-field-label">Раскрытие материалов по умолчанию</div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <label class="lm-check-label"><input id="set-show-dicts" type="checkbox" /><span>Словарный разбор</span></label>
+            <label class="lm-check-label"><input id="set-show-rules" type="checkbox" /><span>Фонетические правила в карточках</span></label>
+            <label class="lm-check-label"><input id="set-show-analogues" type="checkbox" /><span>Русские аналоги афоризмов</span></label>
           </div>
-          <div id="reset-double-check" class="hidden mt-2 p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2">
-            <span class="text-xs text-rose-900 font-medium">Точно сбросить весь прогресс?</span>
-            <div class="flex gap-1.5">
-              <button id="btn-cancel-reset" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-xs font-medium">Отмена</button>
-              <button id="btn-do-reset" type="button" class="px-2.5 py-1 rounded-lg bg-rose-700 text-white text-xs font-semibold">Да, сбросить</button>
+        </div>
+
+        <div style="padding-top:12px;border-top:1px solid var(--border-soft);">
+          <div class="lm-field-label">Перенос и резервная копия прогресса</div>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+            Сохраните файл прогресса для переноса между устройствами или браузерами.
+          </p>
+          <div class="lm-seg-group">
+            <button id="btn-export-progress" type="button" class="lm-btn lm-btn-surface"></button>
+            <button id="btn-import-progress" type="button" class="lm-btn lm-btn-surface"></button>
+            <input id="input-import-file" type="file" accept="application/json,.json" class="hidden" />
+          </div>
+        </div>
+
+        <div style="padding-top:12px;border-top:1px solid var(--border-soft);">
+          <div class="lm-field-label">Сброс данных</div>
+          <div id="reset-confirm-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <span style="font-size:12px;color:var(--muted);">Сбросить отметки изучения, трудные, серию и прогресс гимна</span>
+            <button id="btn-ask-reset" type="button" class="lm-btn lm-btn-warn">Сбросить</button>
+          </div>
+          <div id="reset-double-check" class="hidden lm-inline-note" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span style="font-weight:600;">Подтвердите сброс прогресса</span>
+            <div class="lm-seg-group">
+              <button id="btn-cancel-reset" type="button" class="lm-btn lm-btn-surface">Отмена</button>
+              <button id="btn-do-reset" type="button" class="lm-btn lm-btn-primary">Да, сбросить</button>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="mt-5 text-right">
-        <button id="btn-save-settings" type="button" class="px-4 py-2 rounded-xl bg-[#1E2430] text-white text-sm font-medium hover:bg-[#2F3747] transition">Готово</button>
+      <div style="margin-top:16px;text-align:right;">
+        <button id="btn-save-settings" type="button" class="lm-btn lm-btn-ink">Готово</button>
       </div>
     </div>
   </div>
 
-  <!-- Feedback Modal (no PII) -->
-  <div id="feedback-modal" role="dialog" aria-modal="true" aria-labelledby="feedback-title" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white border border-[#E6E0D6] rounded-2xl max-w-md w-full p-5 shadow-xl fade-in">
-      <div class="flex items-center justify-between mb-3">
-        <h3 id="feedback-title" class="text-base font-bold text-[#1E2430]">Сообщить об опечатке или расхождении</h3>
-        <button id="btn-close-feedback" type="button" aria-label="Закрыть окно" class="p-1 rounded-lg hover:bg-[#FAF8F5] text-[#5F6878]">✕</button>
+  <!-- Modal: Feedback (no PII) -->
+  <div id="feedback-modal" role="dialog" aria-modal="true" aria-labelledby="feedback-title" class="hidden lm-modal-backdrop">
+    <div class="lm-modal">
+      <div class="lm-modal-head">
+        <h3 id="feedback-title" class="lm-modal-title">Сообщить о неточности</h3>
+        <button id="btn-close-feedback" type="button" class="lm-icon-btn" aria-label="Закрыть окно"></button>
       </div>
-      <p class="text-xs text-[#5F6878] mb-3">Опишите номер карточки (например, #15) или куплет Gaudeamus и что нужно уточнить. Личные данные не собираются.</p>
-      <textarea id="feedback-text" rows="4" placeholder="Например: #... — уточнить ударение / перевод..."
-        class="w-full px-3 py-2 rounded-xl border border-[#E6E0D6] bg-[#FAF8F5] text-xs sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#8B2635]/25"></textarea>
-      <div class="mt-3 flex items-center justify-end gap-2">
-        <button id="btn-copy-feedback" type="button" class="px-4 py-2 rounded-xl bg-[#8B2635] text-white text-xs sm:text-sm font-semibold hover:bg-[#711D2A] transition">
-          Скопировать заметку
-        </button>
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Укажите номер карточки (например, #15) или куплет Gaudeamus и описание замечания. Персональные данные не собираются.</p>
+      <textarea id="feedback-text" rows="4" class="lm-textarea" placeholder="Например: #… — уточнить ударение или перевод…"></textarea>
+      <div style="margin-top:12px;text-align:right;">
+        <button id="btn-copy-feedback" type="button" class="lm-btn lm-btn-primary">Скопировать заметку</button>
       </div>
     </div>
   </div>
 
   <!-- Toast -->
-  <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-[#1E2430] text-white text-xs sm:text-sm font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+  <div id="toast" class="lm-toast" role="status" aria-live="polite"></div>
 
-  <script>
-    const APHORISMS = window.APHORISMS_DATA || [];
-    const GAUDEAMUS = window.GAUDEAMUS_DATA || [];
-
-    const stateLoad = LatinState.loadState();
-    const saved = stateLoad.state;
-
-    function saveState() {
-      const res = LatinState.saveState(app);
-      app.storagePersistent = res.persistent;
-      const warnEl = document.getElementById('storage-warning');
-      if (warnEl) warnEl.classList.toggle('hidden', app.storagePersistent);
-      return res;
-    }
-
-    const app = {
-      tab: saved.tab,
-      semester: saved.semester,
-      range: saved.range,
-      shuffle: saved.shuffle,
-      deck: [],
-      examIdx: saved.examIdx,
-      examItemId: saved.examItemId,
-      examRevealed: false,
-      promptMode: saved.promptMode,
-      timerSec: saved.timerSec,
-      timerHandle: null,
-
-      practiceMode: saved.practiceMode,
-      cardIdx: saved.cardIdx,
-      cardItemId: saved.cardItemId,
-      cardFlipped: false,
-      cardDir: saved.cardDir,
-
-      builderIdx: saved.builderIdx,
-      builderItemId: saved.builderItemId,
-      builderSelected: [],
-      builderBank: [],
-      builderChecked: false,
-
-      learnHideLatin: saved.learnHideLatin,
-      learnHideRu: saved.learnHideRu,
-      learnHideDict: saved.learnHideDict,
-      learnSearch: saved.learnSearch,
-      learnRevealedIds: saved.learnRevealedIds || {},
-      scrollY: saved.scrollY || 0,
-      lastLearnId: saved.lastLearnId || null,
-      theme: saved.theme || 'light',
-      storagePersistent: stateLoad.persistent,
-      isInitializing: true,
-
-      gaudMode: saved.gaudMode || 'read',
-      gaudShowStress: saved.gaudShowStress !== false,
-      gaudActiveStanza: saved.gaudActiveStanza || 0,
-      gaudStanzaStatus: saved.gaudStanzaStatus || {},
-      gaudRevealedLines: saved.gaudRevealedLines || {},
-
-      status: saved.status,
-      starred: saved.starred,
-      streak: saved.streak,
-      laVoiceMode: saved.laVoiceMode,
-      ttsRate: saved.ttsRate || 0.9,
-      autoSpeak: !!saved.autoSpeak,
-      showStress: saved.showStress,
-      voices: [],
-      expandAllDicts: false,
-      sessionWrongIds: []
-    };
-
-    const RANGE_LABELS = {
-      'all': 'Весь выбор',
-      '1-20': 'Блок 1–20', '21-40': 'Блок 21–40', '41-60': 'Блок 41–60',
-      '61-80': 'Блок 61–80', '81-100': 'Блок 81–100',
-      '101-120': 'Блок 101–120', '121-140': 'Блок 121–140', '141-160': 'Блок 141–160',
-      '161-180': 'Блок 161–180', '181-200': 'Блок 181–200', '201-216': 'Блок 201–216',
-      'unmastered': 'Невыученные',
-      'review': 'Повторить',
-      'starred': 'Трудные ★'
-    };
-
-    function applyTheme(theme) {
-      app.theme = theme === 'dark' ? 'dark' : 'light';
-      document.documentElement.dataset.theme = app.theme;
-      const btn = document.getElementById('btn-toggle-theme');
-      const icon = document.getElementById('theme-icon');
-      if (btn) btn.setAttribute('aria-pressed', String(app.theme === 'dark'));
-      if (icon) icon.textContent = app.theme === 'dark' ? '☀️' : '🌙';
-    }
-
-    function syncControlsFromState() {
-      applyTheme(app.theme);
-      document.getElementById('opt-show-stress').checked = app.showStress;
-      document.getElementById('opt-prompt-mode').value = app.promptMode;
-      document.getElementById('opt-timer').value = String(app.timerSec);
-      document.getElementById('set-la-voice-mode').value = app.laVoiceMode;
-      document.getElementById('set-tts-rate').value = String(app.ttsRate);
-      document.getElementById('set-auto-speak').checked = app.autoSpeak;
-      document.getElementById('shuffle-label').textContent = app.shuffle ? 'Вперемешку' : 'По порядку';
-      document.getElementById('learn-search').value = app.learnSearch;
-      document.getElementById('learn-hide-latin').checked = app.learnHideLatin;
-      document.getElementById('learn-hide-ru').checked = app.learnHideRu;
-      document.getElementById('learn-hide-dict').checked = app.learnHideDict;
-
-      document.documentElement.dataset.hideLatin = app.learnHideLatin ? '1' : '0';
-      document.documentElement.dataset.hideRu = app.learnHideRu ? '1' : '0';
-      document.documentElement.dataset.hideDict = app.learnHideDict ? '1' : '0';
-
-      document.getElementById('card-dir-rula').classList.toggle('is-active', app.cardDir === 'rula');
-      document.getElementById('card-dir-laru').classList.toggle('is-active', app.cardDir === 'laru');
-      document.querySelectorAll('#semester-pills .seg-btn').forEach(b => {
-        b.classList.toggle('is-active', b.dataset.sem === app.semester);
-      });
-      document.querySelectorAll('#range-pills .seg-btn').forEach(b => {
-        b.classList.toggle('is-active', b.dataset.range === app.range);
-      });
-      document.querySelectorAll('[data-gaud-mode]').forEach(b => {
-        b.classList.toggle('is-active', b.dataset.gaudMode === app.gaudMode);
-      });
-      document.querySelectorAll('[data-gaud-stanza]').forEach(b => {
-        b.classList.toggle('is-active', Number(b.dataset.gaudStanza) === app.gaudActiveStanza);
-      });
-      document.getElementById('gaud-show-stress').checked = app.gaudShowStress;
-
-      const barLatin = document.getElementById('bar-toggle-latin');
-      const barRu = document.getElementById('bar-toggle-ru');
-      const barDict = document.getElementById('bar-toggle-dict');
-      const barResetPeeks = document.getElementById('bar-reset-peeks');
-      if (barLatin) {
-        barLatin.classList.toggle('is-active', app.learnHideLatin);
-        barLatin.setAttribute('aria-pressed', String(app.learnHideLatin));
-        barLatin.textContent = app.learnHideLatin ? '🙈 Латынь скрыта' : '👁 Латынь';
-      }
-      if (barRu) {
-        barRu.classList.toggle('is-active', app.learnHideRu);
-        barRu.setAttribute('aria-pressed', String(app.learnHideRu));
-        barRu.textContent = app.learnHideRu ? '🙈 Перевод скрыт' : '👁 Перевод';
-      }
-      if (barDict) {
-        barDict.classList.toggle('is-active', app.learnHideDict);
-        barDict.setAttribute('aria-pressed', String(app.learnHideDict));
-        barDict.textContent = app.learnHideDict ? '🙈 Разбор скрыт' : '👁 Разбор';
-      }
-      if (barResetPeeks) {
-        const hasPeeks = Object.keys(app.learnRevealedIds || {}).length > 0 && (app.learnHideLatin || app.learnHideRu);
-        barResetPeeks.classList.toggle('hidden', !hasPeeks);
-      }
-      const dictBtn = document.getElementById('btn-toggle-all-dicts');
-      if (dictBtn) {
-        dictBtn.disabled = !!app.learnHideDict;
-        dictBtn.classList.toggle('opacity-50', !!app.learnHideDict);
-        dictBtn.classList.toggle('cursor-not-allowed', !!app.learnHideDict);
-      }
-      const warnEl = document.getElementById('storage-warning');
-      if (warnEl) warnEl.classList.toggle('hidden', app.storagePersistent);
-    }
-
-    // --- Speech Synthesis (via LatinSpeech module: honest medical-Latin fallback, zero overlap) ---
-    function hasSpeechSupport() {
-      return Boolean(window.speechSynthesis) && typeof window.SpeechSynthesisUtterance === 'function';
-    }
-    function loadVoices() {
-      if (!hasSpeechSupport()) return;
-      app.voices = window.speechSynthesis.getVoices() || [];
-      updateVoiceNote();
-    }
-    function ensureVoicesLoaded() {
-      if (hasSpeechSupport() && !app.voices.length) {
-        app.voices = window.speechSynthesis.getVoices() || [];
-      }
-      return app.voices;
-    }
-    if (hasSpeechSupport()) {
-      loadVoices();
-      window.speechSynthesis.onvoiceschanged = loadVoices;
-    }
-
-    function updateVoiceNote() {
-      const msg = LatinSpeech.getVoiceSummary(hasSpeechSupport(), app.voices);
-      const el = document.getElementById('voice-status-note');
-      if (el) el.textContent = msg;
-      const el2 = document.getElementById('phonetics-voice-summary');
-      if (el2) el2.textContent = msg;
-    }
-
-    function showTtsBar(label, paused = false) {
-      const bar = document.getElementById('tts-player-bar');
-      const txt = document.getElementById('tts-now-playing');
-      const pBtn = document.getElementById('tts-btn-pause');
-      if (!bar) return;
-      bar.classList.remove('hidden');
-      if (label !== null && label !== undefined) txt.textContent = label;
-      pBtn.textContent = paused ? '▶ Продолжить' : '⏸ Пауза';
-    }
-
-    function hideTtsBar() {
-      const bar = document.getElementById('tts-player-bar');
-      if (bar) bar.classList.add('hidden');
-    }
-
-    const speechCtrl = LatinSpeech.createController({
-      getSpeechApi: () => (hasSpeechSupport() ? window.speechSynthesis : null),
-      createUtterance: text => new SpeechSynthesisUtterance(text),
-      getVoices: ensureVoicesLoaded,
-      onShowBar: showTtsBar,
-      onHideBar: hideTtsBar,
-      onToast: showToast
-    });
-
-    function stopSpeech() {
-      speechCtrl.stop();
-    }
-
-    function speakLatin(item, slow = false) {
-      const voices = ensureVoicesLoaded();
-      const rate = slow ? 0.65 : (app.ttsRate || 0.9);
-      const spec = LatinSpeech.resolveLatinSpeech(item.plain, item.tr, app.laVoiceMode, voices);
-      speechCtrl.speakSingle(spec, rate, `#${item.id} · ${item.plain}`);
-    }
-
-    function speakRussian(item) {
-      const voices = ensureVoicesLoaded();
-      const rate = app.ttsRate || 0.9;
-      const spec = LatinSpeech.resolveRussianSpeech(item.ru, item.analogue, voices);
-      speechCtrl.speakSingle(spec, rate, `#${item.id} · Перевод`);
-    }
-
-    // --- Helpers ---
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.classList.remove('opacity-0');
-      clearTimeout(t._to);
-      t._to = setTimeout(() => t.classList.add('opacity-0'), 1800);
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function formatTranscription(tr) {
-      return escapeHtml(tr).replace(/([АЕЁИОУЫЭЮЯ])\u0301/g, '<span class="stressed-vowel">$1</span>');
-    }
-
-    function getLatinDisplay(item) {
-      if (app.showStress) return item.latin;
-      return item.abbr ? `${item.plain} (${item.abbr})` : item.plain;
-    }
-
-    function firstLettersHint(plain) {
-      return plain.split(/\s+/).map(w => {
-        const m = w.match(/^([^A-Za-z]*)([A-Za-z])([A-Za-z]*)([^A-Za-z]*)$/);
-        if (!m) return w;
-        const [, pre, first, rest, post] = m;
-        if (!rest) return pre + first + post;
-        return pre + first + '•'.repeat(Math.min(rest.length, 4)) + post;
-      }).join(' ');
-    }
-
-    function shuffleArray(arr) {
-      const a = arr.slice();
-      for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
-      }
-      return a;
-    }
-
-    // --- Deck & Filters ---
-    function getFilteredAphorisms() {
-      return LatinState.filterAphorisms(APHORISMS, {
-        semester: app.semester,
-        range: app.range,
-        status: app.status,
-        starred: app.starred
-      });
-    }
-
-    function applySemester(newSem, notify = true) {
-      app.semester = newSem;
-      app.range = 'all';
-      app.scrollY = 0;
-      app.lastLearnId = null;
-      syncControlsFromState();
-      updateStats();
-      rebuildDeck({ preservePosition: false });
-      saveState();
-      if (app.tab === 'learn') window.scrollTo(0, 0);
-      if (notify) {
-        const lbl = newSem === 'sem1' ? '1 семестр (1–100)' : (newSem === 'sem2' ? '2 семестр (101–216)' : 'Все выражения (1–216)');
-        showToast(`${lbl}: ${app.deck.length} шт.`);
-      }
-    }
-
-    function applyRange(newRange, notify = true) {
-      app.range = newRange;
-      app.scrollY = 0;
-      app.lastLearnId = null;
-      syncControlsFromState();
-      updateStats();
-      rebuildDeck({ preservePosition: false });
-      saveState();
-      if (app.tab === 'learn') window.scrollTo(0, 0);
-      if (notify) {
-        const label = RANGE_LABELS[app.range] || app.range;
-        showToast(`${label}: ${app.deck.length} шт.`);
-      }
-    }
-
-    function rebuildDeck(options = {}) {
-      const preservePosition = options.preservePosition !== false;
-      const filtered = getFilteredAphorisms();
-      app.deck = (app.tab === 'learn' || !app.shuffle) ? filtered : shuffleArray(filtered);
-      if (preservePosition) {
-        app.examIdx = LatinState.resolveDeckIndex(app.deck, app.examItemId, app.examIdx);
-        app.cardIdx = LatinState.resolveDeckIndex(app.deck, app.cardItemId, app.cardIdx);
-        app.builderIdx = LatinState.resolveDeckIndex(app.deck, app.builderItemId, app.builderIdx);
-      } else {
-        app.examIdx = 0;
-        app.examItemId = app.deck[0] ? app.deck[0].id : null;
-        app.cardIdx = 0;
-        app.cardItemId = app.deck[0] ? app.deck[0].id : null;
-        app.builderIdx = 0;
-        app.builderItemId = app.deck[0] ? app.deck[0].id : null;
-      }
-      app.examRevealed = false;
-      app.cardFlipped = false;
-      document.getElementById('deck-count').textContent = filtered.length + ' фраз';
-      renderCurrentTab();
-    }
-
-    function updateStats() {
-      const p = LatinState.computeProgressStats(APHORISMS, app.status);
-      document.getElementById('stat-mastered').textContent = p.requiredMastered;
-      document.getElementById('stat-sem1').textContent = p.sem1.mastered;
-      document.getElementById('stat-sem2').textContent = p.sem2.mastered;
-      document.getElementById('sem1-pct').textContent = `${p.sem1.mastered}/${p.sem1.total}`;
-      document.getElementById('sem2-pct').textContent = `${p.sem2.mastered}/${p.sem2.total}`;
-      document.getElementById('stat-streak').textContent = app.streak;
-
-      const reqTotal = Math.max(1, p.requiredTotal);
-      document.getElementById('bar-mastered').style.width = ((p.requiredMastered / reqTotal) * 100).toFixed(1) + '%';
-      document.getElementById('bar-review').style.width = ((p.requiredReview / reqTotal) * 100).toFixed(1) + '%';
-
-      const sem1Blocks = [
-        { key: '1-20', label: '1–20', a: 1, b: 20 },
-        { key: '21-40', label: '21–40', a: 21, b: 40 },
-        { key: '41-60', label: '41–60', a: 41, b: 60 },
-        { key: '61-80', label: '61–80', a: 61, b: 80 },
-        { key: '81-100', label: '81–100', a: 81, b: 100 }
-      ];
-      const sem2Blocks = [
-        { key: '101-120', label: '101–120', a: 101, b: 120 },
-        { key: '121-140', label: '121–140', a: 121, b: 140 },
-        { key: '141-160', label: '141–160', a: 141, b: 160 },
-        { key: '161-180', label: '161–180', a: 161, b: 180 },
-        { key: '181-200', label: '181–200', a: 181, b: 200 },
-        { key: '201-216', label: '201–216', a: 201, b: 216 }
-      ];
-      const blocks = app.semester === 'sem1'
-        ? sem1Blocks
-        : (app.semester === 'sem2' ? sem2Blocks : sem1Blocks.concat(sem2Blocks));
-
-      const container = document.getElementById('block-bars');
-      container.innerHTML = blocks.map(bl => {
-        const size = (bl.b - bl.a + 1);
-        let m = 0;
-        for (let i = bl.a; i <= bl.b; i++) if (app.status[i] === 'mastered') m++;
-        const pct = Math.round((m / size) * 100);
-        const active = app.range === bl.key;
-        return `
-          <button type="button" data-block-click="${bl.key}" class="p-2 rounded-xl border text-left transition ${
-            active
-              ? 'border-[#8B2635] bg-[#FDF2F3] ring-1 ring-[#8B2635]/30'
-              : 'border-[#EDE8DF] bg-[#FAF8F5] hover:bg-[#F2EDE4]'
-          }">
-            <div class="flex items-center justify-between gap-1 text-[11px] leading-tight whitespace-nowrap">
-              <span class="font-bold ${active ? 'text-[#8B2635]' : 'text-[#1E2430]'}">${bl.label}</span>
-              <span class="text-[#5F6878]">${m}/${size}</span>
-            </div>
-            <div class="mt-1 h-1.5 bg-[#E6E0D6] rounded-full overflow-hidden">
-              <div class="h-full bg-emerald-600 transition-all" style="width:${pct}%"></div>
-            </div>
-          </button>`;
-      }).join('');
-
-      const gaudMastered = GAUDEAMUS.filter(st => app.gaudStanzaStatus[st.stanza] === 'mastered').length;
-      const gBadge = document.getElementById('gaud-progress-badge');
-      if (gBadge) gBadge.textContent = `${gaudMastered}/7 куплетов`;
-    }
-
-    function setStatusBadge(el, id) {
-      const st = app.status[id];
-      if (st === 'mastered') {
-        el.textContent = 'Выучено';
-        el.className = 'px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
-      } else if (st === 'review') {
-        el.textContent = 'Повторить';
-        el.className = 'px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200';
-      } else {
-        el.className = 'hidden';
-      }
-    }
-
-    function renderRulePills(container, rules) {
-      if (!rules || !rules.length) {
-        container.innerHTML = '<span class="px-2.5 py-1 rounded-lg bg-[#FAF8F5] border border-[#E6E0D6] text-[11px] text-[#5F6878]">Читается ровно по буквам</span>';
-        return;
-      }
-      container.innerHTML = rules.map(r =>
-        `<span class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-medium text-amber-900">${escapeHtml(r)}</span>`
-      ).join('');
-    }
-
-    function semesterTag(item) {
-      return `<span class="px-1.5 py-0.5 rounded bg-[#FAF8F5] border border-[#E6E0D6] text-[11px] font-medium text-[#5F6878]">${item.semester} сем.</span>`;
-    }
-
-    // --- TAB 1: LEARN (УЧИТЬ) ---
-    function renderLearn() {
-      const q = app.learnSearch || '';
-      const hideLatin = !!app.learnHideLatin;
-      const hideRu = !!app.learnHideRu;
-      const hideDict = !!app.learnHideDict;
-
-      const qTrim = q.trim().replace(/^#/, '').trim();
-      let base = getFilteredAphorisms();
-      const jumpNotice = document.getElementById('learn-jump-notice');
-      let jumpedItem = null;
-      if (/^\d+$/.test(qTrim)) {
-        const targetId = Number(qTrim);
-        if (!base.some(x => x.id === targetId)) {
-          const found = APHORISMS.find(x => x.id === targetId);
-          if (found) {
-            base = [found];
-            jumpedItem = found;
-          }
-        }
-      }
-      const filtered = base.filter(it => LatinState.matchesSearch(it, q));
-      const deckCountEl = document.getElementById('deck-count');
-      if (deckCountEl) deckCountEl.textContent = filtered.length + ' фраз';
-      if (jumpNotice) {
-        if (jumpedItem) {
-          const semName = `${jumpedItem.semester}-го семестра`;
-          jumpNotice.textContent = `Быстрый переход к #${jumpedItem.id} (из ${semName}, вне текущего фильтра).`;
-          jumpNotice.classList.remove('hidden');
-        } else {
-          jumpNotice.classList.add('hidden');
-        }
-      }
-
-      const container = document.getElementById('learn-container');
-      const openDictIds = new Set(
-        Array.from(container.querySelectorAll('article[data-item-id] details[open]'))
-          .map(d => Number(d.closest('article').dataset.itemId))
-      );
-      if (!filtered.length) {
-        container.innerHTML = '<div class="bg-white border border-[#E6E0D6] rounded-2xl p-8 text-center text-sm text-[#5F6878]">В этом фильтре пока пусто. Выбери другой семестр/блок выше или очисти поиск.</div>';
-        return;
-      }
-
-      container.innerHTML = filtered.map(it => {
-        const st = app.status[it.id];
-        const star = !!app.starred[it.id];
-        const mastered = st === 'mastered';
-        const isPeeked = !!app.learnRevealedIds[it.id];
-        const latinMasked = hideLatin && !isPeeked;
-        const ruMasked = hideRu && !isPeeked;
-
-        return `
-          <article data-item-id="${it.id}" class="bg-white border ${mastered ? 'border-emerald-200' : 'border-[#E6E0D6]'} rounded-2xl p-4 shadow-2xs">
-            <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="px-2 py-0.5 rounded-md bg-[#FDF2F3] text-[#8B2635] text-xs font-bold">#${it.id}</span>
-                ${semesterTag(it)}
-                ${it.abbr ? `<span class="px-1.5 py-0.5 rounded bg-[#FAF8F5] border border-[#E6E0D6] text-[11px] font-mono text-[#5F6878]">${escapeHtml(it.abbr)}</span>` : ''}
-              </div>
-              <div class="flex items-center gap-1">
-                <button type="button" data-learn-speak="${it.id}" title="Послушать латынь" aria-label="Послушать латынь #${it.id}"
-                  class="px-2.5 py-1.5 rounded-lg bg-[#1E2430] hover:bg-[#2F3747] text-white text-xs font-medium transition">🔊</button>
-                <button type="button" data-learn-slow="${it.id}" title="Медленно" aria-label="Послушать медленно #${it.id}"
-                  class="px-2 py-1.5 rounded-lg bg-[#FAF8F5] hover:bg-[#F0EBE2] border border-[#E6E0D6] text-xs transition">🐢</button>
-                <button type="button" data-learn-ru="${it.id}" title="Послушать перевод" aria-label="Послушать перевод #${it.id}"
-                  class="px-2 py-1.5 rounded-lg bg-[#FAF8F5] hover:bg-[#F0EBE2] border border-[#E6E0D6] text-xs font-medium transition">RU</button>
-                <button type="button" data-learn-star="${it.id}" title="В трудные" aria-pressed="${star}"
-                  class="px-2 py-1.5 rounded-lg border text-xs transition ${star ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-[#E6E0D6] bg-white text-[#5F6878]'}">${star ? '★' : '☆'}</button>
-                <button type="button" data-learn-done="${it.id}" aria-pressed="${mastered}"
-                  class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition ${
-                    mastered
-                      ? 'bg-emerald-600 text-white border-emerald-600'
-                      : 'bg-[#FAF8F5] hover:bg-emerald-50 text-[#1E2430] border-[#E6E0D6]'
-                  }">${mastered ? '✓ Выучил' : 'Выучил'}</button>
-              </div>
-            </div>
-
-            ${ruMasked ? `
-              <button type="button" data-peek-id="${it.id}" aria-expanded="false"
-                class="w-full text-left px-3 py-2.5 rounded-xl bg-[#FAF8F5] border border-dashed border-[#D6CEC2] text-xs font-medium text-[#5F6878] hover:border-[#8B2635] transition">
-                🙈 Перевод скрыт — нажми, чтобы проверить себя
-              </button>
-            ` : `
-              <div ${hideRu ? `data-peek-id="${it.id}" class="cursor-pointer"` : ''}>
-                <div class="text-base sm:text-lg font-bold text-[#1E2430] leading-snug">${escapeHtml(it.ru)}</div>
-                ${it.analogue ? `<div class="text-xs sm:text-sm text-[#5F6878] italic mt-0.5">Аналог: ${escapeHtml(it.analogue)}</div>` : ''}
-              </div>
-            `}
-
-            ${latinMasked ? `
-              <button type="button" data-peek-id="${it.id}" aria-expanded="false"
-                class="mt-2.5 w-full text-left p-3 rounded-xl bg-[#FAF8F5] border border-dashed border-[#D6CEC2] text-xs sm:text-sm font-medium text-[#5F6878] hover:border-[#8B2635] transition flex items-center justify-between gap-2">
-                <span>🙈 Латынь и чтение скрыты — нажми, чтобы показать</span>
-                <span class="text-[11px] opacity-75">Проверить</span>
-              </button>
-            ` : `
-              <div class="mt-2.5 p-3 rounded-xl bg-[#FAF8F5] border border-[#EDE8DF] ${hideLatin ? 'cursor-pointer ring-1 ring-[#8B2635]/20' : ''}" ${hideLatin ? `data-peek-id="${it.id}" title="Нажми, чтобы снова скрыть"` : ''}>
-                <div class="font-latin text-xl sm:text-2xl font-semibold text-[#1E2430] leading-snug">${escapeHtml(getLatinDisplay(it))}</div>
-                <div class="mt-1 text-sm text-[#5F6878] font-medium tr-line">[${formatTranscription(it.tr)}]</div>
-                ${it.rules.length ? `
-                  <div class="mt-2 flex flex-wrap gap-1">
-                    ${it.rules.map(r => `<span class="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[11px] font-medium text-amber-900">${escapeHtml(r)}</span>`).join('')}
-                  </div>` : ''}
-                ${it.note ? `<div class="mt-2 text-[11px] text-[#5F6878]">ℹ ${escapeHtml(it.note)}</div>` : ''}
-              </div>
-            `}
-
-            ${(!hideDict && it.dict.length) ? `
-              <details class="mt-2.5" ${(app.expandAllDicts || openDictIds.has(it.id)) ? 'open' : ''}>
-                <summary class="text-xs font-medium text-[#5F6878] cursor-pointer hover:text-[#1E2430] select-none">Словарный разбор</summary>
-                <ul class="mt-1.5 text-xs font-latin text-[#1E2430] space-y-0.5 pl-1">
-                  ${it.dict.map(line => `<li>• ${escapeHtml(line)}</li>`).join('')}
-                </ul>
-              </details>` : ''}
-          </article>`;
-      }).join('');
-    }
-
-    // --- Timer for Oral Exam ---
-    function stopExamTimer() {
-      if (app.timerHandle) {
-        clearInterval(app.timerHandle);
-        app.timerHandle = null;
-      }
-      document.getElementById('exam-timer-track').classList.add('hidden');
-      document.getElementById('exam-timer-text').classList.add('hidden');
-    }
-
-    function startExamTimer() {
-      stopExamTimer();
-      if (!app.timerSec || app.examRevealed) return;
-      const track = document.getElementById('exam-timer-track');
-      const bar = document.getElementById('exam-timer-bar');
-      const txt = document.getElementById('exam-timer-text');
-      track.classList.remove('hidden');
-      txt.classList.remove('hidden');
-
-      const totalMs = app.timerSec * 1000;
-      const start = Date.now();
-      bar.style.width = '100%';
-      txt.textContent = app.timerSec + 'с';
-
-      app.timerHandle = setInterval(() => {
-        const elapsed = Date.now() - start;
-        const left = Math.max(0, totalMs - elapsed);
-        bar.style.width = ((left / totalMs) * 100) + '%';
-        txt.textContent = Math.ceil(left / 1000) + 'с';
-        if (left <= 0) {
-          stopExamTimer();
-          revealExamAnswer();
-        }
-      }, 100);
-    }
-
-    // --- TAB 2: EXAM ---
-    function updateExamStarButton(id) {
-      const starBtn = document.getElementById('exam-star');
-      const isStar = !!app.starred[id];
-      starBtn.textContent = isStar ? '★' : '☆';
-      starBtn.setAttribute('aria-pressed', String(isStar));
-      starBtn.className = isStar
-        ? 'px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 font-medium transition'
-        : 'px-2.5 py-1 rounded-lg border border-[#E6E0D6] bg-white font-medium hover:bg-[#FAF8F5] transition';
-    }
-
-    function updateExamPromptText(item) {
-      const ruEl = document.getElementById('exam-ru');
-      const anaEl = document.getElementById('exam-analogue');
-      if (app.promptMode === 'analogue' && item.analogue) {
-        ruEl.textContent = item.analogue;
-        anaEl.classList.add('hidden');
-      } else if (app.promptMode === 'ru') {
-        ruEl.textContent = item.ru;
-        anaEl.classList.add('hidden');
-      } else {
-        ruEl.textContent = item.ru;
-        if (item.analogue) {
-          anaEl.textContent = 'Аналог: ' + item.analogue;
-          anaEl.classList.remove('hidden');
-        } else {
-          anaEl.classList.add('hidden');
-        }
-      }
-    }
-
-    function renderExam() {
-      stopExamTimer();
-      const wrap = document.getElementById('exam-card-wrap');
-      const empty = document.getElementById('exam-empty');
-
-      if (!app.deck.length) {
-        wrap.classList.add('hidden');
-        empty.classList.remove('hidden');
-        return;
-      }
-      wrap.classList.remove('hidden');
-      empty.classList.add('hidden');
-
-      if (app.examIdx >= app.deck.length) app.examIdx = 0;
-      const item = app.deck[app.examIdx];
-      app.examItemId = item.id;
-      app.examRevealed = false;
-
-      document.getElementById('exam-num').textContent = '#' + item.id;
-      document.getElementById('exam-sem-badge').textContent = `${item.semester} сем.`;
-      document.getElementById('exam-pos').textContent = `${app.examIdx + 1} из ${app.deck.length}`;
-      setStatusBadge(document.getElementById('exam-status-badge'), item.id);
-      updateExamStarButton(item.id);
-      updateExamPromptText(item);
-
-      document.getElementById('exam-hints-box').classList.add('hidden');
-      document.getElementById('exam-hint-letters-out').classList.add('hidden');
-      document.getElementById('exam-hint-dict-out').classList.add('hidden');
-      document.getElementById('exam-reveal-wrap').classList.remove('hidden');
-      document.getElementById('exam-answer-wrap').classList.add('hidden');
-
-      if (app.timerSec > 0) startExamTimer();
-    }
-
-    function revealExamAnswer() {
-      if (!app.deck.length || app.examRevealed) return;
-      stopExamTimer();
-      app.examRevealed = true;
-      const item = app.deck[app.examIdx];
-
-      document.getElementById('exam-reveal-wrap').classList.add('hidden');
-      document.getElementById('exam-answer-wrap').classList.remove('hidden');
-
-      document.getElementById('exam-latin').textContent = getLatinDisplay(item);
-      const abbrEl = document.getElementById('exam-abbr');
-      if (item.abbr) {
-        abbrEl.textContent = item.abbr;
-        abbrEl.classList.remove('hidden');
-      } else {
-        abbrEl.classList.add('hidden');
-      }
-
-      document.getElementById('exam-tr').innerHTML = '[' + formatTranscription(item.tr) + ']';
-      renderRulePills(document.getElementById('exam-rules'), item.rules);
-
-      const noteEl = document.getElementById('exam-note');
-      if (item.note) {
-        noteEl.textContent = 'ℹ ' + item.note;
-        noteEl.classList.remove('hidden');
-      } else {
-        noteEl.classList.add('hidden');
-      }
-
-      document.getElementById('exam-dict').innerHTML = item.dict.length
-        ? item.dict.map(line => `<li>• ${escapeHtml(line)}</li>`).join('')
-        : '<li class="text-[#5F6878]">Словарные формы не указаны</li>';
-
-      if (app.autoSpeak) speakLatin(item, false);
-    }
-
-    function updateExamErrorsButton() {
-      const btn = document.getElementById('exam-drill-errors');
-      if (!btn) return;
-      const count = app.sessionWrongIds.length;
-      btn.classList.toggle('hidden', count === 0);
-      btn.textContent = `🔁 Ошибки (${count})`;
-    }
-
-    function rateExam(rating) {
-      if (!app.deck.length) return;
-      const item = app.deck[app.examIdx];
-      if (rating === 'again') {
-        app.status[item.id] = 'review';
-        app.streak = 0;
-        if (!app.sessionWrongIds.includes(item.id)) app.sessionWrongIds.push(item.id);
-        const alreadyAhead = app.deck.slice(app.examIdx + 1).some(x => x.id === item.id);
-        if (!alreadyAhead && app.deck.length > 1) {
-          const insertAt = Math.min(app.deck.length, app.examIdx + 4);
-          app.deck.splice(insertAt, 0, item);
-        }
-        showToast('Вернётся через пару карточек');
-      } else if (rating === 'hard') {
-        app.status[item.id] = 'review';
-        app.streak = 0;
-        if (!app.sessionWrongIds.includes(item.id)) app.sessionWrongIds.push(item.id);
-      } else if (rating === 'good') {
-        app.status[item.id] = 'mastered';
-        app.streak++;
-        app.sessionWrongIds = app.sessionWrongIds.filter(id => id !== item.id);
-        // Remove any postponed duplicate copies of this mastered item ahead in the deck
-        for (let i = app.deck.length - 1; i > app.examIdx; i--) {
-          if (app.deck[i].id === item.id) app.deck.splice(i, 1);
-        }
-      }
-      updateExamErrorsButton();
-      saveState();
-      updateStats();
-      app.examIdx++;
-      if (app.examIdx >= app.deck.length) {
-        // Deduplicate deck on round wrap
-        const seen = new Set();
-        app.deck = app.deck.filter(x => {
-          if (seen.has(x.id)) return false;
-          seen.add(x.id);
-          return true;
-        });
-        showToast(app.sessionWrongIds.length
-          ? `Круг завершён! Ошибок: ${app.sessionWrongIds.length} (можно отработать кнопкой «Ошибки»).`
-          : 'Круг завершён! Начинаем заново.');
-        app.examIdx = 0;
-      }
-      renderExam();
-      saveState();
-    }
-
-    // --- TAB 3: PRACTICE ---
-    function renderPractice() {
-      const isCards = app.practiceMode === 'cards';
-      document.getElementById('sub-cards').classList.toggle('hidden', !isCards);
-      document.getElementById('sub-builder').classList.toggle('hidden', isCards);
-      document.getElementById('pmode-cards').classList.toggle('is-active', app.practiceMode === 'cards');
-      document.getElementById('pmode-tiles').classList.toggle('is-active', app.practiceMode === 'tiles');
-      document.getElementById('pmode-type').classList.toggle('is-active', app.practiceMode === 'type');
-      if (isCards) renderFlashcard();
-      else renderBuilder();
-    }
-
-    function renderFlashcard() {
-      const wrap = document.getElementById('flashcard-wrap');
-      const empty = document.getElementById('fc-empty');
-      if (!app.deck.length) {
-        wrap.classList.add('hidden');
-        empty.classList.remove('hidden');
-        return;
-      }
-      wrap.classList.remove('hidden');
-      empty.classList.add('hidden');
-
-      if (app.cardIdx >= app.deck.length) app.cardIdx = 0;
-      if (app.cardIdx < 0) app.cardIdx = app.deck.length - 1;
-      const item = app.deck[app.cardIdx];
-      app.cardItemId = item.id;
-
-      document.getElementById('card-pos').textContent = `${app.cardIdx + 1} / ${app.deck.length}`;
-      document.getElementById('fc-num').textContent = '#' + item.id;
-      setStatusBadge(document.getElementById('fc-status-badge'), item.id);
-
-      const starBtn = document.getElementById('fc-star');
-      const isStar = !!app.starred[item.id];
-      starBtn.textContent = isStar ? '★' : '☆';
-      starBtn.className = isStar
-        ? 'px-2 py-1 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 font-medium transition'
-        : 'px-2 py-1 rounded-lg border border-[#E6E0D6] bg-white font-medium hover:bg-[#FAF8F5] transition';
-
-      const showLatinSide = (app.cardDir === 'laru' && !app.cardFlipped) || (app.cardDir === 'rula' && app.cardFlipped);
-      const labelEl = document.getElementById('fc-side-label');
-      const mainEl = document.getElementById('fc-main-text');
-      const subEl = document.getElementById('fc-sub-text');
-      const trEl = document.getElementById('fc-tr-box');
-      const rulesEl = document.getElementById('fc-rules');
-
-      if (showLatinSide) {
-        labelEl.textContent = 'Латинский афоризм';
-        mainEl.className = 'font-latin text-2xl sm:text-3xl font-semibold text-[#1E2430] leading-snug max-w-2xl';
-        mainEl.textContent = getLatinDisplay(item);
-        subEl.textContent = item.abbr ? `Сокращение: ${item.abbr}` : '';
-        trEl.innerHTML = '[' + formatTranscription(item.tr) + ']';
-        trEl.classList.remove('hidden');
-        renderRulePills(rulesEl, item.rules);
-        rulesEl.classList.remove('hidden');
-      } else {
-        labelEl.textContent = 'Перевод на русский';
-        mainEl.className = 'text-xl sm:text-2xl font-bold text-[#1E2430] leading-snug max-w-2xl';
-        mainEl.textContent = item.ru;
-        subEl.textContent = item.analogue ? `Аналог: ${item.analogue}` : '';
-        trEl.classList.add('hidden');
-        rulesEl.classList.add('hidden');
-      }
-
-      document.getElementById('fc-dict').innerHTML = item.dict.length
-        ? item.dict.map(line => `<li>• ${escapeHtml(line)}</li>`).join('')
-        : '<li class="text-[#5F6878]">Словарные формы не указаны</li>';
-    }
-
-    function renderBuilder() {
-      const card = document.getElementById('builder-card');
-      const empty = document.getElementById('b-empty');
-      if (!app.deck.length) {
-        card.classList.add('hidden');
-        empty.classList.remove('hidden');
-        return;
-      }
-      card.classList.remove('hidden');
-      empty.classList.add('hidden');
-
-      if (app.builderIdx >= app.deck.length) app.builderIdx = 0;
-      if (app.builderIdx < 0) app.builderIdx = app.deck.length - 1;
-      const item = app.deck[app.builderIdx];
-      app.builderItemId = item.id;
-
-      document.getElementById('b-pos').textContent = `${app.builderIdx + 1} / ${app.deck.length}`;
-      document.getElementById('b-num').textContent = '#' + item.id;
-      document.getElementById('b-ru').textContent = item.ru;
-      const anaEl = document.getElementById('b-analogue');
-      if (item.analogue) {
-        anaEl.textContent = 'Аналог: ' + item.analogue;
-        anaEl.classList.remove('hidden');
-      } else {
-        anaEl.classList.add('hidden');
-      }
-
-      document.getElementById('b-feedback').classList.add('hidden');
-      document.getElementById('b-input').value = '';
-
-      const targetWords = item.plain.replace(/[–—\-]/g, '').split(/\s+/).filter(Boolean);
-      const bank = targetWords.map((w, idx) => ({ id: 't_' + idx, text: w, used: false }));
-      if (targetWords.length <= 3) {
-        const pool = ['est', 'non', 'vita', 'ars', 'homo', 'sine', 'lex', 'ex', 'in', 'bona', 'causa', 'tempore'];
-        const lowerSet = new Set(targetWords.map(w => w.toLowerCase()));
-        const distractors = shuffleArray(pool.filter(p => !lowerSet.has(p))).slice(0, 2);
-        distractors.forEach((d, idx) => bank.push({ id: 'd_' + idx, text: d, used: false }));
-      }
-      app.builderBank = shuffleArray(bank);
-      app.builderSelected = [];
-      app.builderChecked = false;
-      renderBuilderTiles();
-
-      if (app.practiceMode === 'tiles') {
-        document.getElementById('b-tiles-area').classList.remove('hidden');
-        document.getElementById('b-type-area').classList.add('hidden');
-      } else {
-        document.getElementById('b-tiles-area').classList.add('hidden');
-        document.getElementById('b-type-area').classList.remove('hidden');
-      }
-    }
-
-    function renderBuilderTiles() {
-      const selZone = document.getElementById('b-selected-zone');
-      const bankZone = document.getElementById('b-bank-zone');
-
-      if (!app.builderSelected.length) {
-        selZone.innerHTML = '<span class="text-xs text-[#5F6878]">Нажимай на слова ниже по порядку</span>';
-      } else {
-        selZone.innerHTML = app.builderSelected.map((tok, pos) =>
-          `<button type="button" data-unselect="${pos}" class="px-3 py-1.5 rounded-xl bg-[#8B2635] text-white font-latin text-base font-medium shadow-2xs hover:bg-[#711D2A] transition">${escapeHtml(tok.text)}</button>`
-        ).join('');
-      }
-
-      bankZone.innerHTML = app.builderBank.map(tok =>
-        `<button type="button" data-select="${tok.id}" ${tok.used ? 'disabled' : ''}
-          class="px-3 py-1.5 rounded-xl border font-latin text-base font-medium transition ${
-            tok.used
-              ? 'border-[#EDE8DF] bg-[#FAF8F5] text-[#C4BCB0] cursor-not-allowed'
-              : 'border-[#D6CEC2] bg-white hover:bg-[#FAF8F5] hover:border-[#8B2635] text-[#1E2430]'
-          }">${escapeHtml(tok.text)}</button>`
-      ).join('');
-    }
-
-    function showBuilderFeedback(isCorrect, userRaw, item) {
-      const fb = document.getElementById('b-feedback');
-      const title = document.getElementById('b-fb-title');
-      const diffEl = document.getElementById('b-fb-diff');
-      const corrEl = document.getElementById('b-fb-correct');
-      const trEl = document.getElementById('b-fb-tr');
-
-      fb.classList.remove('hidden');
-      if (isCorrect) {
-        fb.className = 'mt-5 p-4 rounded-xl border border-emerald-200 bg-emerald-50 fade-in';
-        title.textContent = '✅ Точно в цель!';
-        title.className = 'font-bold text-sm text-emerald-900';
-        app.status[item.id] = 'mastered';
-        if (!app.builderChecked) app.streak++;
-      } else {
-        fb.className = 'mt-5 p-4 rounded-xl border border-rose-200 bg-rose-50 fade-in';
-        title.textContent = '❌ Есть неточность — сравни с эталоном:';
-        title.className = 'font-bold text-sm text-rose-900';
-        app.status[item.id] = 'review';
-        app.streak = 0;
-      }
-      app.builderChecked = true;
-      saveState();
-      updateStats();
-
-      const expectedWords = LatinState.normalizeLatin(item.plain).split(' ');
-      const userWords = LatinState.normalizeLatin(userRaw).split(' ').filter(Boolean);
-      if (userWords.length) {
-        diffEl.innerHTML = '<span class="text-xs text-[#5F6878] mr-1 font-sans">Твой вариант:</span> ' +
-          userWords.map((w, i) => {
-            const ok = expectedWords[i] === w;
-            return `<span class="px-1.5 py-0.5 rounded ${ok ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-200 text-rose-900 line-through'} mr-1">${escapeHtml(w)}</span>`;
-          }).join('');
-      } else {
-        diffEl.innerHTML = '';
-      }
-
-      corrEl.textContent = getLatinDisplay(item);
-      trEl.innerHTML = '[' + formatTranscription(item.tr) + ']';
-    }
-
-    // --- TAB 4: GAUDEAMUS ---
-    function renderGrammarTable(title, headers, rows) {
-      if (!rows || !rows.length) return '';
-      return `
-        <div class="mt-2.5">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-[#8B2635] mb-1">${escapeHtml(title)}</div>
-          <div class="overflow-x-auto rounded-xl border border-[#EDE8DF]">
-            <table class="w-full text-xs text-left border-collapse">
-              <thead class="bg-[#FAF8F5] text-[#5F6878] border-b border-[#EDE8DF]">
-                <tr>${headers.map(h => `<th class="py-1.5 px-2.5 font-semibold whitespace-nowrap">${escapeHtml(h)}</th>`).join('')}</tr>
-              </thead>
-              <tbody class="divide-y divide-[#EDE8DF] bg-white text-[#1E2430]">
-                ${rows.map(r => `<tr>${r.map((cell, ci) => `<td class="py-1.5 px-2.5 ${ci < r.length - 1 ? 'font-latin' : ''}">${escapeHtml(cell)}</td>`).join('')}</tr>`).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>`;
-    }
-
-    function renderGaudeamus() {
-      const container = document.getElementById('gaudeamus-container');
-      const stanzas = app.gaudActiveStanza > 0
-        ? GAUDEAMUS.filter(s => s.stanza === app.gaudActiveStanza)
-        : GAUDEAMUS;
-
-      container.innerHTML = stanzas.map(st => {
-        const isMastered = app.gaudStanzaStatus[st.stanza] === 'mastered';
-        const isReview = app.gaudStanzaStatus[st.stanza] === 'review';
-        return `
-          <article class="bg-white border ${isMastered ? 'border-emerald-200' : 'border-[#E6E0D6]'} rounded-2xl p-4 sm:p-5 shadow-2xs">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#EDE8DF]">
-              <div class="flex items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-md bg-[#FDF2F3] text-[#8B2635] text-xs font-bold">${escapeHtml(st.title)}</span>
-                <span class="text-xs text-[#5F6878]">Слайд ${st.stanza} из 7</span>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" data-gaud-speak-stanza="${st.stanza}" class="px-2.5 py-1 rounded-lg bg-[#1E2430] hover:bg-[#2F3747] text-white text-xs font-medium transition">🔊 Прочитать куплет</button>
-                <button type="button" data-gaud-status="${st.stanza}:review" class="px-2.5 py-1 rounded-lg border text-xs font-medium transition ${isReview ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-[#E6E0D6] bg-white text-[#5F6878]'}">Повторить</button>
-                <button type="button" data-gaud-status="${st.stanza}:mastered" class="px-2.5 py-1 rounded-lg border text-xs font-semibold transition ${isMastered ? 'bg-emerald-600 text-white border-emerald-600' : 'border-[#E6E0D6] bg-[#FAF8F5] text-[#1E2430]'}">${isMastered ? '✓ Выучен' : 'Выучен'}</button>
-              </div>
-            </div>
-
-            ${st.variantNote ? `<div class="mt-3 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">ℹ ${escapeHtml(st.variantNote)}</div>` : ''}
-
-            <div class="mt-3 space-y-2">
-              ${st.lines.map(line => {
-                const key = `${st.stanza}-${line.lineNo}`;
-                const peeked = !!app.gaudRevealedLines[key];
-                const hideLa = app.gaudMode === 'train-la' && !peeked;
-                const hideRu = app.gaudMode === 'hide-ru' && !peeked;
-                const displayLa = app.gaudShowStress ? (line.stressedSlide || line.docxStressed) : line.latin;
-                const bisText = line.bisSlide ? ' (bis)' : (line.bisDocx ? ' (bis в разборе)' : '');
-
-                return `
-                  <div class="p-3 rounded-xl bg-[#FAF8F5] border border-[#EDE8DF]">
-                    <div class="flex items-start justify-between gap-2">
-                      <div class="min-w-0 flex-1">
-                        ${hideLa ? `
-                          <button type="button" data-gaud-peek="${key}" class="w-full text-left py-1 text-xs font-medium text-[#5F6878] hover:text-[#8B2635]">
-                            🙈 Строка ${line.lineNo} скрыта — нажми для проверки
-                          </button>
-                        ` : `
-                          <div ${app.gaudMode === 'train-la' ? `data-gaud-peek="${key}" class="cursor-pointer"` : ''}>
-                            <div class="font-latin text-lg sm:text-xl font-semibold text-[#1E2430] leading-snug">
-                              ${escapeHtml(displayLa)}${bisText ? `<span class="text-xs font-sans font-semibold text-[#8B2635]">${escapeHtml(bisText)}</span>` : ''}
-                            </div>
-                            <div class="text-xs sm:text-sm text-[#5F6878] mt-0.5 tr-line">[${formatTranscription(line.tr)}]</div>
-                            ${(line.stressedSlide && st.stanza === 3 && line.lineNo === 2) ? `<div class="text-[11px] text-[#5F6878] mt-0.5 tr-line">В разборе (DOCX): <span class="font-latin">${escapeHtml(line.docxStressed)}</span>${line.docxTr ? ` [${formatTranscription(line.docxTr)}]` : ''}</div>` : ''}
-                            ${(line.stressedSlide && st.stanza === 4 && line.lineNo === 4) ? `<div class="text-[11px] text-[#5F6878] mt-0.5">В разборе (DOCX) опечатка ед. ч.: <span class="font-latin">${escapeHtml(line.docxStressed)}</span></div>` : ''}
-                          </div>
-                        `}
-
-                        ${hideRu ? `
-                          <button type="button" data-gaud-peek="${key}" class="mt-1.5 text-left text-xs font-medium text-[#5F6878] hover:text-[#8B2635]">
-                            🙈 Перевод скрыт — нажми, чтобы показать
-                          </button>
-                        ` : `
-                          <div ${app.gaudMode === 'hide-ru' ? `data-gaud-peek="${key}" class="mt-1 text-sm font-medium text-[#1E2430] cursor-pointer"` : 'class="mt-1 text-sm font-medium text-[#1E2430]"'}>
-                            ${escapeHtml(line.ru)}
-                          </div>
-                        `}
-                      </div>
-                      <div class="flex items-center gap-1 shrink-0">
-                        <button type="button" data-gaud-speak-line="${st.stanza}:${line.lineNo}" title="Послушать строку" class="px-2 py-1 rounded-lg bg-[#1E2430] text-white text-xs">🔊</button>
-                        <button type="button" data-gaud-speak-ru="${st.stanza}:${line.lineNo}" title="Перевод строки" class="px-2 py-1 rounded-lg bg-white border border-[#E6E0D6] text-xs">RU</button>
-                      </div>
-                    </div>
-                  </div>`;
-              }).join('')}
-            </div>
-
-            <details class="mt-3 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] px-3.5 py-2.5">
-              <summary class="text-xs font-semibold text-[#5F6878] cursor-pointer select-none">Словарь и грамматический разбор куплета</summary>
-              <div class="mt-2 pb-1">
-                ${renderGrammarTable('Существительные', ['Nom.', 'Gen.', 'Род', 'Перевод'], st.grammar.nouns)}
-                ${renderGrammarTable('Прилагательные', ['M', 'F', 'N', 'Перевод'], st.grammar.adjectives)}
-                ${renderGrammarTable('Глаголы', ['Praesens', 'Perfectum', 'Supinum', 'Infinitivus', 'Спр.', 'Перевод'], st.grammar.verbs)}
-                ${renderGrammarTable('Прочее', ['Слово', 'Перевод'], st.grammar.other)}
-              </div>
-            </details>
-          </article>`;
-      }).join('');
-    }
-
-    // --- TAB 5: PHONETICS ---
-    const PHONETICS_RULES = [
-      { title: 'Буква C — [ц] или [к]', desc: 'Перед e, i, y и дифтонгами ae, oe читается как [ц]. В остальных случаях — как [к].', exampleIds: [8, 31, 69] },
-      { title: 'Сочетание ti + гласная → [ци]', desc: 'Слог ti перед любой гласной читается как [ци]. Исключение: после s, t, x и под ударением — [ти].', exampleIds: [1, 48, 179] },
-      { title: 'Дифтонги ae, oe → [э] и au → [ау]', desc: 'Двугласные ae и oe сливаются в [э] (кроме раздельного oë — poë́tica). Дифтонг au произносится в один слог [ау].', exampleIds: [4, 16, 104] },
-      { title: 'Буква S между гласными → [з]', desc: 'Между двумя гласными буква s озвончается в [з]. В начале слова, перед согласной и при ss — глухо [с].', exampleIds: [27, 131, 171] },
-      { title: 'Диграфы ch, ph, th, rh и буква H', desc: 'ch → [х], ph → [ф], th → [т], rh → [р]. Отдельная h даёт придыхательный звук (между мягким [г] и [х]).', exampleIds: [10, 47, 58, 81] },
-      { title: 'Сочетания qu → [кв], ngu → [нгв], su → [св]', desc: 'Перед гласной u после q, ng (а в слове consuetudo и после s) читается как согласный [в].', exampleIds: [14, 103, 37] },
-      { title: 'Мягкое L и энклитика -que', desc: 'Латинское l мягкое перед согласными и в конце слова ([ль]). Энклитика -que перетягивает ударение на предыдущий слог.', exampleIds: [7, 45, 197] },
-      { title: 'Правило ударения в латыни', desc: 'В 2-сложных словах ударение на 1-й слог. В словах от 3 слогов — на 2-й с конца, если он долгий («¯» или перед 2 согласными), иначе на 3-й («˘»).', exampleIds: [18, 146, 180] }
-    ];
-
-    function renderPhonetics() {
-      updateVoiceNote();
-      const grid = document.getElementById('phonetics-grid');
-      if (grid.dataset.rendered === '1') return;
-      grid.dataset.rendered = '1';
-
-      grid.innerHTML = PHONETICS_RULES.map(rule => {
-        const examples = rule.exampleIds.map(id => APHORISMS.find(x => x.id === id)).filter(Boolean);
-        return `
-          <div class="bg-white border border-[#E6E0D6] rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col justify-between">
-            <div>
-              <h3 class="text-base font-bold text-[#8B2635]">${escapeHtml(rule.title)}</h3>
-              <p class="mt-1.5 text-xs sm:text-sm text-[#5F6878] leading-relaxed">${escapeHtml(rule.desc)}</p>
-            </div>
-            <div class="mt-3.5 space-y-2">
-              ${examples.map(ex => `
-                <button type="button" data-phon-play="${ex.id}"
-                  class="w-full text-left p-2.5 rounded-xl bg-[#FAF8F5] hover:bg-[#F2EDE4] border border-[#E6E0D6] transition flex items-center justify-between gap-2">
-                  <div class="min-w-0">
-                    <div class="font-latin text-sm font-semibold text-[#1E2430] truncate">#${ex.id} · ${escapeHtml(ex.latin)}</div>
-                    <div class="text-xs text-[#5F6878] truncate tr-line">[${formatTranscription(ex.tr)}]</div>
-                  </div>
-                  <span class="shrink-0 w-7 h-7 rounded-lg bg-[#1E2430] text-white flex items-center justify-center text-xs">🔊</span>
-                </button>
-              `).join('')}
-            </div>
-          </div>`;
-      }).join('');
-    }
-
-    // --- Scroll & Visibility Persistence ---
-    function captureLearnPosition() {
-      if (app.tab !== 'learn') return;
-      const y = Math.max(0, Math.round(window.scrollY || window.pageYOffset || 0));
-      app.scrollY = y;
-      if (y <= 40) {
-        app.lastLearnId = null;
-        return;
-      }
-      const header = document.querySelector('header');
-      const offset = header ? header.getBoundingClientRect().bottom + 12 : 120;
-      const cards = document.querySelectorAll('#learn-container article[data-item-id]');
-      let anchorId = null;
-      for (const card of cards) {
-        const rect = card.getBoundingClientRect();
-        if (rect.bottom >= offset) {
-          anchorId = Number(card.dataset.itemId);
-          break;
-        }
-      }
-      app.lastLearnId = anchorId;
-    }
-
-    function restoreLearnPosition(onDone) {
-      if (app.tab !== 'learn') {
-        if (typeof onDone === 'function') onDone();
-        return;
-      }
-      const targetY = app.scrollY || 0;
-      const anchorId = app.lastLearnId;
-      requestAnimationFrame(() => {
-        if (targetY <= 40) {
-          window.scrollTo(0, 0);
-        } else if (anchorId) {
-          const el = document.querySelector(`#learn-container article[data-item-id="${anchorId}"]`);
-          if (el) {
-            const header = document.querySelector('header');
-            const headerH = header ? header.getBoundingClientRect().height : 130;
-            const top = Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY - headerH - 10));
-            window.scrollTo(0, top);
-          } else {
-            window.scrollTo(0, targetY);
-          }
-        } else {
-          window.scrollTo(0, targetY);
-        }
-        if (typeof onDone === 'function') onDone();
-      });
-    }
-
-    // --- Tab Switching ---
-    function switchTab(tab, options = {}) {
-      stopExamTimer();
-      const prevTab = app.tab;
-      app.tab = tab;
-      document.querySelectorAll('.nav-tab').forEach(btn => {
-        btn.classList.toggle('is-active', btn.dataset.tab === tab);
-      });
-      ['learn', 'exam', 'practice', 'gaudeamus', 'phonetics'].forEach(t => {
-        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
-      });
-      const showFilters = (tab === 'learn' || tab === 'exam' || tab === 'practice');
-      document.getElementById('shared-filters').classList.toggle('hidden', !showFilters);
-      const floatingBar = document.getElementById('floating-learn-bar');
-      if (floatingBar) floatingBar.classList.toggle('hidden', tab !== 'learn');
-
-      const shuffleBtn = document.getElementById('btn-shuffle');
-      if (tab === 'exam' || tab === 'practice') {
-        shuffleBtn.classList.remove('hidden');
-        shuffleBtn.classList.add('flex');
-      } else {
-        shuffleBtn.classList.add('hidden');
-        shuffleBtn.classList.remove('flex');
-      }
-      rebuildDeck({ preservePosition: true });
-      if (!options.skipSave) saveState();
-      if (!options.skipScrollTop) {
-        if (tab === 'learn' && prevTab !== 'learn') {
-          restoreLearnPosition();
-        } else if (tab !== 'learn' && prevTab !== tab) {
-          window.scrollTo(0, 0);
-        }
-      }
-    }
-
-    function renderCurrentTab() {
-      if (app.tab === 'learn') renderLearn();
-      else if (app.tab === 'exam') renderExam();
-      else if (app.tab === 'practice') renderPractice();
-      else if (app.tab === 'gaudeamus') renderGaudeamus();
-      else if (app.tab === 'phonetics') renderPhonetics();
-    }
-
-    // --- Event Listeners ---
-    document.querySelectorAll('.nav-tab').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (app.tab === 'learn') captureLearnPosition();
-        switchTab(btn.dataset.tab);
-      });
-    });
-
-    document.getElementById('btn-toggle-theme').addEventListener('click', () => {
-      applyTheme(app.theme === 'dark' ? 'light' : 'dark');
-      saveState();
-    });
-
-    document.getElementById('semester-pills').addEventListener('click', e => {
-      const btn = e.target.closest('[data-sem]');
-      if (!btn) return;
-      applySemester(btn.dataset.sem, true);
-    });
-
-    document.getElementById('range-pills').addEventListener('click', e => {
-      const btn = e.target.closest('[data-range]');
-      if (!btn) return;
-      applyRange(btn.dataset.range, true);
-    });
-
-    document.getElementById('block-bars').addEventListener('click', e => {
-      const btn = e.target.closest('[data-block-click]');
-      if (!btn) return;
-      applyRange(btn.dataset.blockClick, true);
-    });
-
-    document.getElementById('btn-shuffle').addEventListener('click', () => {
-      app.shuffle = !app.shuffle;
-      document.getElementById('shuffle-label').textContent = app.shuffle ? 'Вперемешку' : 'По порядку';
-      rebuildDeck({ preservePosition: false });
-      saveState();
-      showToast(app.shuffle ? 'Порядок: вперемешку' : 'Порядок: по номерам');
-    });
-
-    // TTS bar controls
-    document.getElementById('tts-btn-pause').addEventListener('click', () => speechCtrl.togglePause());
-    document.getElementById('tts-btn-repeat').addEventListener('click', () => speechCtrl.repeatLast());
-    document.getElementById('tts-btn-stop').addEventListener('click', stopSpeech);
-
-    function setLearnHideMode(field, value) {
-      app[field] = !!value;
-      if (field === 'learnHideLatin' || field === 'learnHideRu') {
-        app.learnRevealedIds = {};
-      }
-      syncControlsFromState();
-      saveState();
-      renderLearn();
-    }
-
-    // Learn listeners
-    document.getElementById('learn-search').addEventListener('input', e => {
-      app.learnSearch = e.target.value;
-      saveState();
-      renderLearn();
-    });
-    document.getElementById('btn-toggle-all-dicts').addEventListener('click', e => {
-      app.expandAllDicts = !app.expandAllDicts;
-      const btn = e.currentTarget;
-      btn.setAttribute('aria-pressed', String(app.expandAllDicts));
-      btn.classList.toggle('is-active', app.expandAllDicts);
-      btn.textContent = app.expandAllDicts ? '📚 Свернуть' : '📚 Разборы';
-      renderLearn();
-    });
-    document.getElementById('btn-print-list').addEventListener('click', () => window.print());
-    document.getElementById('learn-hide-latin').addEventListener('change', e => setLearnHideMode('learnHideLatin', e.target.checked));
-    document.getElementById('learn-hide-ru').addEventListener('change', e => setLearnHideMode('learnHideRu', e.target.checked));
-    document.getElementById('learn-hide-dict').addEventListener('change', e => setLearnHideMode('learnHideDict', e.target.checked));
-
-    document.getElementById('bar-toggle-latin').addEventListener('click', () => setLearnHideMode('learnHideLatin', !app.learnHideLatin));
-    document.getElementById('bar-toggle-ru').addEventListener('click', () => setLearnHideMode('learnHideRu', !app.learnHideRu));
-    document.getElementById('bar-toggle-dict').addEventListener('click', () => setLearnHideMode('learnHideDict', !app.learnHideDict));
-    document.getElementById('bar-reset-peeks').addEventListener('click', () => {
-      app.learnRevealedIds = {};
-      syncControlsFromState();
-      saveState();
-      renderLearn();
-    });
-    document.getElementById('bar-scroll-top').addEventListener('click', () => {
-      app.scrollY = 0;
-      app.lastLearnId = null;
-      saveState();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-
-    document.getElementById('btn-start-exam-from-learn').addEventListener('click', () => {
-      captureLearnPosition();
-      switchTab('exam');
-    });
-    document.getElementById('learn-container').addEventListener('click', e => {
-      const spBtn = e.target.closest('[data-learn-speak]');
-      if (spBtn) {
-        const it = APHORISMS.find(x => x.id === Number(spBtn.dataset.learnSpeak));
-        if (it) speakLatin(it, false);
-        return;
-      }
-      const slBtn = e.target.closest('[data-learn-slow]');
-      if (slBtn) {
-        const it = APHORISMS.find(x => x.id === Number(slBtn.dataset.learnSlow));
-        if (it) speakLatin(it, true);
-        return;
-      }
-      const ruBtn = e.target.closest('[data-learn-ru]');
-      if (ruBtn) {
-        const it = APHORISMS.find(x => x.id === Number(ruBtn.dataset.learnRu));
-        if (it) speakRussian(it);
-        return;
-      }
-      const starBtn = e.target.closest('[data-learn-star]');
-      if (starBtn) {
-        const id = Number(starBtn.dataset.learnStar);
-        if (app.starred[id]) delete app.starred[id];
-        else app.starred[id] = true;
-        saveState();
-        renderLearn();
-        return;
-      }
-      const doneBtn = e.target.closest('[data-learn-done]');
-      if (doneBtn) {
-        const id = Number(doneBtn.dataset.learnDone);
-        if (app.status[id] === 'mastered') delete app.status[id];
-        else app.status[id] = 'mastered';
-        saveState();
-        updateStats();
-        renderLearn();
-        return;
-      }
-      const peekEl = e.target.closest('[data-peek-id]');
-      if (peekEl) {
-        const id = Number(peekEl.dataset.peekId);
-        if (app.learnRevealedIds[id]) delete app.learnRevealedIds[id];
-        else app.learnRevealedIds[id] = true;
-        syncControlsFromState();
-        saveState();
-        renderLearn();
-      }
-    });
-
-    // Exam listeners
-    document.getElementById('exam-drill-errors').addEventListener('click', () => {
-      if (!app.sessionWrongIds.length) return;
-      const set = new Set(app.sessionWrongIds);
-      const wrongDeck = APHORISMS.filter(x => set.has(x.id));
-      if (!wrongDeck.length) return;
-      app.deck = app.shuffle ? shuffleArray(wrongDeck) : wrongDeck;
-      app.examIdx = 0;
-      app.examItemId = app.deck[0].id;
-      document.getElementById('deck-count').textContent = `${app.deck.length} ошибок`;
-      renderExam();
-      showToast(`Тренировка ошибок: ${app.deck.length} шт.`);
-    });
-    document.getElementById('exam-toggle-opts').addEventListener('click', () => {
-      document.getElementById('exam-opts-drawer').classList.toggle('hidden');
-    });
-    document.getElementById('opt-show-stress').addEventListener('change', e => {
-      app.showStress = e.target.checked;
-      saveState();
-      if (app.examRevealed && app.deck[app.examIdx]) {
-        document.getElementById('exam-latin').textContent = getLatinDisplay(app.deck[app.examIdx]);
-      }
-    });
-    document.getElementById('opt-prompt-mode').addEventListener('change', e => {
-      app.promptMode = e.target.value;
-      saveState();
-      if (app.deck[app.examIdx]) updateExamPromptText(app.deck[app.examIdx]);
-    });
-    document.getElementById('opt-timer').addEventListener('change', e => {
-      app.timerSec = Number(e.target.value) || 0;
-      saveState();
-      if (!app.examRevealed) startExamTimer();
-    });
-    document.getElementById('exam-speak-ru').addEventListener('click', () => {
-      if (app.deck[app.examIdx]) speakRussian(app.deck[app.examIdx]);
-    });
-    document.getElementById('exam-hint-letters').addEventListener('click', () => {
-      const item = app.deck[app.examIdx];
-      if (!item) return;
-      document.getElementById('exam-hints-box').classList.remove('hidden');
-      const el = document.getElementById('exam-hint-letters-out');
-      el.textContent = firstLettersHint(item.plain);
-      el.classList.remove('hidden');
-    });
-    document.getElementById('exam-hint-dict').addEventListener('click', () => {
-      const item = app.deck[app.examIdx];
-      if (!item) return;
-      document.getElementById('exam-hints-box').classList.remove('hidden');
-      const el = document.getElementById('exam-hint-dict-out');
-      el.innerHTML = item.dict.length
-        ? item.dict.map(line => `<div>• ${escapeHtml(line)}</div>`).join('')
-        : '<div>Словарных подсказок нет</div>';
-      el.classList.remove('hidden');
-    });
-    document.getElementById('exam-reveal-btn').addEventListener('click', revealExamAnswer);
-    document.getElementById('exam-speak-la').addEventListener('click', () => {
-      if (app.deck[app.examIdx]) speakLatin(app.deck[app.examIdx], false);
-    });
-    document.getElementById('exam-speak-la-slow').addEventListener('click', () => {
-      if (app.deck[app.examIdx]) speakLatin(app.deck[app.examIdx], true);
-    });
-    document.getElementById('exam-rate-again').addEventListener('click', () => rateExam('again'));
-    document.getElementById('exam-rate-hard').addEventListener('click', () => rateExam('hard'));
-    document.getElementById('exam-rate-good').addEventListener('click', () => rateExam('good'));
-    document.getElementById('exam-star').addEventListener('click', () => {
-      const item = app.deck[app.examIdx];
-      if (!item) return;
-      if (app.starred[item.id]) delete app.starred[item.id];
-      else app.starred[item.id] = true;
-      saveState();
-      updateExamStarButton(item.id);
-    });
-    document.getElementById('exam-reset-filter').addEventListener('click', () => applyRange('all', true));
-
-    // Practice listeners
-    document.getElementById('pmode-cards').addEventListener('click', () => { app.practiceMode = 'cards'; saveState(); renderPractice(); });
-    document.getElementById('pmode-tiles').addEventListener('click', () => { app.practiceMode = 'tiles'; saveState(); renderPractice(); });
-    document.getElementById('pmode-type').addEventListener('click', () => { app.practiceMode = 'type'; saveState(); renderPractice(); });
-    document.getElementById('card-dir-rula').addEventListener('click', () => {
-      app.cardDir = 'rula'; app.cardFlipped = false; syncControlsFromState(); saveState(); renderFlashcard();
-    });
-    document.getElementById('card-dir-laru').addEventListener('click', () => {
-      app.cardDir = 'laru'; app.cardFlipped = false; syncControlsFromState(); saveState(); renderFlashcard();
-    });
-    function flipFlashcard() {
-      app.cardFlipped = !app.cardFlipped;
-      renderFlashcard();
-      if (app.autoSpeak && app.cardDir === 'rula' && app.cardFlipped && app.deck[app.cardIdx]) {
-        speakLatin(app.deck[app.cardIdx], false);
-      }
-    }
-    document.getElementById('fc-surface').addEventListener('click', flipFlashcard);
-    document.getElementById('fc-flip-btn').addEventListener('click', flipFlashcard);
-    document.getElementById('fc-prev').addEventListener('click', () => { app.cardIdx--; app.cardFlipped = false; renderFlashcard(); saveState(); });
-    document.getElementById('fc-next').addEventListener('click', () => { app.cardIdx++; app.cardFlipped = false; renderFlashcard(); saveState(); });
-    document.getElementById('fc-speak-la').addEventListener('click', () => { if (app.deck[app.cardIdx]) speakLatin(app.deck[app.cardIdx], false); });
-    document.getElementById('fc-speak-la-slow').addEventListener('click', () => { if (app.deck[app.cardIdx]) speakLatin(app.deck[app.cardIdx], true); });
-    document.getElementById('fc-speak-ru').addEventListener('click', () => { if (app.deck[app.cardIdx]) speakRussian(app.deck[app.cardIdx]); });
-    document.getElementById('fc-star').addEventListener('click', () => {
-      const item = app.deck[app.cardIdx];
-      if (!item) return;
-      if (app.starred[item.id]) delete app.starred[item.id];
-      else app.starred[item.id] = true;
-      saveState(); renderFlashcard();
-    });
-    document.getElementById('fc-mark-review').addEventListener('click', () => {
-      const item = app.deck[app.cardIdx];
-      if (!item) return;
-      app.status[item.id] = 'review';
-      saveState(); updateStats();
-      app.cardIdx++; app.cardFlipped = false; renderFlashcard(); saveState();
-    });
-    document.getElementById('fc-mark-mastered').addEventListener('click', () => {
-      const item = app.deck[app.cardIdx];
-      if (!item) return;
-      app.status[item.id] = 'mastered';
-      app.streak++;
-      saveState(); updateStats();
-      app.cardIdx++; app.cardFlipped = false; renderFlashcard(); saveState();
-    });
-
-    // Builder listeners
-    document.getElementById('b-speak-la').addEventListener('click', () => { if (app.deck[app.builderIdx]) speakLatin(app.deck[app.builderIdx], false); });
-    document.getElementById('b-bank-zone').addEventListener('click', e => {
-      const btn = e.target.closest('[data-select]');
-      if (!btn) return;
-      const tok = app.builderBank.find(t => t.id === btn.dataset.select);
-      if (!tok || tok.used) return;
-      tok.used = true;
-      app.builderSelected.push(tok);
-      renderBuilderTiles();
-    });
-    document.getElementById('b-selected-zone').addEventListener('click', e => {
-      const btn = e.target.closest('[data-unselect]');
-      if (!btn) return;
-      const pos = Number(btn.dataset.unselect);
-      const removed = app.builderSelected.splice(pos, 1)[0];
-      if (removed) removed.used = false;
-      renderBuilderTiles();
-    });
-    document.getElementById('b-clear-tiles').addEventListener('click', () => {
-      app.builderSelected = [];
-      app.builderBank.forEach(t => t.used = false);
-      renderBuilderTiles();
-    });
-    document.getElementById('b-check-tiles').addEventListener('click', () => {
-      const item = app.deck[app.builderIdx];
-      if (!item) return;
-      const userStr = app.builderSelected.map(t => t.text).join(' ').trim();
-      if (!userStr) { showToast('Выберите хотя бы одно слово'); return; }
-      const ok = LatinState.normalizeLatin(userStr) === LatinState.normalizeLatin(item.plain);
-      showBuilderFeedback(ok, userStr, item);
-      if (ok && app.autoSpeak) speakLatin(item, false);
-    });
-    function checkTypedAnswer() {
-      const item = app.deck[app.builderIdx];
-      if (!item) return;
-      const userStr = document.getElementById('b-input').value.trim();
-      if (!userStr) { showToast('Введите латинскую фразу'); return; }
-      const ok = LatinState.normalizeLatin(userStr) === LatinState.normalizeLatin(item.plain);
-      showBuilderFeedback(ok, userStr, item);
-      if (ok && app.autoSpeak) speakLatin(item, false);
-    }
-    document.getElementById('b-check-type').addEventListener('click', checkTypedAnswer);
-    document.getElementById('b-input').addEventListener('keydown', e => { if (e.key === 'Enter') checkTypedAnswer(); });
-    document.getElementById('b-giveup').addEventListener('click', () => {
-      const item = app.deck[app.builderIdx];
-      if (item) showBuilderFeedback(false, document.getElementById('b-input').value, item);
-    });
-    document.getElementById('b-prev').addEventListener('click', () => { app.builderIdx--; renderBuilder(); saveState(); });
-    document.getElementById('b-next').addEventListener('click', () => { app.builderIdx++; renderBuilder(); saveState(); });
-
-    // Gaudeamus listeners
-    document.querySelectorAll('[data-gaud-mode]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        app.gaudMode = btn.dataset.gaudMode;
-        app.gaudRevealedLines = {};
-        syncControlsFromState();
-        saveState();
-        renderGaudeamus();
-      });
-    });
-    document.getElementById('gaud-show-stress').addEventListener('change', e => {
-      app.gaudShowStress = e.target.checked;
-      saveState();
-      renderGaudeamus();
-    });
-    document.getElementById('gaud-stanza-pills').addEventListener('click', e => {
-      const btn = e.target.closest('[data-gaud-stanza]');
-      if (!btn) return;
-      app.gaudActiveStanza = Number(btn.dataset.gaudStanza);
-      syncControlsFromState();
-      saveState();
-      renderGaudeamus();
-    });
-    document.getElementById('gaudeamus-container').addEventListener('click', e => {
-      const peek = e.target.closest('[data-gaud-peek]');
-      if (peek) {
-        const k = peek.dataset.gaudPeek;
-        if (app.gaudRevealedLines[k]) delete app.gaudRevealedLines[k];
-        else app.gaudRevealedLines[k] = true;
-        saveState();
-        renderGaudeamus();
-        return;
-      }
-      const stBtn = e.target.closest('[data-gaud-status]');
-      if (stBtn) {
-        const [stNum, status] = stBtn.dataset.gaudStatus.split(':');
-        if (app.gaudStanzaStatus[stNum] === status) delete app.gaudStanzaStatus[stNum];
-        else app.gaudStanzaStatus[stNum] = status;
-        saveState();
-        updateStats();
-        renderGaudeamus();
-        return;
-      }
-      const spSt = e.target.closest('[data-gaud-speak-stanza]');
-      if (spSt) {
-        const st = GAUDEAMUS.find(x => x.stanza === Number(spSt.dataset.gaudSpeakStanza));
-        if (!st) return;
-        const voices = ensureVoicesLoaded();
-        const seq = st.lines.map(l => LatinSpeech.resolveLatinSpeech(l.plain, l.tr, app.laVoiceMode, voices));
-        speechCtrl.speakSequence(seq, app.ttsRate || 0.9, `Gaudeamus, куплет ${st.stanza}`);
-        return;
-      }
-      const spLine = e.target.closest('[data-gaud-speak-line]');
-      if (spLine) {
-        const [sN, lN] = spLine.dataset.gaudSpeakLine.split(':').map(Number);
-        const st = GAUDEAMUS.find(x => x.stanza === sN);
-        const ln = st && st.lines.find(x => x.lineNo === lN);
-        if (ln) {
-          const voices = ensureVoicesLoaded();
-          const spec = LatinSpeech.resolveLatinSpeech(ln.plain, ln.tr, app.laVoiceMode, voices);
-          speechCtrl.speakSingle(spec, app.ttsRate || 0.9, `Gaudeamus ${sN}.${lN}`);
-        }
-        return;
-      }
-      const spRu = e.target.closest('[data-gaud-speak-ru]');
-      if (spRu) {
-        const [sN, lN] = spRu.dataset.gaudSpeakRu.split(':').map(Number);
-        const st = GAUDEAMUS.find(x => x.stanza === sN);
-        const ln = st && st.lines.find(x => x.lineNo === lN);
-        if (ln) {
-          const voices = ensureVoicesLoaded();
-          const spec = LatinSpeech.resolveRussianSpeech(ln.ru, '', voices);
-          speechCtrl.speakSingle(spec, app.ttsRate || 0.9, `Gaudeamus ${sN}.${lN} (RU)`);
-        }
-      }
-    });
-
-    // Phonetics audio
-    document.getElementById('phonetics-grid').addEventListener('click', e => {
-      const btn = e.target.closest('[data-phon-play]');
-      if (!btn) return;
-      const it = APHORISMS.find(x => x.id === Number(btn.dataset.phonPlay));
-      if (it) speakLatin(it, false);
-    });
-
-    // Settings & Feedback modals
-    const modal = document.getElementById('settings-modal');
-    const fbModal = document.getElementById('feedback-modal');
-    document.getElementById('btn-open-settings').addEventListener('click', () => {
-      syncControlsFromState();
-      document.getElementById('reset-double-check').classList.add('hidden');
-      updateVoiceNote();
-      modal.classList.remove('hidden');
-    });
-    function closeSettings() { modal.classList.add('hidden'); }
-    document.getElementById('btn-close-settings').addEventListener('click', closeSettings);
-    document.getElementById('btn-save-settings').addEventListener('click', closeSettings);
-    modal.addEventListener('click', e => { if (e.target === modal) closeSettings(); });
-    document.getElementById('set-la-voice-mode').addEventListener('change', e => {
-      app.laVoiceMode = e.target.value;
-      saveState();
-    });
-    document.getElementById('set-tts-rate').addEventListener('change', e => {
-      app.ttsRate = Number(e.target.value) || 0.9;
-      saveState();
-    });
-    document.getElementById('set-auto-speak').addEventListener('change', e => {
-      app.autoSpeak = e.target.checked;
-      saveState();
-    });
-    document.getElementById('btn-ask-reset').addEventListener('click', () => document.getElementById('reset-double-check').classList.remove('hidden'));
-    document.getElementById('btn-cancel-reset').addEventListener('click', () => document.getElementById('reset-double-check').classList.add('hidden'));
-    document.getElementById('btn-do-reset').addEventListener('click', () => {
-      app.status = {};
-      app.starred = {};
-      app.streak = 0;
-      app.gaudStanzaStatus = {};
-      app.sessionWrongIds = [];
-      updateExamErrorsButton();
-      saveState();
-      updateStats();
-      rebuildDeck();
-      closeSettings();
-      showToast('Прогресс сброшен');
-    });
-
-    document.getElementById('btn-open-feedback').addEventListener('click', () => fbModal.classList.remove('hidden'));
-    document.getElementById('btn-close-feedback').addEventListener('click', () => fbModal.classList.add('hidden'));
-    fbModal.addEventListener('click', e => { if (e.target === fbModal) fbModal.classList.add('hidden'); });
-    document.getElementById('btn-copy-feedback').addEventListener('click', async () => {
-      const txt = document.getElementById('feedback-text').value.trim();
-      if (!txt) { showToast('Введите текст заметки'); return; }
-      const report = `[Latin-100 | v2 | вкладка=${app.tab}] ${txt}`;
-      try {
-        await navigator.clipboard.writeText(report);
-        showToast('Скопировано для отправки преподавателю/владельцу');
-        fbModal.classList.add('hidden');
-      } catch (e) {
-        showToast('Выделите и скопируйте текст вручную');
-      }
-    });
-
-    // Keyboard shortcuts (desktop)
-    document.addEventListener('keydown', e => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
-      if (!modal.classList.contains('hidden')) { if (e.key === 'Escape') closeSettings(); return; }
-      if (!fbModal.classList.contains('hidden')) { if (e.key === 'Escape') fbModal.classList.add('hidden'); return; }
-      if (app.tab === 'exam' && app.deck.length) {
-        const item = app.deck[app.examIdx];
-        if (e.code === 'Space') { e.preventDefault(); if (!app.examRevealed) revealExamAnswer(); }
-        else if (e.key.toLowerCase() === 'l' || e.key.toLowerCase() === 'д') { if (item && app.examRevealed) speakLatin(item, false); }
-        else if (e.key.toLowerCase() === 'h' || e.key.toLowerCase() === 'р') { document.getElementById('exam-hint-letters').click(); }
-        else if (app.examRevealed && e.key === '1') rateExam('again');
-        else if (app.examRevealed && e.key === '2') rateExam('hard');
-        else if (app.examRevealed && e.key === '3') rateExam('good');
-      } else if (app.tab === 'practice' && app.practiceMode === 'cards' && app.deck.length) {
-        if (e.code === 'Space') { e.preventDefault(); flipFlashcard(); }
-        else if (e.key === 'ArrowRight') { app.cardIdx++; app.cardFlipped = false; renderFlashcard(); saveState(); }
-        else if (e.key === 'ArrowLeft') { app.cardIdx--; app.cardFlipped = false; renderFlashcard(); saveState(); }
-      }
-    });
-
-    // Persist scroll & mode across tab hide, BFCache, and browser close/reopen
-    let scrollSaveTimer = null;
-    window.addEventListener('scroll', () => {
-      if (app.isInitializing || app.tab !== 'learn') return;
-      clearTimeout(scrollSaveTimer);
-      scrollSaveTimer = setTimeout(() => {
-        captureLearnPosition();
-        saveState();
-      }, 200);
-    }, { passive: true });
-
-    function flushBeforeLeave() {
-      captureLearnPosition();
-      saveState();
-    }
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') {
-        stopExamTimer();
-        flushBeforeLeave();
-      } else if (document.visibilityState === 'visible') {
-        syncControlsFromState();
-      }
-    });
-    window.addEventListener('pagehide', () => {
-      stopExamTimer();
-      flushBeforeLeave();
-      stopSpeech();
-    });
-    window.addEventListener('beforeunload', flushBeforeLeave);
-    window.addEventListener('pageshow', e => {
-      if (e.persisted) {
-        syncControlsFromState();
-      }
-    });
-
-    // Init
-    syncControlsFromState();
-    updateStats();
-    switchTab(app.tab, { skipSave: true, skipScrollTop: true });
-    restoreLearnPosition(() => {
-      app.isInitializing = false;
-    });
-    if (stateLoad.migratedFrom) {
-      showToast('Прогресс 1-го семестра перенесён');
-    }
-  </script>
+  <script src="./js/app.js"></script>
 </body>
 </html>

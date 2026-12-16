@@ -1,0 +1,19 @@
+{
+  "name": "Lingua Medica — Медицинская латынь",
+  "short_name": "Lingua Medica",
+  "description": "Академическая учебная платформа по медицинской латыни: 216 афоризмов двух семестров, фонетика, тренажёр, зачёт и гимн Gaudeamus с вокальной и нормативной озвучкой.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F7F4EE",
+  "theme_color": "#7C2232",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "./assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

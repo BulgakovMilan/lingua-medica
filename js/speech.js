@@ -7,254 +7,539 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  function pickVoice(voices, langPrefix) {
-    if (!Array.isArray(voices) || !voices.length) return null;
-    const pref = String(langPrefix || '').toLowerCase();
-    if (!pref) return null;
-    return voices.find(v => v && typeof v.lang === 'string' && v.lang.toLowerCase().startsWith(pref)) || null;
+  function formatId3(id) {
+    return String(id).padStart(3, '0');
   }
 
-  function prepareRuPhoneticSpeech(trText) {
-    return String(trText || '')
-      .replace(/\u0301/g, '')
-      .replace(/[—–]/g, ', ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .toLowerCase();
+  function getAphorismAudioPath(id) {
+    return `./audio/la/${formatId3(id)}.mp3`;
   }
 
-  function resolveLatinSpeech(plainText, trText, mode, voices) {
-    const safeMode = mode || 'ru-tr';
-    const ruText = prepareRuPhoneticSpeech(trText);
-    const vList = Array.isArray(voices) ? voices : [];
-
-    if (safeMode === 'de') {
-      const vDe = pickVoice(vList, 'de');
-      if (vList.length > 0 && !vDe) {
-        return {
-          ok: false,
-          reason: 'missing-de-voice',
-          message: 'Немецкий голос (DE) не установлен в системе. Переключите на фонетическую медицинскую латынь (RU).'
-        };
-      }
-      return { ok: true, text: String(plainText || ''), lang: 'de-DE', voice: vDe, modeUsed: 'de' };
-    }
-
-    if (safeMode === 'it') {
-      const vIt = pickVoice(vList, 'it');
-      if (vList.length > 0 && !vIt) {
-        return {
-          ok: false,
-          reason: 'missing-it-voice',
-          message: 'Итальянский голос (IT) не установлен в системе. Переключите на фонетическую медицинскую латынь (RU).'
-        };
-      }
-      return { ok: true, text: String(plainText || ''), lang: 'it-IT', voice: vIt, modeUsed: 'it' };
-    }
-
-    // Default ('ru-tr' or 'auto'): honest medical-Latin Russian phonetic transcription.
-    // Never falls back to an English (en-*) voice.
-    const vRu = pickVoice(vList, 'ru');
-    if (vList.length > 0 && !vRu) {
-      return {
-        ok: false,
-        reason: 'missing-ru-voice',
-        message: 'Русский голос (RU) недоступен в браузере — ориентируйтесь на точную транскрипцию [...].'
-      };
-    }
-    return { ok: true, text: ruText, lang: 'ru-RU', voice: vRu, modeUsed: 'ru-tr' };
+  function getGaudeamusReadPath(stanzaNo, lineNo) {
+    return `./audio/gaud-read/s${stanzaNo}-l${lineNo}.mp3`;
   }
 
-  function resolveRussianSpeech(ruText, analogueText, voices) {
-    const vList = Array.isArray(voices) ? voices : [];
-    const vRu = pickVoice(vList, 'ru');
-    if (vList.length > 0 && !vRu) {
-      return {
-        ok: false,
-        reason: 'missing-ru-voice',
-        message: 'Русский голос (RU) недоступен в браузере.'
-      };
-    }
-    const text = analogueText ? `${ruText}. Аналог: ${analogueText}` : String(ruText || '');
-    return { ok: true, text, lang: 'ru-RU', voice: vRu, modeUsed: 'ru' };
+  function pickRuVoice(voices) {
+    const list = Array.isArray(voices) ? voices : [];
+    const ruVoices = list.filter(v => v && /^ru([-_]|$)/i.test(String(v.lang || '')));
+    if (!ruVoices.length) return null;
+    return (
+      ruVoices.find(v => /google|milena|svetlana|dmitry|irina|natural|neural|online/i.test(v.name || '')) ||
+      ruVoices[0]
+    );
   }
 
-  function getVoiceSummary(hasSpeechApi, voices) {
-    if (!hasSpeechApi) {
-      return 'Браузер не поддерживает Web Speech API — ориентируйтесь на транскрипцию [...].';
-    }
-    const vList = Array.isArray(voices) ? voices : [];
-    const parts = [];
-    if (pickVoice(vList, 'ru')) parts.push('RU');
-    if (pickVoice(vList, 'de')) parts.push('DE');
-    if (pickVoice(vList, 'it')) parts.push('IT');
-    if (!parts.length) {
-      return 'Системные голоса RU/DE/IT не обнаружены (или подгружаются браузером). Транскрипция [...] доступна всегда.';
-    }
-    return 'Доступные системные голоса: ' + parts.join(', ') + '. Нативный латинский голос (la) в ОС отсутствует; английские голоса для латыни отключены.';
+  function prepareRuPhoneticSpeech(tr) {
+    return String(tr || '').replace(/\u0301/g, '').toLowerCase().trim();
   }
 
+  /**
+   * Unified single-source audio engine for Lingua Medica:
+   * - Plays studio pre-rendered medical Latin MP3s (Silero v5 RU with explicit '+' stress)
+   *   for all 216 aphorisms and 35 Gaudeamus normative lines (lazy-loaded on click).
+   * - Plays real Public Domain archival vocal recordings for Gaudeamus with exact
+   *   [start, end] range playback, looping, seeking, and live line tracking.
+   * - Uses system ru-RU speechSynthesis ONLY for Russian translations and as an honest
+   *   offline fallback (never falling back to en-*, de-*, or it-* voices).
+   * - Strictly guarantees zero audio overlap: starting any source stops all others.
+   */
   function createController(deps) {
-    const getApi = deps.getSpeechApi;
-    const createUtterance = deps.createUtterance;
-    const getVoices = deps.getVoices || function () { return []; };
-    const onShowBar = deps.onShowBar || function () {};
-    const onHideBar = deps.onHideBar || function () {};
-    const onToast = deps.onToast || function () {};
+    const synth = deps && deps.synth !== undefined
+      ? deps.synth
+      : (typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null);
+    const UtteranceCtor = deps && deps.UtteranceCtor !== undefined
+      ? deps.UtteranceCtor
+      : (typeof SpeechSynthesisUtterance !== 'undefined' ? SpeechSynthesisUtterance : null);
+    const AudioCtor = deps && deps.AudioCtor !== undefined
+      ? deps.AudioCtor
+      : (typeof Audio !== 'undefined' ? Audio : null);
+    const getRate = (deps && deps.getRate) || (() => 1.0);
+    const onShowBar = (deps && deps.onShowBar) || (() => {});
+    const onHideBar = (deps && deps.onHideBar) || (() => {});
+    const onPauseState = (deps && deps.onPauseState) || (() => {});
+    const onVocalUpdate = (deps && deps.onVocalUpdate) || (() => {});
+    const onNotice = (deps && deps.onNotice) || (() => {});
 
-    let sessionToken = 0;
-    let lastArgs = null;
+    let voices = [];
+    let token = 0;
     let isPaused = false;
+    let lastReplayFn = null;
+    let activeAudio = null;
+    let activeAudioKind = null; // 'speech-mp3' | 'vocal' | 'tts' | null
+    let vocalRange = null; // { trackId, start, end, loop, stanza, lineNo }
+
+    function refreshVoices() {
+      if (!synth || typeof synth.getVoices !== 'function') {
+        voices = [];
+        return voices;
+      }
+      voices = synth.getVoices() || [];
+      return voices;
+    }
+
+    function stopAllAudioOnly() {
+      if (activeAudio) {
+        try {
+          activeAudio.onended = null;
+          activeAudio.onerror = null;
+          activeAudio.ontimeupdate = null;
+          activeAudio.onloadedmetadata = null;
+          activeAudio.pause();
+        } catch (e) {}
+        activeAudio = null;
+      }
+      if (synth && typeof synth.cancel === 'function') {
+        try { synth.cancel(); } catch (e) {}
+      }
+      activeAudioKind = null;
+      vocalRange = null;
+      isPaused = false;
+      onPauseState(false);
+    }
 
     function stop() {
-      sessionToken++;
-      isPaused = false;
-      const api = getApi();
-      if (api) {
-        try { api.cancel(); } catch (e) {}
-      }
+      token++;
+      stopAllAudioOnly();
       onHideBar();
+      onVocalUpdate({ active: false, playing: false, trackId: null, time: 0, duration: 0, stanza: null, lineNo: null });
     }
 
-    function speakSingle(spec, rate, label) {
-      const api = getApi();
-      if (!api || typeof createUtterance !== 'function') {
-        onToast('Озвучка недоступна — читайте по транскрипции');
-        return false;
+    function playMp3File(src, opts) {
+      const rate = (opts && opts.rate) || getRate() || 1.0;
+      const label = (opts && opts.label) || 'Произношение';
+      const fallbackRuText = opts && opts.fallbackRuText;
+
+      token++;
+      const myToken = token;
+      stopAllAudioOnly();
+
+      lastReplayFn = () => playMp3File(src, opts);
+
+      if (!AudioCtor) {
+        if (fallbackRuText) return speakSystemRu(fallbackRuText, label, rate, true);
+        onNotice('Воспроизведение аудио недоступно в этом окружении.');
+        return { ok: false, reason: 'NO_AUDIO_API' };
       }
-      if (!spec || !spec.ok) {
-        onToast((spec && spec.message) || 'Голос недоступен — используйте транскрипцию');
-        onHideBar();
-        return false;
-      }
-      sessionToken++;
-      isPaused = false;
-      const token = sessionToken;
-      lastArgs = { type: 'single', spec, rate, label };
+
+      const audio = new AudioCtor(src);
+      audio.preload = 'auto';
       try {
-        api.cancel();
-        const u = createUtterance(spec.text);
-        u.lang = spec.lang;
-        u.rate = rate;
-        if (spec.voice) u.voice = spec.voice;
-        u.onend = () => { if (sessionToken === token) { isPaused = false; onHideBar(); } };
-        u.onerror = () => { if (sessionToken === token) { isPaused = false; onHideBar(); } };
-        onShowBar(label || spec.text.slice(0, 42), false);
-        api.speak(u);
-        return true;
-      } catch (e) {
+        audio.playbackRate = Math.max(0.5, Math.min(1.5, Number(rate) || 1.0));
+        if ('preservesPitch' in audio) audio.preservesPitch = true;
+      } catch (e) {}
+
+      activeAudio = audio;
+      activeAudioKind = 'speech-mp3';
+      isPaused = false;
+      onShowBar(label);
+      onPauseState(false);
+
+      audio.onended = () => {
+        if (myToken !== token) return;
+        activeAudio = null;
+        activeAudioKind = null;
         isPaused = false;
         onHideBar();
-        onToast('Не удалось воспроизвести звук');
+      };
+
+      audio.onerror = () => {
+        if (myToken !== token) return;
+        activeAudio = null;
+        activeAudioKind = null;
+        if (fallbackRuText) {
+          onNotice('Аудиофайл не загрузился (офлайн) — используется системный синтезатор.');
+          speakSystemRu(fallbackRuText, label + ' (синтез)', rate, true);
+        } else {
+          onHideBar();
+          onNotice('Не удалось загрузить аудиофайл. Проверьте подключение к интернету.');
+        }
+      };
+
+      try {
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            if (myToken !== token) return;
+            if (fallbackRuText) {
+              speakSystemRu(fallbackRuText, label + ' (синтез)', rate, true);
+            } else {
+              onHideBar();
+              onNotice('Браузер приостановил воспроизведение. Нажмите ещё раз.');
+            }
+          });
+        }
+      } catch (e) {
+        onHideBar();
+        return { ok: false, reason: 'PLAY_ERROR' };
+      }
+      return { ok: true, mode: 'mp3', src };
+    }
+
+    function playMp3Sequence(items, opts) {
+      const list = Array.isArray(items) ? items : [];
+      if (!list.length) return { ok: false, reason: 'EMPTY' };
+      const rate = (opts && opts.rate) || getRate() || 1.0;
+      const baseLabel = (opts && opts.label) || 'Чтение куплета';
+
+      token++;
+      const myToken = token;
+      stopAllAudioOnly();
+      lastReplayFn = () => playMp3Sequence(items, opts);
+
+      if (!AudioCtor) {
+        onNotice('Воспроизведение аудио недоступно.');
+        return { ok: false, reason: 'NO_AUDIO_API' };
+      }
+
+      let idx = 0;
+      const playNext = () => {
+        if (myToken !== token) return;
+        if (idx >= list.length) {
+          activeAudio = null;
+          activeAudioKind = null;
+          onHideBar();
+          if (opts && typeof opts.onStep === 'function') opts.onStep(null);
+          return;
+        }
+        const step = list[idx++];
+        const audio = new AudioCtor(step.src);
+        try {
+          audio.playbackRate = Math.max(0.5, Math.min(1.5, Number(rate) || 1.0));
+          if ('preservesPitch' in audio) audio.preservesPitch = true;
+        } catch (e) {}
+        activeAudio = audio;
+        activeAudioKind = 'speech-mp3';
+        isPaused = false;
+        onShowBar(step.label || baseLabel);
+        onPauseState(false);
+        if (opts && typeof opts.onStep === 'function') opts.onStep(step);
+
+        audio.onended = () => {
+          if (myToken !== token) return;
+          playNext();
+        };
+        audio.onerror = () => {
+          if (myToken !== token) return;
+          onHideBar();
+          onNotice('Не удалось загрузить один из аудиофрагментов.');
+        };
+        try {
+          const p = audio.play();
+          if (p && typeof p.catch === 'function') p.catch(() => { if (myToken === token) onHideBar(); });
+        } catch (e) {
+          onHideBar();
+        }
+      };
+
+      playNext();
+      return { ok: true, mode: 'mp3-seq', count: list.length };
+    }
+
+    function speakSystemRu(text, label, rate, isInternalFallback) {
+      if (!isInternalFallback) {
+        token++;
+        stopAllAudioOnly();
+        lastReplayFn = () => speakSystemRu(text, label, rate, false);
+      }
+      const myToken = token;
+      if (!synth || !UtteranceCtor) {
+        onHideBar();
+        onNotice('В браузере отсутствует системный синтезатор речи для перевода.');
+        return { ok: false, reason: 'NO_SPEECH_API' };
+      }
+      const vList = voices.length ? voices : refreshVoices();
+      const ruVoice = pickRuVoice(vList);
+      if (!ruVoice && vList.length > 0) {
+        onHideBar();
+        onNotice('Русский системный голос не установлен в ОС.');
+        return { ok: false, reason: 'NO_RU_VOICE' };
+      }
+
+      const u = new UtteranceCtor(String(text || '').trim());
+      u.lang = 'ru-RU';
+      if (ruVoice) u.voice = ruVoice;
+      u.rate = Math.max(0.6, Math.min(1.3, Number(rate) || 0.95));
+      activeAudioKind = 'tts';
+      isPaused = false;
+      onShowBar(label || 'Перевод (RU)');
+      onPauseState(false);
+
+      u.onend = () => {
+        if (myToken !== token) return;
+        activeAudioKind = null;
+        isPaused = false;
+        onHideBar();
+      };
+      u.onerror = () => {
+        if (myToken !== token) return;
+        activeAudioKind = null;
+        isPaused = false;
+        onHideBar();
+      };
+      try {
+        synth.speak(u);
+      } catch (e) {
+        onHideBar();
+        return { ok: false, reason: 'SPEAK_ERROR' };
+      }
+      return { ok: true, mode: 'tts' };
+    }
+
+    function playAphorism(item, slow) {
+      if (!item) return { ok: false, reason: 'NO_ITEM' };
+      const baseRate = slow ? 0.72 : (getRate() || 1.0);
+      const label = (slow ? 'Медленно: ' : '') + item.plain;
+      return playMp3File(getAphorismAudioPath(item.id), {
+        rate: baseRate,
+        label,
+        fallbackRuText: prepareRuPhoneticSpeech(item.tr)
+      });
+    }
+
+    function playGaudeamusLineRead(stanzaNo, lineObj, slow) {
+      if (!lineObj) return { ok: false, reason: 'NO_LINE' };
+      const baseRate = slow ? 0.75 : (getRate() || 1.0);
+      const label = `Чтение ${stanzaNo}.${lineObj.lineNo}: ${lineObj.latin}`;
+      return playMp3File(getGaudeamusReadPath(stanzaNo, lineObj.lineNo), {
+        rate: baseRate,
+        label,
+        fallbackRuText: prepareRuPhoneticSpeech(lineObj.normativeTr || lineObj.tr)
+      });
+    }
+
+    function playGaudeamusVocal(trackMeta, rangeOpts) {
+      if (!trackMeta || !trackMeta.src) return { ok: false, reason: 'NO_TRACK' };
+      token++;
+      const myToken = token;
+      stopAllAudioOnly();
+
+      const startSec = rangeOpts && typeof rangeOpts.start === 'number' ? Math.max(0, rangeOpts.start) : 0;
+      const endSec = rangeOpts && typeof rangeOpts.end === 'number' ? rangeOpts.end : null;
+      const loop = !!(rangeOpts && rangeOpts.loop);
+      const label = (rangeOpts && rangeOpts.label) || trackMeta.title || 'Gaudeamus (вокал)';
+
+      lastReplayFn = () => playGaudeamusVocal(trackMeta, rangeOpts);
+
+      if (!AudioCtor) {
+        onNotice('Воспроизведение аудио недоступно.');
+        return { ok: false, reason: 'NO_AUDIO_API' };
+      }
+
+      const audio = new AudioCtor(trackMeta.src);
+      audio.preload = 'auto';
+      activeAudio = audio;
+      activeAudioKind = 'vocal';
+      vocalRange = {
+        trackId: trackMeta.id,
+        start: startSec,
+        end: endSec,
+        loop,
+        stanza: rangeOpts && rangeOpts.stanza ? rangeOpts.stanza : null,
+        lineNo: rangeOpts && rangeOpts.lineNo ? rangeOpts.lineNo : null
+      };
+      isPaused = false;
+      onShowBar(label);
+      onPauseState(false);
+
+      const seekAndPlay = () => {
+        if (myToken !== token) return;
+        try {
+          if (startSec > 0 && Math.abs((audio.currentTime || 0) - startSec) > 0.15) {
+            audio.currentTime = startSec;
+          }
+        } catch (e) {}
+        try {
+          const p = audio.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => {
+              if (myToken !== token) return;
+              onNotice('Нажмите «Воспроизвести» ещё раз, если браузер ограничил автозапуск.');
+            });
+          }
+        } catch (e) {}
+      };
+
+      audio.onloadedmetadata = () => {
+        if (myToken !== token) return;
+        if (startSec > 0) {
+          try { audio.currentTime = startSec; } catch (e) {}
+        }
+        onVocalUpdate({
+          active: true,
+          playing: !audio.paused,
+          trackId: trackMeta.id,
+          time: audio.currentTime || startSec,
+          duration: audio.duration || trackMeta.duration || 0,
+          rangeStart: startSec,
+          rangeEnd: endSec,
+          stanza: vocalRange ? vocalRange.stanza : null,
+          lineNo: vocalRange ? vocalRange.lineNo : null
+        });
+      };
+
+      audio.ontimeupdate = () => {
+        if (myToken !== token || !vocalRange) return;
+        const t = audio.currentTime || 0;
+        if (vocalRange.end !== null && t >= vocalRange.end) {
+          if (vocalRange.loop) {
+            try { audio.currentTime = vocalRange.start; } catch (e) {}
+            return;
+          }
+          audio.pause();
+          activeAudio = null;
+          activeAudioKind = null;
+          const finishedStanza = vocalRange.stanza;
+          vocalRange = null;
+          onHideBar();
+          onVocalUpdate({
+            active: false,
+            playing: false,
+            trackId: trackMeta.id,
+            time: endSec || t,
+            duration: audio.duration || trackMeta.duration || 0,
+            stanza: finishedStanza,
+            lineNo: null
+          });
+          return;
+        }
+        onVocalUpdate({
+          active: true,
+          playing: !audio.paused,
+          trackId: trackMeta.id,
+          time: t,
+          duration: audio.duration || trackMeta.duration || 0,
+          rangeStart: vocalRange.start,
+          rangeEnd: vocalRange.end,
+          stanza: vocalRange.stanza,
+          lineNo: vocalRange.lineNo
+        });
+      };
+
+      audio.onended = () => {
+        if (myToken !== token) return;
+        if (vocalRange && vocalRange.loop) {
+          try {
+            audio.currentTime = vocalRange.start;
+            audio.play();
+            return;
+          } catch (e) {}
+        }
+        activeAudio = null;
+        activeAudioKind = null;
+        vocalRange = null;
+        onHideBar();
+        onVocalUpdate({ active: false, playing: false, trackId: trackMeta.id, time: 0, duration: trackMeta.duration || 0, stanza: null, lineNo: null });
+      };
+
+      audio.onerror = () => {
+        if (myToken !== token) return;
+        activeAudio = null;
+        activeAudioKind = null;
+        vocalRange = null;
+        onHideBar();
+        onNotice('Не удалось загрузить вокальную запись гимна. Проверьте подключение.');
+        onVocalUpdate({ active: false, playing: false, trackId: null, time: 0, duration: 0, stanza: null, lineNo: null });
+      };
+
+      seekAndPlay();
+      return { ok: true, mode: 'vocal', trackId: trackMeta.id, start: startSec, end: endSec };
+    }
+
+    function seekVocal(timeSec) {
+      if (!activeAudio || activeAudioKind !== 'vocal') return false;
+      const dur = activeAudio.duration || 0;
+      const clamped = Math.max(0, dur ? Math.min(dur, timeSec) : timeSec);
+      try {
+        activeAudio.currentTime = clamped;
+        // When user manually seeks freely, unlock narrow range end if outside it
+        if (vocalRange && vocalRange.end !== null && (clamped < vocalRange.start || clamped > vocalRange.end)) {
+          vocalRange.start = 0;
+          vocalRange.end = null;
+          vocalRange.loop = false;
+        }
+        return true;
+      } catch (e) {
         return false;
       }
     }
 
-    function speakSequence(specs, rate, titlePrefix) {
-      const api = getApi();
-      if (!api || typeof createUtterance !== 'function') {
-        onToast('Озвучка недоступна в этом браузере');
-        return false;
-      }
-      const valid = Array.isArray(specs) ? specs.filter(Boolean) : [];
-      if (!valid.length) return false;
-      const firstBad = valid.find(s => !s.ok);
-      if (firstBad) {
-        onToast(firstBad.message || 'Выбранный голос недоступен');
-        onHideBar();
-        return false;
-      }
-      sessionToken++;
-      isPaused = false;
-      const token = sessionToken;
-      lastArgs = { type: 'sequence', specs: valid, rate, titlePrefix };
-      try { api.cancel(); } catch (e) {}
-
-      let idx = 0;
-      let started = false;
-      function next() {
-        if (sessionToken !== token || idx >= valid.length) {
-          if (sessionToken === token) { isPaused = false; onHideBar(); }
-          return true;
-        }
-        const cur = valid[idx++];
-        try {
-          const u = createUtterance(cur.text);
-          u.lang = cur.lang;
-          u.rate = rate;
-          if (cur.voice) u.voice = cur.voice;
-          u.onend = () => { if (sessionToken === token) next(); };
-          u.onerror = () => { if (sessionToken === token) { isPaused = false; onHideBar(); } };
-          onShowBar(`${titlePrefix}: строка ${idx}/${valid.length}`, false);
-          api.speak(u);
-          return true;
-        } catch (e) {
-          if (sessionToken === token) {
-            isPaused = false;
-            onHideBar();
-            onToast('Не удалось воспроизвести звук');
-          }
-          return false;
-        }
-      }
-      started = next();
-      return started;
+    function setVocalLoop(loopBool) {
+      if (vocalRange) vocalRange.loop = !!loopBool;
     }
 
     function togglePause() {
-      const api = getApi();
-      if (!api) return false;
-      const currentlyPaused = isPaused || !!api.paused;
-      try {
-        if (currentlyPaused) {
-          api.resume();
+      if (activeAudio && (activeAudioKind === 'speech-mp3' || activeAudioKind === 'vocal')) {
+        if (activeAudio.paused) {
+          try { activeAudio.play(); } catch (e) {}
           isPaused = false;
-          onShowBar(null, false);
-          return false;
+        } else {
+          try { activeAudio.pause(); } catch (e) {}
+          isPaused = true;
         }
-        api.pause();
-        isPaused = true;
-        onShowBar(null, true);
-        return true;
-      } catch (e) {
-        onToast('Пауза не поддерживается этим браузером');
+        onPauseState(isPaused);
+        if (activeAudioKind === 'vocal' && vocalRange) {
+          onVocalUpdate({
+            active: true,
+            playing: !isPaused,
+            trackId: vocalRange.trackId,
+            time: activeAudio.currentTime || 0,
+            duration: activeAudio.duration || 0,
+            rangeStart: vocalRange.start,
+            rangeEnd: vocalRange.end,
+            stanza: vocalRange.stanza,
+            lineNo: vocalRange.lineNo
+          });
+        }
         return isPaused;
       }
-    }
-
-    function repeatLast() {
-      if (!lastArgs) return false;
-      if (lastArgs.type === 'sequence') {
-        return speakSequence(lastArgs.specs, lastArgs.rate, lastArgs.titlePrefix);
+      if (activeAudioKind === 'tts' && synth) {
+        if (isPaused || synth.paused) {
+          try { synth.resume(); } catch (e) {}
+          isPaused = false;
+        } else {
+          try { synth.pause(); } catch (e) {}
+          isPaused = true;
+        }
+        onPauseState(isPaused);
+        return isPaused;
       }
-      return speakSingle(lastArgs.spec, lastArgs.rate, lastArgs.label);
+      return false;
     }
 
-    function getSessionToken() {
-      return sessionToken;
+    function repeat() {
+      if (typeof lastReplayFn === 'function') lastReplayFn();
     }
 
-    function getAvailableVoices() {
-      return getVoices();
+    function getState() {
+      return {
+        activeKind: activeAudioKind,
+        isPaused,
+        vocalTrackId: vocalRange ? vocalRange.trackId : null
+      };
     }
 
     return {
+      refreshVoices,
       stop,
-      speakSingle,
-      speakSequence,
+      playAphorism,
+      playGaudeamusLineRead,
+      playMp3File,
+      playMp3Sequence,
+      playGaudeamusVocal,
+      seekVocal,
+      setVocalLoop,
+      speakRu: (text, label) => speakSystemRu(text, label || 'Перевод (RU)', 0.95, false),
       togglePause,
-      repeatLast,
-      getSessionToken,
-      getAvailableVoices
+      repeat,
+      getState
     };
   }
 
   return {
-    pickVoice,
+    getAphorismAudioPath,
+    getGaudeamusReadPath,
+    pickRuVoice,
     prepareRuPhoneticSpeech,
-    resolveLatinSpeech,
-    resolveRussianSpeech,
-    getVoiceSummary,
     createController
   };
 }));
