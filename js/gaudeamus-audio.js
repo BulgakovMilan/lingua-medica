@@ -20,7 +20,7 @@
    * normative spoken audio is provided instead, with zero fabricated timestamps.
    */
   const DEFAULT_TRACK_ID = 'loc1917';
-  const TRACK_ORDER = ['loc1917', 'leonhardt1902'];
+  const TRACK_ORDER = ['loc1917', 'caltech2024', 'leonhardt1902'];
 
   const TRACKS = {
     loc1917: {
@@ -95,6 +95,67 @@
             { lineNo: 4, start: 157.71, end: 161.75, bis: false },
             { lineNo: 5, start: 161.75, end: 169.18, bis: false },
             { lineNo: 5, start: 169.18, end: 180.01, bis: true }
+          ]
+        }
+      }
+    },
+    caltech2024: {
+      id: 'caltech2024',
+      src: './audio/gaudeamus-caltech-2024.mp3',
+      duration: 329.56,
+      year: '2024 г.',
+      shortLabel: 'Хор, медь и орган (2024)',
+      coverageLabel: 'купл. 1, 2, 4',
+      title: 'Gaudeamus igitur (2024) — куплеты 1, 2, 4 (+ финал Alma Mater)',
+      performer: 'Caltech Convocation Brass, Percussion, Organ & Caltech Glee Club (аранж. Leslie Joseph Deutsch)',
+      recorded: '2024 (Caltech Commencement 2024, IMSLP #1007037; 5:30, в финале 4:12–5:18 звучит концертный куплет Alma Mater floreat)',
+      archive: 'IMSLP / Petrucci Music Library (Gaudeamus Igitur, Leslie Joseph Deutsch — #1007037)',
+      archiveUrl: 'https://imslp.org/wiki/Gaudeamus_Igitur_(Deutsch,_Leslie_Joseph)',
+      license: 'Creative Commons Zero 1.0 (CC0 1.0)',
+      licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+      stanzas: [1, 2, 4],
+      timeline: {
+        1: {
+          start: 23.90,
+          end: 64.20,
+          segments: [
+            { lineNo: 1, start: 23.90, end: 28.50, bis: false },
+            { lineNo: 2, start: 28.50, end: 33.40, bis: false },
+            { lineNo: 1, start: 33.40, end: 38.20, bis: true },
+            { lineNo: 2, start: 38.20, end: 43.20, bis: true },
+            { lineNo: 3, start: 43.20, end: 48.00, bis: false },
+            { lineNo: 4, start: 48.00, end: 52.80, bis: false },
+            { lineNo: 5, start: 52.80, end: 57.80, bis: false },
+            { lineNo: 5, start: 57.80, end: 64.20, bis: true }
+          ]
+        },
+        2: {
+          start: 79.90,
+          end: 136.00,
+          variantNotice: 'В записи 2024 г. строки 3–4 поются в традиционном варианте «Vadite ad superos, transite in inferos» (классическое произношение v → [ў]).',
+          segments: [
+            { lineNo: 1, start: 79.90, end: 86.20, bis: false },
+            { lineNo: 2, start: 87.30, end: 93.40, bis: false },
+            { lineNo: 1, start: 94.20, end: 101.20, bis: true },
+            { lineNo: 2, start: 101.50, end: 108.60, bis: true },
+            { lineNo: 3, start: 108.80, end: 115.60, bis: false },
+            { lineNo: 4, start: 115.60, end: 122.40, bis: false },
+            { lineNo: 5, start: 122.40, end: 129.60, bis: false },
+            { lineNo: 5, start: 129.60, end: 136.00, bis: true }
+          ]
+        },
+        4: {
+          start: 160.20,
+          end: 234.80,
+          segments: [
+            { lineNo: 1, start: 160.20, end: 169.40, bis: false },
+            { lineNo: 2, start: 169.50, end: 178.65, bis: false },
+            { lineNo: 1, start: 178.75, end: 187.75, bis: true },
+            { lineNo: 2, start: 187.85, end: 196.85, bis: true },
+            { lineNo: 3, start: 196.95, end: 205.95, bis: false },
+            { lineNo: 4, start: 206.05, end: 215.15, bis: false },
+            { lineNo: 5, start: 215.25, end: 224.20, bis: false },
+            { lineNo: 5, start: 224.20, end: 234.80, bis: true }
           ]
         }
       }
@@ -200,7 +261,7 @@
       segments: [],
       alternatives,
       unavailableReason: alternatives.length
-        ? `В выбранной записи (${tr.year}) этого куплета нет — он доступен в записи ${TRACKS[alternatives[0]].year}`
+        ? `В выбранной записи (${tr.year}) этого куплета нет — он доступен в ${alternatives.length > 1 ? 'записях ' + alternatives.map(a => TRACKS[a].year).join(', ') : 'записи ' + TRACKS[alternatives[0]].year}`
         : 'Свободной вокальной записи 6-го куплета (PD/CC) пока нет — доступно нормативное учебное чтение.'
     };
   }

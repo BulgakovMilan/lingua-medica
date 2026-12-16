@@ -64,6 +64,7 @@
     gaudTrackMode: s0.gaudTrackMode || GAUD_AUDIO.DEFAULT_TRACK_ID || 'loc1917',
     gaudWordTipSeen: !!s0.gaudWordTipSeen,
     onboardingDismissed: !!s0.onboardingDismissed,
+    hideBarTipDismissed: !!s0.hideBarTipDismissed,
     storagePersistent: loaded.persistent,
 
     // Ephemeral runtime state
@@ -211,7 +212,7 @@
   }
 
   function setBackgroundInert(isInert) {
-    const ids = ['app-header', 'top', 'floating-learn-bar', 'tts-player-bar', 'resume-bar', 'gaud-follow-pill'];
+    const ids = ['app-header', 'top', 'floating-learn-bar', 'hide-bar-tip', 'tts-player-bar', 'resume-bar', 'gaud-follow-pill'];
     ids.forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;
@@ -266,6 +267,7 @@
       const lbl = document.getElementById('tts-now-playing');
       if (lbl) lbl.textContent = label || 'Воспроизведение…';
       if (bar) bar.classList.remove('hidden');
+      syncHideBarTip();
     },
     onHideBar: () => {
       const bar = document.getElementById('tts-player-bar');
@@ -273,6 +275,7 @@
       if (speechCtrl.getState().activeKind !== 'vocal') {
         setActiveSingingHighlight(null);
       }
+      syncHideBarTip();
     },
     onPauseState: (paused) => {
       const btn = document.getElementById('tts-btn-pause');
@@ -423,6 +426,9 @@
         if (info.active && seg) {
           nextSub = `Куплет ${seg.stanza}, стр. ${seg.lineNo}${seg.bis ? ' (bis)' : ''} · ${yearTag}${loopTag}`;
           setActiveSingingHighlight(`${seg.stanza}:${seg.lineNo}`);
+        } else if (info.active && info.trackId === 'caltech2024' && curSec >= 251 && curSec <= 320) {
+          nextSub = `Финал записи: Alma Mater floreat · ${yearTag}${loopTag}`;
+          setActiveSingingHighlight(null);
         } else if (info.active && info.stanza && info.lineNo) {
           nextSub = `Куплет ${info.stanza}, стр. ${info.lineNo} · ${yearTag}${loopTag}`;
           setActiveSingingHighlight(`${info.stanza}:${info.lineNo}`);
@@ -479,6 +485,7 @@
     setHtml('ico-ob-review', ICO.svg('rotate-cw', 'lm-ico'));
     setHtml('ico-ob-star', ICO.svg('star', 'lm-ico'));
     setHtml('ico-desk-restore-slot', ICO.svg('eye', 'lm-ico'));
+    setHtml('ico-hide-tip-slot', ICO.svg('eye-off', 'lm-ico'));
     setHtml('btn-close-stats', ICO.svg('x', 'lm-ico'));
     setHtml('btn-close-settings', ICO.svg('x', 'lm-ico'));
     setHtml('btn-close-feedback', ICO.svg('x', 'lm-ico'));
@@ -545,15 +552,17 @@
     setHtml('btn-export-progress', `${ICO.svg('download', 'lm-ico lm-ico-sm')}<span>Экспорт JSON</span>`);
     setHtml('btn-import-progress', `${ICO.svg('upload', 'lm-ico lm-ico-sm')}<span>Импорт JSON</span>`);
 
-    // Gaudeamus archival license disclosure
+    // Gaudeamus open-licensed archival & concert recordings disclosure
     const licBox = document.getElementById('gaud-license-info');
     if (licBox) {
       const t1 = GAUD_AUDIO.TRACKS.loc1917;
+      const t2024 = GAUD_AUDIO.TRACKS.caltech2024;
       const t2 = GAUD_AUDIO.TRACKS.leonhardt1902;
       licBox.innerHTML = `
         <div><strong>По умолчанию — ${escapeHtml(t1.shortLabel)} (куплеты 1, 2, 3, 7):</strong> ${escapeHtml(t1.performer)}, ${escapeHtml(t1.recorded)}. Архив: <a href="${t1.archiveUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t1.archive)}</a>. Лицензия: <a href="${t1.licenseUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t1.license)}</a>.</div>
-        <div><strong>Альтернатива — ${escapeHtml(t2.shortLabel)} (куплеты 1, 4, 5):</strong> ${escapeHtml(t2.performer)}, ${escapeHtml(t2.recorded)}. Архив: <a href="${t2.archiveUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t2.archive)}</a>. Лицензия: <a href="${t2.licenseUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t2.license)}</a>.</div>
-        <div><strong>Куплет 6 (Vivat et res publica):</strong> свободная вокальная запись под открытой лицензией (PD/CC) без ограничений доступа пока отсутствует; неполные записи не выдаются за полный 7-куплетный гимн — для всех 5 строк куплета доступно нормативное учебное чтение.</div>
+        <div><strong>Современное исполнение — ${escapeHtml(t2024.shortLabel)} (куплеты 1, 2, 4 + финал Alma Mater):</strong> ${escapeHtml(t2024.performer)}, ${escapeHtml(t2024.recorded)}. Источник: <a href="${t2024.archiveUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t2024.archive)}</a>. Лицензия: <a href="${t2024.licenseUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t2024.license)}</a>.</div>
+        <div><strong>Историческая запись — ${escapeHtml(t2.shortLabel)} (куплеты 1, 4, 5):</strong> ${escapeHtml(t2.performer)}, ${escapeHtml(t2.recorded)}. Архив: <a href="${t2.archiveUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t2.archive)}</a>. Лицензия: <a href="${t2.licenseUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t2.license)}</a>.</div>
+        <div><strong>Куплет 6 (Vivat et res publica):</strong> свободная вокальная запись под открытой лицензией (PD/CC) пока отсутствует; неполные записи не выдаются за полный 7-куплетный гимн — для всех 5 строк куплета доступно нормативное учебное чтение.</div>
       `;
     }
   }
@@ -613,6 +622,41 @@
     if (resetDesk) {
       resetDesk.classList.toggle('hidden', peekCount === 0);
       resetDesk.textContent = `Скрыть открытые (${peekCount})`;
+    }
+    syncHideBarTip();
+  }
+
+  function syncHideBarTip() {
+    const hasHideOn = !!(app.learnHideLatin || app.learnHideRu || app.learnHideDict);
+    const eligible = app.tab === 'learn' && !app.hideBarTipDismissed && !hasHideOn;
+    document.documentElement.dataset.hideBarTip = eligible ? '0' : '1';
+
+    const deskTip = document.getElementById('desk-hide-tip');
+    if (deskTip) deskTip.classList.toggle('hidden', !eligible);
+
+    const mobTip = document.getElementById('hide-bar-tip');
+    if (mobTip) {
+      const ttsBar = document.getElementById('tts-player-bar');
+      const resBar = document.getElementById('resume-bar');
+      const blockedByDock =
+        (ttsBar && !ttsBar.classList.contains('hidden')) ||
+        (resBar && !resBar.classList.contains('hidden'));
+      mobTip.classList.toggle('hidden', !eligible || blockedByDock);
+    }
+  }
+
+  function dismissHideBarTip(focusTarget) {
+    if (!app.hideBarTipDismissed) {
+      app.hideBarTipDismissed = true;
+      saveState();
+    }
+    syncHideBarTip();
+    if (focusTarget === 'mobile') {
+      const el = document.getElementById('bar-toggle-latin');
+      if (el) try { el.focus({ preventScroll: true }); } catch (e) {}
+    } else if (focusTarget === 'desktop') {
+      const el = document.getElementById('desk-hide-latin');
+      if (el) try { el.focus({ preventScroll: true }); } catch (e) {}
     }
   }
 
@@ -2203,14 +2247,14 @@
     container.innerHTML = list.map((st, listIdx) => {
       const mastered = app.gaudStanzaStatus[st.stanza] === 'mastered';
       const audioSt = GAUD_AUDIO.getStanzaInfo(st.stanza, activeTid);
-      const altTid = (!audioSt.vocalAvailable && audioSt.alternatives && audioSt.alternatives.length)
-        ? audioSt.alternatives[0]
-        : null;
-      const altTrack = altTid ? GAUD_AUDIO.TRACKS[altTid] : null;
+      const altList = (!audioSt.vocalAvailable && audioSt.alternatives && audioSt.alternatives.length)
+        ? audioSt.alternatives.map(tid => GAUD_AUDIO.TRACKS[tid]).filter(Boolean)
+        : [];
+      const altTrack = altList[0] || null;
       const trackBadge = audioSt.vocalAvailable && activeTrack
         ? `<span class="lm-sem-tag">Вокал ${escapeHtml(activeTrack.year)}</span>`
-        : (altTrack
-          ? `<span class="lm-sem-tag">Есть в ${escapeHtml(altTrack.year)}</span>`
+        : (altList.length
+          ? `<span class="lm-sem-tag">Есть в ${escapeHtml(altList.map(t => t.year).join(' / '))}</span>`
           : `<span class="lm-sem-tag">Только чтение</span>`);
 
       return `
@@ -2236,12 +2280,15 @@
           </div>
 
           ${(listIdx === 0 && !app.gaudWordTipSeen && app.gaudMode !== 'train-la') ? `<div id="gaud-word-tip" class="lm-gaud-word-tip">Нажмите на любое слово в строке или кнопку «Пословно», чтобы увидеть перевод слов этой строки.</div>` : ''}
-          ${(!audioSt.vocalAvailable && altTrack) ? `
+          ${(!audioSt.vocalAvailable && altList.length) ? `
             <div class="lm-gaud-alt-bar">
-              <span>В выбранной записи (${escapeHtml(activeTrack.year)}) этого куплета нет — он доступен в записи ${escapeHtml(altTrack.year)}</span>
-              <button type="button" data-gaud-switch-track="${altTid}:${st.stanza}" class="lm-gaud-alt-btn">
-                ${ICO.svg('music', 'lm-ico lm-ico-sm')}<span>Переключить на ${escapeHtml(altTrack.year)}</span>
-              </button>
+              <span>${escapeHtml(audioSt.unavailableReason || '')}</span>
+              <div style="display:inline-flex;flex-wrap:wrap;gap:6px;">
+                ${altList.map(at => `
+                  <button type="button" data-gaud-switch-track="${at.id}:${st.stanza}" class="lm-gaud-alt-btn">
+                    ${ICO.svg('music', 'lm-ico lm-ico-sm')}<span>Переключить на ${escapeHtml(at.year)}</span>
+                  </button>`).join('')}
+              </div>
             </div>` : ''}
           ${(!audioSt.vocalAvailable && !altTrack) ? `<div style="margin-bottom:8px;font-size:12.5px;color:var(--muted);">Свободной вокальной записи 6-го куплета (PD/CC) пока нет — доступно нормативное учебное чтение.</div>` : ''}
 
@@ -2363,6 +2410,7 @@
   function hideResumeBar() {
     const bar = document.getElementById('resume-bar');
     if (bar) bar.classList.add('hidden');
+    syncHideBarTip();
   }
 
   function renderCurrentTab() {
@@ -2440,6 +2488,7 @@
 
   function setLearnHide(prop, value) {
     app[prop] = !!value;
+    if (!app.hideBarTipDismissed) app.hideBarTipDismissed = true;
     if (prop === 'learnHideLatin') app.learnRevealedIds = {};
     if (prop === 'learnHideRu') app.learnRevealedRuIds = {};
     if (prop === 'learnHideDict') app.learnRevealedDictIds = {};
@@ -2509,6 +2558,8 @@
     saveState();
     focusFirstLearnControl();
   });
+  document.getElementById('btn-hide-bar-tip-ok').addEventListener('click', () => dismissHideBarTip('mobile'));
+  document.getElementById('btn-desk-hide-tip-ok').addEventListener('click', () => dismissHideBarTip('desktop'));
 
   document.querySelectorAll('.lm-nav-tab').forEach(btn => {
     btn.addEventListener('click', () => setTab(btn.dataset.tab, true));
@@ -4123,6 +4174,7 @@
       : `Продолжить с #${it.id} · ${it.plain}`;
     txt.textContent = labelText;
     bar.classList.remove('hidden');
+    syncHideBarTip();
   }
 
   // Register Service Worker cleanly on http(s) origins

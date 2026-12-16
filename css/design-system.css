@@ -3261,6 +3261,107 @@ body.has-bottom-bar .lm-audio-dock {
 }
 .lm-resume-close:hover { background: var(--surface-alt); color: var(--ink); }
 
+/* Pre-paint zero-CLS guard for first-visit self-test hide-bar cue */
+[data-hide-bar-tip="1"] #hide-bar-tip,
+[data-hide-bar-tip="1"] #desk-hide-tip { display: none; }
+
+/* Desktop compact sidebar cue inside #desktop-hide-controls (>= 1024px) */
+.lm-desk-hide-tip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-soft-border);
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+.lm-desk-tip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s, border-color 0.15s;
+}
+.lm-desk-tip-btn:hover { background: var(--surface-hover); border-color: var(--border-input); }
+
+/* Mobile/Tablet Anchored First-Visit Cue directly above #floating-learn-bar (< 1024px) */
+.lm-hide-bar-tip {
+  position: fixed;
+  z-index: 39;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+  width: min(440px, calc(100vw - 20px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--accent-soft-border);
+  box-shadow: var(--shadow-md);
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.lm-hide-bar-tip::after {
+  content: "";
+  position: absolute;
+  left: 42%;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  background: var(--surface);
+  border-right: 1px solid var(--accent-soft-border);
+  border-bottom: 1px solid var(--accent-soft-border);
+  transform: translateX(-50%) rotate(45deg);
+}
+.lm-hide-tip-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  flex-shrink: 0;
+}
+.lm-hide-tip-ico .lm-ico { width: 14px; height: 14px; }
+.lm-hide-tip-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.lm-hide-tip-text strong { color: var(--ink); font-weight: 700; }
+.lm-hide-tip-ok {
+  min-height: 44px;
+  padding: 0 11px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+@media (max-width: 359px) {
+  .lm-hide-bar-tip { font-size: 11.5px; gap: 6px; padding: 5px 6px 5px 8px; }
+  .lm-hide-tip-ico { display: none; }
+  .lm-hide-tip-ok { padding: 0 9px; font-size: 11.5px; }
+}
+@media (min-width: 1024px) {
+  .lm-hide-bar-tip { display: none !important; }
+}
+
 /* Mobile & Tablet-Portrait Thumb Hide Bar (< 1024px ONLY — ZERO duplication with desktop sidebar!) */
 .lm-bottom-bar {
   position: fixed;
@@ -3481,7 +3582,7 @@ body.has-bottom-bar .lm-audio-dock {
 
 /* Print (LM-R1-17: clean handout without chrome or floating docks) */
 @media print {
-  .lm-header, .lm-sidebar, .lm-bottom-bar, .lm-audio-dock, .lm-resume-dock,
+  .lm-header, .lm-sidebar, .lm-bottom-bar, .lm-hide-bar-tip, .lm-desk-hide-tip, .lm-audio-dock, .lm-resume-dock,
   .lm-follow-pill, .lm-onboarding, .lm-card-head-actions,
   .lm-actions-restore-bar, .lm-chip-restore, .lm-gaud-alt-bar, .lm-footer, .lm-toast,
   .lm-modal-backdrop, .lm-vocal-player, .lm-gaud-toolbar, .lm-gaud-line-actions,

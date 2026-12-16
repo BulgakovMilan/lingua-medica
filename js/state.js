@@ -22,7 +22,7 @@
   const VALID_PRACTICE_MODES = new Set(['cards', 'tiles', 'type']);
   const VALID_CARD_DIRS = new Set(['rula', 'laru']);
   const VALID_GAUD_MODES = new Set(['read', 'hide-ru', 'train-la']);
-  const VALID_GAUD_TRACK_MODES = new Set(['loc1917', 'leonhardt1902']);
+  const VALID_GAUD_TRACK_MODES = new Set(['loc1917', 'caltech2024', 'leonhardt1902']);
   const SEM1_BLOCKS = new Set(['1-20', '21-40', '41-60', '61-80', '81-100']);
   const SEM2_BLOCKS = new Set(['101-120', '121-140', '141-160', '161-180', '181-200', '201-216']);
   const VALID_RANGES = new Set([
@@ -86,6 +86,7 @@
       gaudTrackMode: 'loc1917',
       gaudWordTipSeen: false,
       onboardingDismissed: false,
+      hideBarTipDismissed: false,
       updatedAt: null
     };
   }
@@ -264,6 +265,7 @@
       gaudTrackMode: VALID_GAUD_TRACK_MODES.has(raw.gaudTrackMode) ? raw.gaudTrackMode : def.gaudTrackMode,
       gaudWordTipSeen: typeof raw.gaudWordTipSeen === 'boolean' ? raw.gaudWordTipSeen : def.gaudWordTipSeen,
       onboardingDismissed: typeof raw.onboardingDismissed === 'boolean' ? raw.onboardingDismissed : def.onboardingDismissed,
+      hideBarTipDismissed: typeof raw.hideBarTipDismissed === 'boolean' ? raw.hideBarTipDismissed : def.hideBarTipDismissed,
       updatedAt: typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? raw.updatedAt : null
     };
   }

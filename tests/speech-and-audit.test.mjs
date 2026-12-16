@@ -339,36 +339,54 @@ test('Gaudeamus word-by-word glossary covers 100% of words across all 7 stanzas 
 
 test('Gaudeamus multi-track architecture enforces explicit track choice without silent substitution, and SVG brand mark uses 100% paths', () => {
   assert.equal(GAUD_AUDIO.DEFAULT_TRACK_ID, 'loc1917');
+  assert.deepEqual(GAUD_AUDIO.TRACK_ORDER, ['loc1917', 'caltech2024', 'leonhardt1902']);
   assert.deepEqual(GAUD_AUDIO.TRACKS.loc1917.stanzas, [1, 2, 3, 7]);
+  assert.deepEqual(GAUD_AUDIO.TRACKS.caltech2024.stanzas, [1, 2, 4]);
   assert.deepEqual(GAUD_AUDIO.TRACKS.leonhardt1902.stanzas, [1, 4, 5]);
+  assert.ok(fs.existsSync(path.join(ROOT, 'audio', 'gaudeamus-caltech-2024.mp3')), 'CC0 Caltech 2024 MP3 must exist on disk');
 
   // Legacy 'auto' migrates cleanly to default 'loc1917'
   assert.equal(LatinState.sanitizeState({ gaudTrackMode: 'auto' }).gaudTrackMode, 'loc1917');
+  assert.equal(LatinState.sanitizeState({ gaudTrackMode: 'caltech2024' }).gaudTrackMode, 'caltech2024');
   assert.equal(LatinState.sanitizeState({ gaudTrackMode: 'leonhardt1902' }).gaudTrackMode, 'leonhardt1902');
 
-  // Stanza 1 is available in BOTH verified PD tracks with distinct timelines!
+  // Stanza 1 is available in ALL 3 verified open-licensed tracks with distinct timelines!
   const s1_1917 = GAUD_AUDIO.getStanzaInfo(1, 'loc1917');
+  const s1_2024 = GAUD_AUDIO.getStanzaInfo(1, 'caltech2024');
   const s1_1902 = GAUD_AUDIO.getStanzaInfo(1, 'leonhardt1902');
   assert.equal(s1_1917.vocalAvailable, true);
+  assert.equal(s1_2024.vocalAvailable, true);
   assert.equal(s1_1902.vocalAvailable, true);
   assert.equal(s1_1917.trackId, 'loc1917');
+  assert.equal(s1_2024.trackId, 'caltech2024');
   assert.equal(s1_1902.trackId, 'leonhardt1902');
+  assert.equal(s1_2024.segments.length, 8);
   assert.equal(s1_1902.segments.length, 8);
+  assert.equal(GAUD_AUDIO.findActiveSegment('caltech2024', 25.0)?.stanza, 1);
+  assert.equal(GAUD_AUDIO.findActiveSegment('caltech2024', 82.0)?.stanza, 2);
+  assert.equal(GAUD_AUDIO.findActiveSegment('caltech2024', 165.0)?.stanza, 4);
+  assert.equal(GAUD_AUDIO.findActiveSegment('caltech2024', 265.0), null, 'Bonus Alma Mater stanza must not falsely highlight curriculum stanzas');
   assert.equal(GAUD_AUDIO.findActiveSegment('leonhardt1902', 2.0)?.stanza, 1);
   assert.equal(GAUD_AUDIO.findActiveSegment('leonhardt1902', 39.0)?.stanza, 4);
   assert.equal(GAUD_AUDIO.findActiveSegment('leonhardt1902', 75.0)?.stanza, 5);
 
-  // Stanza 4 on loc1917 MUST NOT silently substitute leonhardt1902; exposes explicit alternative instead
+  // Stanza 4 on loc1917 MUST NOT silently substitute; exposes both 2024 & 1902 explicit alternatives
   const s4_on_1917 = GAUD_AUDIO.getStanzaInfo(4, 'loc1917');
   assert.equal(s4_on_1917.vocalAvailable, false);
-  assert.deepEqual(s4_on_1917.alternatives, ['leonhardt1902']);
+  assert.deepEqual(s4_on_1917.alternatives, ['caltech2024', 'leonhardt1902']);
   assert.equal(GAUD_AUDIO.getLineVocalRange(4, 1, false, 'loc1917'), null);
+  assert.ok(GAUD_AUDIO.getLineVocalRange(4, 1, false, 'caltech2024'));
   assert.ok(GAUD_AUDIO.getLineVocalRange(4, 1, false, 'leonhardt1902'));
 
-  // Stanza 2 on leonhardt1902 exposes explicit alternative loc1917
+  // Stanza 2 on leonhardt1902 exposes explicit alternatives loc1917 & caltech2024
   const s2_on_1902 = GAUD_AUDIO.getStanzaInfo(2, 'leonhardt1902');
   assert.equal(s2_on_1902.vocalAvailable, false);
-  assert.deepEqual(s2_on_1902.alternatives, ['loc1917']);
+  assert.deepEqual(s2_on_1902.alternatives, ['loc1917', 'caltech2024']);
+
+  // Stanza 3 & 7 on caltech2024 expose explicit alternative loc1917; Stanza 5 exposes leonhardt1902
+  assert.deepEqual(GAUD_AUDIO.getStanzaInfo(3, 'caltech2024').alternatives, ['loc1917']);
+  assert.deepEqual(GAUD_AUDIO.getStanzaInfo(5, 'caltech2024').alternatives, ['leonhardt1902']);
+  assert.deepEqual(GAUD_AUDIO.getStanzaInfo(7, 'caltech2024').alternatives, ['loc1917']);
 
   // Stanza 6 honestly has zero vocal recordings and zero fabricated timestamps
   const s6 = GAUD_AUDIO.getStanzaInfo(6, 'loc1917');

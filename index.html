@@ -37,6 +37,8 @@
             if (s.theme === 'dark') document.documentElement.dataset.theme = 'dark';
             var hasMarks = (s.status && Object.keys(s.status).length > 0) || (s.starred && Object.keys(s.starred).length > 0);
             if (s.onboardingDismissed || hasMarks || s.showCardActions === false) document.documentElement.dataset.hideOnboard = '1';
+            var hasHideOn = !!(s.learnHideLatin || s.learnHideRu || s.learnHideDict);
+            if (s.hideBarTipDismissed || hasHideOn || (s.tab && s.tab !== 'learn')) document.documentElement.dataset.hideBarTip = '1';
           }
         }
       } catch (e) {}
@@ -184,6 +186,10 @@
           <!-- Desktop-only single-source Visibility Controls (Zero duplication with bottom bar!) -->
           <div id="desktop-hide-controls" class="lm-desktop-hide-section">
             <div class="lm-rail-label"><span>Режим скрытия (самопроверка)</span></div>
+            <div id="desk-hide-tip" class="lm-desk-hide-tip" role="region" aria-label="Подсказка о самопроверке">
+              <span>Скрывайте Латынь, Перевод или Разбор для проверки себя</span>
+              <button id="btn-desk-hide-tip-ok" type="button" class="lm-desk-tip-btn">Понятно</button>
+            </div>
             <div class="lm-hide-pill-col">
               <button type="button" id="desk-hide-latin" class="lm-hide-toggle" aria-pressed="false">
                 <span style="display:inline-flex;align-items:center;gap:7px;"><span class="lm-ht-ico"></span><span>Латынь</span></span>
@@ -604,11 +610,15 @@
             <!-- Integrated Audio Settings Popover (Verified Recordings, Loop, Auto-scroll) -->
             <div id="gaud-player-opts-popover" class="hidden lm-player-popover" role="region" aria-label="Выбор записи и настройки воспроизведения гимна">
               <div class="lm-pop-section">
-                <div class="lm-rail-label"><span>Вокальное исполнение (Public Domain)</span></div>
+                <div class="lm-rail-label"><span>Вокальное исполнение (PD / CC0)</span></div>
                 <div class="lm-track-list" id="gaud-track-pills" role="group" aria-label="Выбор вокальной записи">
                   <button id="gaud-track-1917" type="button" data-gaud-track="loc1917" class="lm-track-opt is-active" aria-pressed="true">
                     <span class="lm-track-opt-title">Баритон и оркестр (1917) <span class="lm-track-default-tag">по умолчанию</span></span>
                     <span class="lm-track-opt-sub">Arthur Herschmann · куплеты 1, 2, 3, 7</span>
+                  </button>
+                  <button id="gaud-track-2024" type="button" data-gaud-track="caltech2024" class="lm-track-opt" aria-pressed="false">
+                    <span class="lm-track-opt-title">Хор, медь и орган (2024) <span class="lm-track-default-tag">CC0</span></span>
+                    <span class="lm-track-opt-sub">Caltech Glee Club · куплеты 1, 2, 4 (+ Alma Mater)</span>
                   </button>
                   <button id="gaud-track-1902" type="button" data-gaud-track="leonhardt1902" class="lm-track-opt" aria-pressed="false">
                     <span class="lm-track-opt-title">Баритон и фортепиано (1902)</span>
@@ -765,6 +775,13 @@
     <span id="ico-follow-slot" aria-hidden="true"></span>
     <span>К поющей строке</span>
   </button>
+
+  <!-- First-visit Anchored Cue for Floating Bottom Hide Bar (<1024px, Zero-CLS) -->
+  <div id="hide-bar-tip" class="lm-hide-bar-tip" role="region" aria-label="Подсказка о панели самопроверки">
+    <span id="ico-hide-tip-slot" class="lm-hide-tip-ico" aria-hidden="true"></span>
+    <span class="lm-hide-tip-text"><strong>Самопроверка:</strong> скрывайте Латынь, Перевод или Разбор кнопками внизу</span>
+    <button id="btn-hide-bar-tip-ok" type="button" class="lm-btn lm-btn-surface lm-hide-tip-ok">Понятно</button>
+  </div>
 
   <!-- Mobile & Tablet-Portrait Thumb Hide Bar (<1024px only; zero duplication with desktop sidebar!) -->
   <div id="floating-learn-bar" class="lm-bottom-bar" role="region" aria-label="Режим скрытия карточек">

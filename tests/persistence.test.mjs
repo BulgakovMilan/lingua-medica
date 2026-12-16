@@ -53,8 +53,9 @@ test('persists hide modes, shuffle order, disclosure settings, spaced repetition
   base.theme = 'dark';
   base.gaudLoopLine = true;
   base.gaudAutoScroll = false;
-  base.gaudTrackMode = 'leonhardt1902';
+  base.gaudTrackMode = 'caltech2024';
   base.gaudWordTipSeen = true;
+  base.hideBarTipDismissed = true;
   base.gaudStanzaStatus = { '1': 'mastered', '4': 'mastered' };
   base.reviewLog = LatinState.recordStudyReview({}, 15, 'review', 1000);
   base.reviewLog = LatinState.recordStudyReview(base.reviewLog, 1, 'mastered', 1000);
@@ -75,8 +76,9 @@ test('persists hide modes, shuffle order, disclosure settings, spaced repetition
   assert.equal(reloaded.theme, 'dark');
   assert.equal(reloaded.gaudLoopLine, true);
   assert.equal(reloaded.gaudAutoScroll, false);
-  assert.equal(reloaded.gaudTrackMode, 'leonhardt1902');
+  assert.equal(reloaded.gaudTrackMode, 'caltech2024');
   assert.equal(reloaded.gaudWordTipSeen, true);
+  assert.equal(reloaded.hideBarTipDismissed, true);
 
   // Deterministic ordering across filters without duplicates
   const sem2 = LatinState.filterAphorisms(APHORISMS, { semester: 'sem2', range: 'all' });
@@ -99,6 +101,7 @@ test('persists hide modes, shuffle order, disclosure settings, spaced repetition
   assert.equal(imp.state.lastLearnId, 114);
   assert.equal(imp.state.orderMode, 'shuffled');
   assert.equal(imp.state.showCardActions, false);
+  assert.equal(imp.state.hideBarTipDismissed, true);
   assert.equal(LatinState.importBackup('{bad json', mem2).ok, false);
   assert.equal(LatinState.importBackup('{"hello":"world"}', mem2).ok, false);
 });
@@ -241,7 +244,7 @@ test('Gaudeamus dataset has 7 stanzas, normative stresses, singing notes and ver
   }
 });
 
-test('all 216 aphorism MP3s, 35 Gaudeamus spoken MP3s and 2 PD vocal MP3s exist on disk', () => {
+test('all 216 aphorism MP3s, 35 Gaudeamus spoken MP3s and 3 open-licensed vocal MP3s exist on disk', () => {
   for (let id = 1; id <= 216; id++) {
     const f = path.join(ROOT, 'audio', 'la', `${String(id).padStart(3, '0')}.mp3`);
     assert.ok(fs.existsSync(f), `Missing audio file ${f}`);
