@@ -3,6 +3,7 @@
 
   const APHORISMS = window.APHORISMS_DATA || window.APHORISMS || [];
   const GAUDEAMUS = window.GAUDEAMUS_DATA || window.GAUDEAMUS || [];
+  const GAUD_GLOSSARY = window.GAUDEAMUS_GLOSSARY || {};
   const GAUD_AUDIO = window.GAUDEAMUS_AUDIO || { TRACKS: {}, STANZAS: {}, SEGMENTS: [] };
   const ICO = window.LM_ICONS;
   const ALL_IDS = APHORISMS.map(x => x.id);
@@ -59,6 +60,8 @@
     gaudRevealedLines: s0.gaudRevealedLines,
     gaudLoopLine: s0.gaudLoopLine,
     gaudAutoScroll: s0.gaudAutoScroll,
+    gaudTrackMode: s0.gaudTrackMode || 'auto',
+    gaudWordTipSeen: !!s0.gaudWordTipSeen,
     onboardingDismissed: !!s0.onboardingDismissed,
     storagePersistent: loaded.persistent,
 
@@ -83,8 +86,12 @@
     drillingErrors: false,
     timerHandle: null,
     openPopoverId: null,
+    openCardDrawers: {},
     openNoteIds: {},
     gaudOpenNoteKeys: {},
+    gaudPlayerOptsOpen: false,
+    gaudTextOptsOpen: false,
+    activeWord: null,
     activeSingingKey: null,
     activeVocalTrackId: 'loc1917',
     gaudAutoPausedByUser: false,
@@ -199,7 +206,7 @@
   }
 
   function setBackgroundInert(isInert) {
-    const ids = ['app-header', 'top', 'floating-learn-bar', 'tts-player-bar', 'resume-bar', 'gaud-follow-pill'];
+    const ids = ['app-header', 'top', 'floating-learn-bar', 'tts-player-bar', 'resume-bar', 'gaud-follow-pill', 'gaud-word-card'];
     ids.forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;
@@ -253,11 +260,15 @@
       const bar = document.getElementById('tts-player-bar');
       const lbl = document.getElementById('tts-now-playing');
       if (lbl) lbl.textContent = label || 'Воспроизведение…';
-      if (bar) bar.classList.remove('hidden');
+      if (bar) {
+        bar.classList.remove('hidden');
+        document.documentElement.style.setProperty('--word-sheet-offset', '72px');
+      }
     },
     onHideBar: () => {
       const bar = document.getElementById('tts-player-bar');
       if (bar) bar.classList.add('hidden');
+      document.documentElement.style.setProperty('--word-sheet-offset', '0px');
       if (speechCtrl.getState().activeKind !== 'vocal') {
         setActiveSingingHighlight(null);
       }
@@ -289,24 +300,40 @@
     try { window.speechSynthesis.onvoiceschanged = () => speechCtrl.refreshVoices(); } catch (e) {}
   }
 
-  // Idempotent vocal Play/Pause icon update (ZERO DOM mutation on timeupdate! — LM-R1-04)
+  // Idempotent vocal Play/Pause icon + contextual Stop button (hidden when idle! — AC-5)
   function syncVocalPlayerButton() {
     const btn = document.getElementById('gaud-player-play');
-    if (!btn) return;
+    const stopBtn = document.getElementById('gaud-player-stop');
     const st = speechCtrl.getState();
-    const want = (st.activeKind === 'vocal' && !st.isPaused) ? 'pause' : 'play';
+    const isVocalActive = st.activeKind === 'vocal';
+    if (stopBtn) stopBtn.classList.toggle('hidden', !isVocalActive);
+    if (!btn) return;
+    const want = (isVocalActive && !st.isPaused) ? 'pause' : 'play';
     if (btn.dataset.iconState === want && btn.querySelector('svg')) return;
     btn.dataset.iconState = want;
     btn.innerHTML = want === 'pause' ? ICO.svg('pause', 'lm-ico lm-ico-lg') : ICO.svg('play', 'lm-ico lm-ico-lg');
     btn.setAttribute('aria-label', want === 'pause' ? 'Пауза' : 'Воспроизвести вокальную запись');
   }
 
+  function getPreferredVocalTrackId() {
+    if (app.gaudTrackMode === 'loc1917' || app.gaudTrackMode === 'leonhardt1902') {
+      return app.gaudTrackMode;
+    }
+    if (app.gaudActiveStanza === 4 || app.gaudActiveStanza === 5) return 'leonhardt1902';
+    return 'loc1917';
+  }
+
   function updateGaudeamusTrackButtons() {
-    const b17 = document.getElementById('gaud-track-1917');
-    const b02 = document.getElementById('gaud-track-1902');
-    const is17 = app.activeVocalTrackId !== 'leonhardt1902';
-    if (b17) { b17.classList.toggle('is-active', is17); b17.setAttribute('aria-pressed', String(is17)); }
-    if (b02) { b02.classList.toggle('is-active', !is17); b02.setAttribute('aria-pressed', String(!is17)); }
+    document.querySelectorAll('#gaud-track-pills [data-gaud-track]').forEach(btn => {
+      const active = btn.dataset.gaudTrack === app.gaudTrackMode;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    const dot = document.getElementById('gaud-opts-dot');
+    if (dot) {
+      const hasCustom = app.gaudLoopLine || !app.gaudAutoScroll || app.gaudTrackMode !== 'auto';
+      dot.classList.toggle('hidden', !hasCustom);
+    }
   }
 
   function updateFollowPill() {
@@ -387,13 +414,14 @@
 
       if (sub) {
         const yearTag = info.trackId === 'loc1917' ? '1917 г.' : '1902 г.';
+        const loopTag = app.gaudLoopLine ? ' · Повтор' : '';
         const seg = GAUD_AUDIO.findActiveSegment(info.trackId, curSec);
-        let nextSub = `Запись ${yearTag} (${info.trackId === 'loc1917' ? 'купл. 1–3, 7' : 'купл. 4–5'})`;
+        let nextSub = `Вокал ${yearTag} (${info.trackId === 'loc1917' ? 'купл. 1–3, 7' : 'купл. 4–5'})${loopTag}`;
         if (info.active && seg) {
-          nextSub = `Куплет ${seg.stanza}, строка ${seg.lineNo}${seg.bis ? ' (bis)' : ''} · запись ${yearTag}`;
+          nextSub = `Куплет ${seg.stanza}, стр. ${seg.lineNo}${seg.bis ? ' (bis)' : ''} · ${yearTag}${loopTag}`;
           setActiveSingingHighlight(`${seg.stanza}:${seg.lineNo}`);
         } else if (info.active && info.stanza && info.lineNo) {
-          nextSub = `Куплет ${info.stanza}, строка ${info.lineNo} · запись ${yearTag}`;
+          nextSub = `Куплет ${info.stanza}, стр. ${info.lineNo} · ${yearTag}${loopTag}`;
           setActiveSingingHighlight(`${info.stanza}:${info.lineNo}`);
         } else {
           setActiveSingingHighlight(null);
@@ -413,10 +441,11 @@
       if (scrub && !app.isScrubbing) scrub.value = '0';
       if (tCur && !app.isScrubbing) { tCur.textContent = '0:00'; lastCurTimeStr = '0:00'; }
       if (sub) {
-        const tid = app.activeVocalTrackId || 'loc1917';
+        const tid = getPreferredVocalTrackId();
+        const loopTag = app.gaudLoopLine ? ' · Повтор' : '';
         const idleSub = tid === 'leonhardt1902'
-          ? 'Запись 1902 г. (куплеты 4–5) · выберите строку или куплет'
-          : 'Запись 1917 г. (куплеты 1–3, 7) · выберите строку или куплет';
+          ? `Вокал 1902 г. (купл. 4–5)${loopTag} · выберите строку или куплет`
+          : `Вокал 1917 г. (купл. 1–3, 7)${loopTag} · выберите строку или куплет`;
         if (idleSub !== lastSubText) { sub.textContent = idleSub; lastSubText = idleSub; }
       }
       updateFollowPill();
@@ -432,6 +461,10 @@
     setHtml('ico-filter-slot', ICO.svg('filter', 'lm-ico lm-ico-sm'));
     setHtml('ico-resume-slot', ICO.svg('book-open', 'lm-ico lm-ico-sm'));
     setHtml('ico-follow-slot', ICO.svg('target', 'lm-ico lm-ico-sm'));
+    setHtml('ico-gaud-opts-slot', ICO.svg('sliders', 'lm-ico lm-ico-sm'));
+    setHtml('gw-close', ICO.svg('x', 'lm-ico'));
+    setHtml('gw-prev', `${ICO.svg('arrow-left', 'lm-ico lm-ico-sm')}<span>Пред.</span>`);
+    setHtml('gw-next', `<span>След.</span>${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}`);
     setHtml('btn-mobile-more', ICO.svg('more', 'lm-ico'));
     setHtml('learn-search-clear', ICO.svg('x', 'lm-ico lm-ico-sm'));
     setHtml('btn-resume-dismiss', ICO.svg('x', 'lm-ico lm-ico-sm'));
@@ -471,8 +504,8 @@
     setHtml('fc-mark-mastered', `${ICO.svg('check', 'lm-ico lm-ico-sm')}<span>Выучил</span>`);
     setHtml('fc-mark-review', `${ICO.svg('rotate-cw', 'lm-ico lm-ico-sm')}<span>На повтор</span>`);
     setHtml('fc-speak-la', `${ICO.svg('volume-2', 'lm-ico lm-ico-sm')}<span>Латынь</span>`);
-    setHtml('fc-speak-la-slow', `${ICO.svg('gauge', 'lm-ico lm-ico-sm')}<span>0.72×</span>`);
-    setHtml('fc-speak-ru', `${ICO.svg('languages', 'lm-ico lm-ico-sm')}<span>Озвучить RU</span>`);
+    setHtml('fc-speak-la-slow', `${ICO.svg('gauge', 'lm-ico lm-ico-sm')}<span>Медленно</span>`);
+    setHtml('fc-speak-ru', `${ICO.svg('languages', 'lm-ico lm-ico-sm')}<span>Перевод RU</span>`);
     setHtml('fc-prev', `${ICO.svg('arrow-left', 'lm-ico lm-ico-sm')}<span>Назад</span>`);
     setHtml('fc-next', `<span>Дальше</span>${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}`);
     setHtml('b-type-hint', `${ICO.svg('lightbulb', 'lm-ico lm-ico-sm')}<span>Первые буквы</span>`);
@@ -487,7 +520,7 @@
     setHtml('exam-hint-dict', `${ICO.svg('book-open', 'lm-ico lm-ico-sm')}<span>Словарь</span>`);
     setHtml('exam-speak-prompt', `${ICO.svg('volume-2', 'lm-ico lm-ico-sm')}<span>Озвучить вопрос</span>`);
     setHtml('exam-speak-la', `${ICO.svg('volume-2', 'lm-ico lm-ico-sm')}<span>Произношение</span>`);
-    setHtml('exam-speak-la-slow', `${ICO.svg('gauge', 'lm-ico lm-ico-sm')}<span>Медленно 0.72×</span>`);
+    setHtml('exam-speak-la-slow', `${ICO.svg('gauge', 'lm-ico lm-ico-sm')}<span>Медленно</span>`);
     setHtml('exam-prev', `${ICO.svg('arrow-left', 'lm-ico lm-ico-sm')}<span>Назад</span>`);
     setHtml('exam-next', `<span>Пропустить</span>${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}`);
 
@@ -714,8 +747,10 @@
       b.setAttribute('aria-pressed', String(active));
     });
     document.querySelectorAll('#gaud-stanza-pills [data-gaud-stanza]').forEach(b => {
-      const active = Number(b.dataset.gaudStanza) === app.gaudActiveStanza;
+      const sn = Number(b.dataset.gaudStanza);
+      const active = sn === app.gaudActiveStanza;
       b.classList.toggle('is-active', active);
+      b.classList.toggle('is-mastered', sn > 0 && app.gaudStanzaStatus[sn] === 'mastered');
       b.setAttribute('aria-pressed', String(active));
     });
     setChecked('gaud-show-stress', app.gaudShowStress);
@@ -726,14 +761,14 @@
     if (loopBtn) {
       loopBtn.classList.toggle('is-on', app.gaudLoopLine);
       loopBtn.setAttribute('aria-pressed', String(app.gaudLoopLine));
-      if (loopLbl) loopLbl.textContent = app.gaudLoopLine ? 'Повтор: вкл' : 'Повтор: выкл';
+      if (loopLbl) loopLbl.textContent = app.gaudLoopLine ? 'Повтор фрагмента: вкл' : 'Повтор фрагмента: выкл';
     }
     const autoBtn = document.getElementById('gaud-autoscroll-toggle');
     const autoLbl = document.getElementById('gaud-autoscroll-label');
     if (autoBtn) {
       autoBtn.classList.toggle('is-on', app.gaudAutoScroll);
       autoBtn.setAttribute('aria-pressed', String(app.gaudAutoScroll));
-      if (autoLbl) autoLbl.textContent = app.gaudAutoScroll ? 'Следить: вкл' : 'Следить: выкл';
+      if (autoLbl) autoLbl.textContent = app.gaudAutoScroll ? 'Автопрокрутка при пении: вкл' : 'Автопрокрутка при пении: выкл';
     }
 
     updateGaudeamusTrackButtons();
@@ -973,10 +1008,51 @@
   }
 
   // ==========================================================================
-  // TAB 1: УЧИТЬ (LEARN) — Targeted Card Patching + Progressive Chunking
+  // TAB 1: УЧИТЬ (LEARN) — Compact Balanced Card (~265px), Inline Audio, 1-Row Chips
   // ==========================================================================
-  function buildLearnCardHtml(it, openFlags) {
-    const flags = openFlags || {};
+  function isCardDrawerOpen(id, kind) {
+    const ov = app.openCardDrawers[id];
+    if (kind === 'dict') {
+      if (app.learnHideDict) return !!app.learnRevealedDictIds[id];
+      if (ov && typeof ov.dict === 'boolean') return ov.dict;
+      return !!app.showAllDicts;
+    }
+    if (kind === 'rules') {
+      if (ov && typeof ov.rules === 'boolean') return ov.rules;
+      return !!app.showAllRules;
+    }
+    if (kind === 'analogue') {
+      if (ov && typeof ov.analogue === 'boolean') return ov.analogue;
+      return !!app.showAllAnalogues;
+    }
+    return false;
+  }
+
+  function buildLearnCardAudioHtml(it, popOpen) {
+    return `
+      <div class="lm-card-audio-actions">
+        <button type="button" data-speak-la="${it.id}" class="lm-card-speak-btn" aria-label="Прослушать латинское произношение #${it.id}" title="Прослушать латынь">
+          ${ICO.svg('volume-2', 'lm-ico')}
+        </button>
+        <button type="button" data-toggle-pop="${it.id}" class="lm-card-more-btn" aria-expanded="${popOpen}" aria-label="Дополнительные действия для афоризма #${it.id}" title="Медленно, перевод, копировать">
+          ${ICO.svg('more-vertical', 'lm-ico')}
+        </button>
+        ${popOpen ? `
+          <div class="lm-popover" role="menu">
+            <button type="button" role="menuitem" data-speak-slow="${it.id}" class="lm-pop-item">
+              ${ICO.svg('gauge', 'lm-ico lm-ico-sm')}<span>Медленно (0.72×)</span>
+            </button>
+            <button type="button" role="menuitem" data-speak-ru="${it.id}" class="lm-pop-item">
+              ${ICO.svg('languages', 'lm-ico lm-ico-sm')}<span>Озвучить перевод (RU)</span>
+            </button>
+            <button type="button" role="menuitem" data-copy-item="${it.id}" class="lm-pop-item">
+              ${ICO.svg('copy', 'lm-ico lm-ico-sm')}<span>Скопировать фразу</span>
+            </button>
+          </div>` : ''}
+      </div>`;
+  }
+
+  function buildLearnCardHtml(it) {
     const hideLatin = !!app.learnHideLatin;
     const hideRu = !!app.learnHideRu;
     const hideDict = !!app.learnHideDict;
@@ -989,14 +1065,17 @@
     const noteOpen = !!app.openNoteIds[it.id];
     const popOpen = app.openPopoverId === it.id;
 
+    const dictOpen = it.dict.length > 0 && isCardDrawerOpen(it.id, 'dict');
+    const rulesOpen = it.rules.length > 0 && !latinMasked && isCardDrawerOpen(it.id, 'rules');
+    const analogueOpen = !!it.analogue && !ruMasked && isCardDrawerOpen(it.id, 'analogue');
+
     const cardStateCls = st === 'mastered' ? 'is-mastered' : (st === 'review' ? 'is-review' : '');
     const statusPill = st === 'mastered'
       ? '<span class="lm-status-tag is-mastered">Выучил</span>'
       : (st === 'review' ? '<span class="lm-status-tag is-review">На повтор</span>' : '');
 
-    const dictOpenAttr = (app.showAllDicts || flags.dict || (hideDict && app.learnRevealedDictIds[it.id])) ? 'open' : '';
-    const rulesOpenAttr = (app.showAllRules || flags.rules) ? 'open' : '';
-    const analogueOpenAttr = (app.showAllAnalogues || flags.analogue) ? 'open' : '';
+    const hasChips = it.dict.length > 0 || (it.rules.length > 0 && !latinMasked) || (!!it.analogue && !ruMasked);
+    const openSectionsCount = (dictOpen ? 1 : 0) + (rulesOpen ? 1 : 0) + (analogueOpen ? 1 : 0);
 
     return `
       <article data-item-id="${it.id}" class="lm-card ${cardStateCls}">
@@ -1025,51 +1104,69 @@
         `}
 
         ${latinMasked ? `
-          <button type="button" data-peek-latin="${it.id}" aria-expanded="false" class="lm-hidden-trigger">
-            <span style="display:inline-flex;align-items:center;gap:8px;">${ICO.svg('eye-off', 'lm-ico')}<span>Показать латынь</span></span>
-            ${ICO.svg('eye', 'lm-ico lm-ico-sm')}
-          </button>
+          <div class="lm-hidden-la-row">
+            <button type="button" data-peek-latin="${it.id}" aria-expanded="false" class="lm-hidden-trigger">
+              <span style="display:inline-flex;align-items:center;gap:8px;">${ICO.svg('eye-off', 'lm-ico')}<span>Показать латынь</span></span>
+              ${ICO.svg('eye', 'lm-ico lm-ico-sm')}
+            </button>
+            ${buildLearnCardAudioHtml(it, popOpen)}
+          </div>
         ` : `
           <div class="lm-latin-box">
-            <div class="lm-latin-text">${formatLatinText(getLatinDisplay(it))}</div>
-            <div class="tr-line">[${formatTranscription(it.tr)}]</div>
-            ${hideLatin ? `<button type="button" data-peek-latin="${it.id}" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть латынь</span></button>` : ''}
+            <div class="lm-latin-main">
+              <div class="lm-latin-text">${formatLatinText(getLatinDisplay(it))}</div>
+              <div class="tr-line">[${formatTranscription(it.tr)}]</div>
+              ${hideLatin ? `<button type="button" data-peek-latin="${it.id}" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть латынь</span></button>` : ''}
+            </div>
+            ${buildLearnCardAudioHtml(it, popOpen)}
           </div>
         `}
 
         ${(it.note && noteOpen) ? `<div class="lm-inline-note">${escapeHtml(it.note)}</div>` : ''}
 
-        <div class="lm-extras-row">
-          ${(it.analogue && !ruMasked) ? `
-            <details class="lm-details" data-kind="analogue" ${analogueOpenAttr}>
-              <summary>Русский аналог</summary>
-              <div class="lm-details-body" style="font-style:italic;color:var(--muted);">${escapeHtml(it.analogue)}</div>
-            </details>` : ''}
+        ${hasChips ? `
+          <div class="lm-card-chips">
+            ${it.dict.length ? `
+              <button type="button" data-toggle-drawer="dict:${it.id}" aria-expanded="${dictOpen}" class="lm-chip-toggle ${dictOpen ? 'is-open' : ''} ${dictMasked ? 'is-masked' : ''}">
+                ${dictMasked ? ICO.svg('eye-off', 'lm-ico lm-ico-sm') : ''}
+                <span>${dictMasked ? 'Разбор скрыт' : 'Разбор'}</span>
+                <span class="lm-chip-chev" aria-hidden="true"></span>
+              </button>` : ''}
+            ${(it.rules.length && !latinMasked) ? `
+              <button type="button" data-toggle-drawer="rules:${it.id}" aria-expanded="${rulesOpen}" class="lm-chip-toggle ${rulesOpen ? 'is-open' : ''}">
+                <span>Правила (${it.rules.length})</span>
+                <span class="lm-chip-chev" aria-hidden="true"></span>
+              </button>` : ''}
+            ${(it.analogue && !ruMasked) ? `
+              <button type="button" data-toggle-drawer="analogue:${it.id}" aria-expanded="${analogueOpen}" class="lm-chip-toggle ${analogueOpen ? 'is-open' : ''}">
+                <span>Аналог</span>
+                <span class="lm-chip-chev" aria-hidden="true"></span>
+              </button>` : ''}
+          </div>
+        ` : ''}
 
-          ${(it.rules.length && !latinMasked) ? `
-            <details class="lm-details" data-kind="rules" ${rulesOpenAttr}>
-              <summary>Правила чтения (${it.rules.length})</summary>
-              <div class="lm-rule-chips">
-                ${it.rules.map(r => `<span class="lm-rule-chip">${escapeHtml(r)}</span>`).join('')}
-              </div>
-            </details>` : ''}
-
-          ${it.dict.length ? (dictMasked ? `
-            <button type="button" data-peek-dict="${it.id}" aria-expanded="false" class="lm-hidden-trigger" style="margin-top:4px;">
-              <span style="display:inline-flex;align-items:center;gap:8px;">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Показать разбор</span></span>
-              ${ICO.svg('eye', 'lm-ico lm-ico-sm')}
-            </button>
-          ` : `
-            <details class="lm-details" data-kind="dict" ${dictOpenAttr}>
-              <summary>Словарный разбор</summary>
-              <div class="lm-details-body">
-                ${hideDict ? `<div style="margin-bottom:6px;"><button type="button" data-peek-dict="${it.id}" class="lm-rehide-btn" style="margin-top:0;">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть разбор</span></button></div>` : ''}
+        ${openSectionsCount > 0 ? `
+          <div class="lm-card-drawers">
+            ${dictOpen ? `
+              <div>
+                ${openSectionsCount > 1 ? '<div class="lm-drawer-sec-title">Словарный разбор</div>' : ''}
                 <ul class="lm-dict-list font-latin">
                   ${it.dict.map(line => `<li>• ${escapeHtml(line)}</li>`).join('')}
                 </ul>
-              </div>
-            </details>`) : ''}
-        </div>
+              </div>` : ''}
+            ${rulesOpen ? `
+              <div>
+                ${openSectionsCount > 1 ? '<div class="lm-drawer-sec-title">Правила чтения</div>' : ''}
+                <div class="lm-rule-chips">
+                  ${it.rules.map(r => `<span class="lm-rule-chip">${escapeHtml(r)}</span>`).join('')}
+                </div>
+              </div>` : ''}
+            ${analogueOpen ? `
+              <div>
+                ${openSectionsCount > 1 ? '<div class="lm-drawer-sec-title">Русский аналог</div>' : ''}
+                <div style="font-style:italic;font-size:13.5px;color:var(--muted);">${escapeHtml(it.analogue)}</div>
+              </div>` : ''}
+          </div>` : ''}
 
         <div class="lm-card-footer">
           <div class="lm-card-primary-actions">
@@ -1086,29 +1183,6 @@
               <span>Трудное</span>
             </button>
           </div>
-
-          <div class="lm-card-audio-actions">
-            <button type="button" data-speak-la="${it.id}" class="lm-act-btn lm-act-btn-audio" aria-label="Прослушать латинское произношение #${it.id}">
-              ${ICO.svg('volume-2', 'lm-ico lm-ico-sm')}
-              <span>Латынь</span>
-            </button>
-            <button type="button" data-speak-slow="${it.id}" class="lm-act-btn" aria-label="Медленное произношение 0.72× #${it.id}">
-              <span>0.72×</span>
-            </button>
-            <button type="button" data-toggle-pop="${it.id}" class="lm-act-btn" aria-expanded="${popOpen}" aria-label="Дополнительные действия для #${it.id}">
-              ${ICO.svg('more', 'lm-ico lm-ico-sm')}
-              <span>Ещё</span>
-            </button>
-            ${popOpen ? `
-              <div class="lm-popover" role="menu">
-                <button type="button" role="menuitem" data-speak-ru="${it.id}" class="lm-pop-item">
-                  ${ICO.svg('languages', 'lm-ico lm-ico-sm')}<span>Озвучить перевод (RU)</span>
-                </button>
-                <button type="button" role="menuitem" data-copy-item="${it.id}" class="lm-pop-item">
-                  ${ICO.svg('copy', 'lm-ico lm-ico-sm')}<span>Скопировать фразу</span>
-                </button>
-              </div>` : ''}
-          </div>
         </div>
       </article>`;
   }
@@ -1119,15 +1193,9 @@
     const it = APHORISMS.find(x => x.id === id);
     if (!existing || !it) return;
 
-    const openFlags = {
-      dict: !!existing.querySelector('details[data-kind="dict"][open]'),
-      rules: !!existing.querySelector('details[data-kind="rules"][open]'),
-      analogue: !!existing.querySelector('details[data-kind="analogue"][open]')
-    };
-
     // Update inside the existing <article> node so document.contains(card) remains true!
     const tpl = document.createElement('template');
-    tpl.innerHTML = buildLearnCardHtml(it, openFlags).trim();
+    tpl.innerHTML = buildLearnCardHtml(it).trim();
     const fresh = tpl.content.firstElementChild;
     existing.className = fresh.className;
     existing.innerHTML = fresh.innerHTML;
@@ -1796,7 +1864,7 @@
   }
 
   // ==========================================================================
-  // TAB 4: GAUDEAMUS — Calm Lines + Targeted Stanza/Line Patching
+  // TAB 4: GAUDEAMUS — Quiet 2-Col Lines + Interactive Word-by-Word Glossary
   // ==========================================================================
   function renderGrammarTable(title, headers, rows) {
     if (!rows || !rows.length) return '';
@@ -1812,6 +1880,148 @@
           </table>
         </div>
       </div>`;
+  }
+
+  // Tokenize Latin line into clickable words while keeping ALL punctuation & (bis) outside buttons (+0px height!)
+  function buildInteractiveLatinHtml(displayLa, stanzaNo, lineNo) {
+    const key = `${stanzaNo}-${lineNo}`;
+    const entries = GAUD_GLOSSARY[key] || [];
+    const normStr = String(displayLa || '').normalize('NFC');
+    const rx = /[A-Za-zÀ-ÿĀ-ɏ\u0300-\u036f]+/g;
+    let out = '';
+    let lastIdx = 0;
+    let wordIdx = 0;
+    let m;
+    while ((m = rx.exec(normStr)) !== null) {
+      if (m.index > lastIdx) out += escapeHtml(normStr.slice(lastIdx, m.index));
+      const tok = m[0];
+      const entry = entries[wordIdx];
+      const isSelected = app.activeWord &&
+        app.activeWord.stanza === stanzaNo &&
+        app.activeWord.lineNo === lineNo &&
+        app.activeWord.wordIdx === wordIdx;
+      const wordTitle = (entry && !(app.gaudMode === 'hide-ru' && !app.gaudRevealedLines[key]))
+        ? ` title="${escapeHtml(entry.ctx)}"`
+        : '';
+      out += `<button type="button" class="lm-word-btn${isSelected ? ' is-selected' : ''}" data-gaud-word="${key}:${wordIdx}"${wordTitle}>${formatLatinText(tok)}</button>`;
+      wordIdx++;
+      lastIdx = rx.lastIndex;
+    }
+    if (lastIdx < normStr.length) out += escapeHtml(normStr.slice(lastIdx));
+    return out;
+  }
+
+  function closeWordCard(returnFocus) {
+    const prev = app.activeWord;
+    app.activeWord = null;
+    const card = document.getElementById('gaud-word-card');
+    if (card) card.classList.add('hidden');
+    document.querySelectorAll('#gaud-container .lm-word-btn.is-selected').forEach(el => el.classList.remove('is-selected'));
+    if (returnFocus && prev && prev.anchorEl && document.contains(prev.anchorEl)) {
+      try { prev.anchorEl.focus({ preventScroll: true }); } catch (e) {}
+    }
+  }
+
+  function positionWordCard() {
+    const card = document.getElementById('gaud-word-card');
+    if (!card || card.classList.contains('hidden') || !app.activeWord) return;
+    if (window.innerWidth < 768) {
+      card.style.left = '';
+      card.style.top = '';
+      return;
+    }
+    const anchor = app.activeWord.anchorEl;
+    if (!anchor || !document.contains(anchor)) { closeWordCard(false); return; }
+    const ar = anchor.getBoundingClientRect();
+    const hdr = document.getElementById('app-header');
+    const minTop = (hdr ? hdr.getBoundingClientRect().height : 117) + 8;
+    if (ar.bottom < minTop || ar.top > window.innerHeight - 12) {
+      closeWordCard(false);
+      return;
+    }
+    const cw = Math.min(330, window.innerWidth - 24);
+    const ch = card.offsetHeight || 220;
+    let left = Math.round(ar.left + ar.width / 2 - cw / 2);
+    left = Math.max(12, Math.min(window.innerWidth - cw - 12, left));
+    let top = Math.round(ar.bottom + 8);
+    if (top + ch > window.innerHeight - 12 && ar.top - ch - 8 >= minTop) {
+      top = Math.round(ar.top - ch - 8);
+    } else if (top + ch > window.innerHeight - 12) {
+      top = Math.max(minTop, window.innerHeight - ch - 12);
+    }
+    card.style.left = `${left}px`;
+    card.style.top = `${top}px`;
+  }
+
+  function openWordCard(stanzaNo, lineNo, wordIdx, anchorEl) {
+    const key = `${stanzaNo}-${lineNo}`;
+    const entries = GAUD_GLOSSARY[key];
+    if (!entries || !entries[wordIdx]) return;
+    const entry = entries[wordIdx];
+
+    if (!app.gaudWordTipSeen) {
+      app.gaudWordTipSeen = true;
+      const tip = document.getElementById('gaud-word-tip');
+      if (tip) tip.classList.add('hidden');
+      saveState();
+    }
+
+    document.querySelectorAll('#gaud-container .lm-word-btn.is-selected').forEach(el => el.classList.remove('is-selected'));
+    const realAnchor = anchorEl || document.querySelector(`#gaud-container [data-gaud-word="${key}:${wordIdx}"]`);
+    if (realAnchor) realAnchor.classList.add('is-selected');
+
+    const lineHiddenRu = app.gaudMode === 'hide-ru' && !app.gaudRevealedLines[key];
+    app.activeWord = { stanza: stanzaNo, lineNo, wordIdx, anchorEl: realAnchor, revealedInHideRu: false };
+
+    const card = document.getElementById('gaud-word-card');
+    if (!card) return;
+    document.getElementById('gw-word-title').innerHTML = formatLatinText(entry.w);
+    document.getElementById('gw-word-tr').innerHTML = entry.tr ? `[${formatTranscription(entry.tr)}]` : '';
+
+    const hintBadge = document.getElementById('gw-hint-badge');
+    const meaningWrap = document.getElementById('gw-meaning-wrap');
+    const maskedPrompt = document.getElementById('gw-masked-prompt');
+    const grammarDet = document.getElementById('gw-grammar-details');
+
+    document.getElementById('gw-ctx').textContent = entry.ctx;
+    const idiomEl = document.getElementById('gw-idiom');
+    if (entry.idiom) {
+      idiomEl.textContent = entry.idiom;
+      idiomEl.classList.remove('hidden');
+    } else {
+      idiomEl.classList.add('hidden');
+    }
+
+    document.getElementById('gw-grammar-body').innerHTML = `
+      <div><strong>Словарная форма:</strong> <span class="font-latin">${formatLatinText(entry.dict)}</span></div>
+      <div><strong>Часть речи:</strong> ${escapeHtml(entry.pos)}</div>
+      <div><strong>Форма в строке:</strong> ${escapeHtml(entry.form)}</div>
+      ${entry.usage ? `<div>${formatLatinText(entry.usage)}</div>` : ''}
+    `;
+    if (grammarDet) grammarDet.open = false;
+
+    if (lineHiddenRu) {
+      hintBadge.classList.remove('hidden');
+      meaningWrap.classList.add('hidden');
+      maskedPrompt.classList.remove('hidden');
+      if (grammarDet) grammarDet.classList.add('hidden');
+      document.getElementById('gw-masked-grammar').textContent = `${entry.pos} · ${entry.form}`;
+    } else {
+      hintBadge.classList.add('hidden');
+      meaningWrap.classList.remove('hidden');
+      maskedPrompt.classList.add('hidden');
+      if (grammarDet) grammarDet.classList.remove('hidden');
+    }
+
+    const prevBtn = document.getElementById('gw-prev');
+    const nextBtn = document.getElementById('gw-next');
+    const posEl = document.getElementById('gw-pos');
+    if (prevBtn) prevBtn.disabled = wordIdx <= 0;
+    if (nextBtn) nextBtn.disabled = wordIdx >= entries.length - 1;
+    if (posEl) posEl.textContent = `Слово ${wordIdx + 1} из ${entries.length}`;
+
+    card.classList.remove('hidden');
+    positionWordCard();
   }
 
   function buildGaudeamusLineHtml(st, line, audioSt) {
@@ -1834,7 +2044,7 @@
 
     return `
       <div class="lm-gaud-line ${app.activeSingingKey === singKey ? 'is-singing' : ''}" data-gaud-line="${singKey}">
-        <div style="min-width:0;flex:1;">
+        <div class="lm-gaud-line-main">
           ${hideLa ? `
             <button type="button" data-gaud-peek="${key}" aria-expanded="false" class="lm-hidden-trigger" style="margin-bottom:4px;">
               <span style="display:inline-flex;align-items:center;gap:6px;">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Показать строку ${line.lineNo}</span></span>
@@ -1842,10 +2052,8 @@
             </button>
           ` : `
             <div>
-              <div class="font-latin" style="font-size:1.12rem;font-weight:600;line-height:1.35;color:var(--ink);">
-                ${formatLatinText(displayLa)}${bisText ? `<span style="font-family:var(--font-ui);font-size:11.5px;font-weight:700;color:var(--accent-text);">${bisText}</span>` : ''}
-              </div>
-              <div class="tr-line" style="font-size:12.5px;">[${formatTranscription(displayTr)}]</div>
+              <div class="lm-gaud-line-la">${buildInteractiveLatinHtml(displayLa, st.stanza, line.lineNo)}${bisText ? `<span style="font-family:var(--font-ui);font-size:11.5px;font-weight:700;color:var(--accent-text);">${bisText}</span>` : ''}</div>
+              <div class="tr-line">[${formatTranscription(displayTr)}]</div>
               ${app.gaudMode === 'train-la' ? `<button type="button" data-gaud-peek="${key}" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть строку</span></button>` : ''}
             </div>
           `}
@@ -1856,7 +2064,7 @@
               ${ICO.svg('eye', 'lm-ico lm-ico-sm')}
             </button>
           ` : `
-            <div style="margin-top:5px;font-size:13.5px;font-weight:500;color:var(--ink-soft);">
+            <div class="lm-gaud-line-ru">
               ${escapeHtml(line.ru)}
               ${app.gaudMode === 'hide-ru' ? `<div><button type="button" data-gaud-peek="${key}" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть перевод</span></button></div>` : ''}
             </div>
@@ -1872,17 +2080,16 @@
 
         <div class="lm-gaud-line-actions">
           ${hasNote ? `
-            <button type="button" data-gaud-note="${key}" class="lm-info-btn ${noteOpen ? 'is-open' : ''}" style="margin:0;" aria-expanded="${noteOpen}" aria-label="Примечание к строке ${st.stanza}.${line.lineNo}" title="Различия нормативного ударения и пения">
+            <button type="button" data-gaud-note="${key}" class="lm-line-ghost-btn ${noteOpen ? 'is-open' : ''}" aria-expanded="${noteOpen}" aria-label="Примечание к строке ${st.stanza}.${line.lineNo}" title="Различия нормативного ударения и пения">
               ${ICO.svg('info', 'lm-ico')}
             </button>` : ''}
-          <button type="button" data-gaud-read-line="${singKey}" class="lm-line-mini-btn" aria-label="Прочитать строку ${st.stanza}.${line.lineNo} (нормативная латынь)">
-            ${ICO.svg('volume-2', 'lm-ico lm-ico-sm')}<span>Чтение</span>
+          <button type="button" data-gaud-read-line="${singKey}" class="lm-line-ghost-btn" aria-label="Прочитать строку ${st.stanza}.${line.lineNo} (нормативная латынь)" title="Прочитать строку">
+            ${ICO.svg('volume-2', 'lm-ico')}
           </button>
-          <button type="button" data-gaud-sing-line="${singKey}" ${audioSt.vocalAvailable ? '' : 'disabled'}
-            class="lm-line-mini-btn ${audioSt.vocalAvailable ? 'is-vocal' : ''}"
-            aria-label="${audioSt.vocalAvailable ? `Как поётся строка ${st.stanza}.${line.lineNo}` : 'Вокальный фрагмент недоступен для 6-го куплета'}">
-            ${ICO.svg('music', 'lm-ico lm-ico-sm')}<span>Пение</span>
-          </button>
+          ${audioSt.vocalAvailable ? `
+            <button type="button" data-gaud-sing-line="${singKey}" class="lm-line-ghost-btn is-vocal" aria-label="Как поётся строка ${st.stanza}.${line.lineNo}" title="Как поётся строка">
+              ${ICO.svg('music', 'lm-ico')}
+            </button>` : ''}
         </div>
       </div>`;
   }
@@ -1905,6 +2112,7 @@
   }
 
   function renderGaudeamus() {
+    closeWordCard(false);
     const container = document.getElementById('gaud-container');
     const openGrammarStanzas = new Set(
       Array.from(container.querySelectorAll('article[data-stanza] details[data-kind="grammar"][open]'))
@@ -1914,7 +2122,7 @@
       ? GAUDEAMUS
       : GAUDEAMUS.filter(st => st.stanza === app.gaudActiveStanza);
 
-    container.innerHTML = list.map(st => {
+    container.innerHTML = list.map((st, listIdx) => {
       const mastered = app.gaudStanzaStatus[st.stanza] === 'mastered';
       const audioSt = GAUD_AUDIO.STANZAS[st.stanza] || { vocalAvailable: false };
       const trackMeta = audioSt.trackId ? GAUD_AUDIO.TRACKS[audioSt.trackId] : null;
@@ -1944,13 +2152,14 @@
             </div>
           </div>
 
-          ${!audioSt.vocalAvailable ? `<div style="margin-bottom:8px;font-size:12.5px;color:var(--muted);">Вокальная запись для 6-го куплета недоступна в открытых архивах — доступно нормативное учебное чтение.</div>` : ''}
+          ${(listIdx === 0 && !app.gaudWordTipSeen && app.gaudMode !== 'train-la') ? `<div id="gaud-word-tip" class="lm-gaud-word-tip">Нажмите на латинское слово — откроется его перевод.</div>` : ''}
+          ${!audioSt.vocalAvailable ? `<div style="margin-bottom:8px;font-size:12.5px;color:var(--muted);">Открытой вокальной записи 6-го куплета нет — доступно нормативное учебное чтение.</div>` : ''}
 
-          <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="lm-gaud-lines">
             ${st.lines.map(line => buildGaudeamusLineHtml(st, line, audioSt)).join('')}
           </div>
 
-          <details class="lm-details" data-kind="grammar" ${openGrammarStanzas.has(st.stanza) ? 'open' : ''} style="margin-top:12px;">
+          <details class="lm-details" data-kind="grammar" ${openGrammarStanzas.has(st.stanza) ? 'open' : ''} style="margin-top:8px;">
             <summary>Словарь и грамматический разбор куплета</summary>
             <div class="lm-details-body">
               ${renderGrammarTable('Существительные', ['Nom.', 'Gen.', 'Род', 'Перевод'], st.grammar.nouns)}
@@ -2084,12 +2293,35 @@
     else if (app.tab === 'phonetics') renderPhonetics();
   }
 
+  function clearCardDrawerOverrides(kind) {
+    Object.keys(app.openCardDrawers).forEach(id => {
+      if (app.openCardDrawers[id] && kind in app.openCardDrawers[id]) {
+        delete app.openCardDrawers[id][kind];
+      }
+    });
+  }
+
+  function closeGaudPopovers() {
+    app.gaudPlayerOptsOpen = false;
+    app.gaudTextOptsOpen = false;
+    const pPop = document.getElementById('gaud-player-opts-popover');
+    const pBtn = document.getElementById('gaud-player-opts-btn');
+    if (pPop) pPop.classList.add('hidden');
+    if (pBtn) pBtn.setAttribute('aria-expanded', 'false');
+    const tPop = document.getElementById('gaud-text-opts-popover');
+    const tBtn = document.getElementById('gaud-text-opts-btn');
+    if (tPop) tPop.classList.add('is-collapsed-mobile');
+    if (tBtn) tBtn.setAttribute('aria-expanded', 'false');
+  }
+
   function setTab(newTab, persist) {
     if (persist !== false && app.tab === 'learn' && newTab !== 'learn') captureLearnPosition();
     if (persist !== false) {
       hideResumeBar();
       hideToast();
     }
+    closeWordCard(false);
+    closeGaudPopovers();
     if (app.tab === 'exam' && newTab !== 'exam') stopExamTimer();
     app.tab = newTab;
 
@@ -2249,6 +2481,7 @@
   });
   document.getElementById('mob-expand-dicts').addEventListener('click', () => {
     app.showAllDicts = !app.showAllDicts;
+    clearCardDrawerOverrides('dict');
     syncControlsFromState();
     saveState();
     if (app.tab === 'learn') renderLearn();
@@ -2256,6 +2489,7 @@
   });
   document.getElementById('mob-toggle-rules').addEventListener('click', () => {
     app.showAllRules = !app.showAllRules;
+    clearCardDrawerOverrides('rules');
     syncControlsFromState();
     saveState();
     if (app.tab === 'learn') renderLearn();
@@ -2263,6 +2497,7 @@
   });
   document.getElementById('mob-toggle-analogues').addEventListener('click', () => {
     app.showAllAnalogues = !app.showAllAnalogues;
+    clearCardDrawerOverrides('analogue');
     syncControlsFromState();
     saveState();
     if (app.tab === 'learn') renderLearn();
@@ -2344,18 +2579,21 @@
   // Desktop View & Print controls
   document.getElementById('opt-show-dicts').addEventListener('change', e => {
     app.showAllDicts = e.target.checked;
+    clearCardDrawerOverrides('dict');
     syncControlsFromState();
     saveState();
     if (app.tab === 'learn') renderLearn();
   });
   document.getElementById('opt-show-rules').addEventListener('change', e => {
     app.showAllRules = e.target.checked;
+    clearCardDrawerOverrides('rules');
     syncControlsFromState();
     saveState();
     if (app.tab === 'learn') renderLearn();
   });
   document.getElementById('opt-show-analogues').addEventListener('change', e => {
     app.showAllAnalogues = e.target.checked;
+    clearCardDrawerOverrides('analogue');
     syncControlsFromState();
     saveState();
     if (app.tab === 'learn') renderLearn();
@@ -2580,6 +2818,24 @@
       patchLearnCard(id, `[data-peek-ru="${id}"]`);
       return;
     }
+    const drawerBtn = e.target.closest('[data-toggle-drawer]');
+    if (drawerBtn) {
+      const [kind, idStr] = drawerBtn.dataset.toggleDrawer.split(':');
+      const id = Number(idStr);
+      if (kind === 'dict' && app.learnHideDict) {
+        if (app.learnRevealedDictIds[id]) delete app.learnRevealedDictIds[id];
+        else app.learnRevealedDictIds[id] = true;
+        syncVisibilityControls();
+        saveState();
+        patchLearnCard(id, `[data-toggle-drawer="dict:${id}"]`);
+        return;
+      }
+      const curOpen = isCardDrawerOpen(id, kind);
+      if (!app.openCardDrawers[id]) app.openCardDrawers[id] = {};
+      app.openCardDrawers[id][kind] = !curOpen;
+      patchLearnCard(id, `[data-toggle-drawer="${kind}:${id}"]`);
+      return;
+    }
     const peekDict = e.target.closest('[data-peek-dict]');
     if (peekDict) {
       e.preventDefault();
@@ -2593,7 +2849,7 @@
     }
   });
 
-  // Close open popovers on outside click (ignores detached nodes from in-place card patching!)
+  // Close open popovers & word sheet on outside click (ignores detached nodes from in-place card patching!)
   document.addEventListener('click', e => {
     if (app.openPopoverId && e.target && e.target.isConnected && !e.target.closest('.lm-card-audio-actions')) {
       const id = app.openPopoverId;
@@ -2602,6 +2858,21 @@
     }
     if (app.mobileMoreOpen && e.target && e.target.isConnected && !e.target.closest('#mobile-more-wrap')) {
       closeMobileMore();
+    }
+    if (app.gaudPlayerOptsOpen && e.target && e.target.isConnected && !e.target.closest('#gaud-vocal-player')) {
+      closeGaudPopovers();
+    }
+    if (app.gaudTextOptsOpen && e.target && e.target.isConnected && !e.target.closest('.lm-gaud-text-opts-wrap')) {
+      closeGaudPopovers();
+    }
+    if (app.activeWord && e.target && e.target.isConnected &&
+      !e.target.closest('#gaud-word-card') &&
+      !e.target.closest('.lm-word-btn') &&
+      !e.target.closest('#tts-player-bar') &&
+      !e.target.closest('#gaud-vocal-player') &&
+      !e.target.closest('.lm-gaud-line-actions')
+    ) {
+      closeWordCard(false);
     }
   });
 
@@ -2970,7 +3241,7 @@
       }
       return;
     }
-    startVocalTrack(app.activeVocalTrackId || 'loc1917', { start: 0, end: null });
+    startVocalTrack(getPreferredVocalTrackId(), { start: 0, end: null });
   });
 
   document.getElementById('gaud-player-stop').addEventListener('click', () => {
@@ -2979,8 +3250,42 @@
     updateFollowPill();
   });
 
-  document.getElementById('gaud-track-1917').addEventListener('click', () => startVocalTrack('loc1917', { start: 0, end: null }));
-  document.getElementById('gaud-track-1902').addEventListener('click', () => startVocalTrack('leonhardt1902', { start: 0, end: null }));
+  document.getElementById('gaud-player-opts-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    const next = !app.gaudPlayerOptsOpen;
+    closeGaudPopovers();
+    app.gaudPlayerOptsOpen = next;
+    const pop = document.getElementById('gaud-player-opts-popover');
+    if (pop) pop.classList.toggle('hidden', !next);
+    e.currentTarget.setAttribute('aria-expanded', String(next));
+  });
+
+  document.getElementById('gaud-text-opts-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    const next = !app.gaudTextOptsOpen;
+    closeGaudPopovers();
+    app.gaudTextOptsOpen = next;
+    const pop = document.getElementById('gaud-text-opts-popover');
+    if (pop) pop.classList.toggle('is-collapsed-mobile', !next);
+    e.currentTarget.setAttribute('aria-expanded', String(next));
+  });
+
+  document.getElementById('gaud-track-pills').addEventListener('click', e => {
+    const btn = e.target.closest('[data-gaud-track]');
+    if (!btn) return;
+    const mode = btn.dataset.gaudTrack;
+    app.gaudTrackMode = mode;
+    app.activeVocalTrackId = getPreferredVocalTrackId();
+    syncControlsFromState();
+    saveState();
+    closeGaudPopovers();
+    if (mode === 'loc1917' || mode === 'leonhardt1902') {
+      startVocalTrack(mode, { start: 0, end: null });
+    } else {
+      if (speechCtrl.getState().activeKind !== 'vocal') updateVocalPlayerUI({ active: false });
+      showToast('Автовыбор вокальной записи по куплету');
+    }
+  });
 
   // Scrubber state-machine (ENG-P1-3): preview on input, single commit on change, guaranteed release on cancel/blur/window pointerup!
   const scrubber = document.getElementById('gaud-scrubber');
@@ -3022,6 +3327,7 @@
     app.gaudLoopLine = !app.gaudLoopLine;
     speechCtrl.setVocalLoop(app.gaudLoopLine);
     syncControlsFromState();
+    if (speechCtrl.getState().activeKind !== 'vocal') updateVocalPlayerUI({ active: false });
     saveState();
     showToast(app.gaudLoopLine ? 'Повтор фрагмента включён' : 'Повтор выключен');
   });
@@ -3054,9 +3360,14 @@
     const btn = e.target.closest('[data-gaud-stanza]');
     if (!btn) return;
     app.gaudActiveStanza = Number(btn.dataset.gaudStanza);
+    if (app.gaudTrackMode === 'auto' && speechCtrl.getState().activeKind !== 'vocal') {
+      app.activeVocalTrackId = getPreferredVocalTrackId();
+      updateVocalPlayerUI({ active: false });
+    }
     syncControlsFromState();
     saveState();
     renderGaudeamus();
+    try { btn.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (err) {}
   });
   document.getElementById('gaud-show-stress').addEventListener('change', e => {
     app.gaudShowStress = e.target.checked;
@@ -3069,7 +3380,47 @@
     renderGaudeamus();
   });
 
+  // Interactive Word Translation Card Listeners
+  document.getElementById('gw-close').addEventListener('click', () => closeWordCard(true));
+  document.getElementById('gw-reveal-word').addEventListener('click', () => {
+    if (!app.activeWord) return;
+    app.activeWord.revealedInHideRu = true;
+    const meaningWrap = document.getElementById('gw-meaning-wrap');
+    const maskedPrompt = document.getElementById('gw-masked-prompt');
+    const grammarDet = document.getElementById('gw-grammar-details');
+    if (meaningWrap) meaningWrap.classList.remove('hidden');
+    if (maskedPrompt) maskedPrompt.classList.add('hidden');
+    if (grammarDet) grammarDet.classList.remove('hidden');
+    requestAnimationFrame(positionWordCard);
+  });
+  const stepActiveWord = (delta) => {
+    if (!app.activeWord) return;
+    const { stanza, lineNo, wordIdx } = app.activeWord;
+    const entries = GAUD_GLOSSARY[`${stanza}-${lineNo}`] || [];
+    const nextIdx = wordIdx + delta;
+    if (nextIdx < 0 || nextIdx >= entries.length) return;
+    openWordCard(stanza, lineNo, nextIdx, null);
+  };
+  document.getElementById('gw-prev').addEventListener('click', () => stepActiveWord(-1));
+  document.getElementById('gw-next').addEventListener('click', () => stepActiveWord(1));
+  document.getElementById('gw-grammar-details').addEventListener('toggle', () => {
+    if (app.activeWord && window.innerWidth >= 768) requestAnimationFrame(positionWordCard);
+  });
+
   document.getElementById('gaud-container').addEventListener('click', e => {
+    const wordBtn = e.target.closest('[data-gaud-word]');
+    if (wordBtn) {
+      e.stopPropagation();
+      const [key, idxStr] = wordBtn.dataset.gaudWord.split(':');
+      const [sn, lno] = key.split('-').map(Number);
+      const wi = Number(idxStr);
+      if (app.activeWord && app.activeWord.stanza === sn && app.activeWord.lineNo === lno && app.activeWord.wordIdx === wi) {
+        closeWordCard(false);
+      } else {
+        openWordCard(sn, lno, wi, wordBtn);
+      }
+      return;
+    }
     const readSt = e.target.closest('[data-gaud-read-stanza]');
     if (readSt) {
       const sn = Number(readSt.dataset.gaudReadStanza);
@@ -3136,6 +3487,7 @@
       if (next) app.gaudStanzaStatus[sn] = next;
       else delete app.gaudStanzaStatus[sn];
       updateStats();
+      syncControlsFromState();
       saveState();
       // Surgical stanza mastery toggle (zero full rebuild!)
       const art = masterBtn.closest('article[data-stanza]');
@@ -3158,6 +3510,9 @@
     if (peekBtn) {
       const key = peekBtn.dataset.gaudPeek;
       const [sn, lno] = key.split('-').map(Number);
+      if (app.activeWord && app.activeWord.stanza === sn && app.activeWord.lineNo === lno) {
+        closeWordCard(false);
+      }
       if (app.gaudRevealedLines[key]) delete app.gaudRevealedLines[key];
       else app.gaudRevealedLines[key] = true;
       saveState();
@@ -3193,18 +3548,21 @@
   });
   document.getElementById('set-show-dicts').addEventListener('change', e => {
     app.showAllDicts = e.target.checked;
+    clearCardDrawerOverrides('dict');
     syncControlsFromState();
     saveState();
     if (app.tab === 'learn') renderLearn();
   });
   document.getElementById('set-show-rules').addEventListener('change', e => {
     app.showAllRules = e.target.checked;
+    clearCardDrawerOverrides('rules');
     syncControlsFromState();
     saveState();
     if (app.tab === 'learn') renderLearn();
   });
   document.getElementById('set-show-analogues').addEventListener('change', e => {
     app.showAllAnalogues = e.target.checked;
+    clearCardDrawerOverrides('analogue');
     syncControlsFromState();
     saveState();
     if (app.tab === 'learn') renderLearn();
@@ -3296,6 +3654,8 @@
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       if (activeModalEl) { closeModal(activeModalEl); return; }
+      if (app.activeWord) { closeWordCard(true); return; }
+      if (app.gaudPlayerOptsOpen || app.gaudTextOptsOpen) { closeGaudPopovers(); return; }
       if (app.mobileMoreOpen) { closeMobileMore(); return; }
       if (app.openPopoverId) {
         const id = app.openPopoverId;
@@ -3353,6 +3713,9 @@
       if (e.code === 'Space' && !onInteractive) { e.preventDefault(); flipCard(); }
       else if (e.key === 'ArrowRight') document.getElementById('fc-next').click();
       else if (e.key === 'ArrowLeft') document.getElementById('fc-prev').click();
+    } else if (app.tab === 'gaudeamus' && app.activeWord) {
+      if (e.key === 'ArrowRight') { e.preventDefault(); stepActiveWord(1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); stepActiveWord(-1); }
     }
   });
 
@@ -3371,9 +3734,18 @@
     if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) onManualScrollGesture();
   });
 
-  // Scroll position capture + header height sync
+  // Scroll position capture + header height sync + desktop word-popover reposition
   let scrollSaveTimer = null;
+  let wordPosRaf = 0;
+  const scheduleWordReposition = () => {
+    if (!app.activeWord || window.innerWidth < 768 || wordPosRaf) return;
+    wordPosRaf = requestAnimationFrame(() => {
+      wordPosRaf = 0;
+      positionWordCard();
+    });
+  };
   window.addEventListener('scroll', () => {
+    if (app.activeWord) scheduleWordReposition();
     if (app.tab !== 'learn' || app.isInitializing) return;
     clearTimeout(scrollSaveTimer);
     scrollSaveTimer = setTimeout(() => {
@@ -3381,7 +3753,10 @@
       saveState();
     }, 300);
   }, { passive: true });
-  window.addEventListener('resize', syncHeaderHeightVar, { passive: true });
+  window.addEventListener('resize', () => {
+    syncHeaderHeightVar();
+    if (app.activeWord) positionWordCard();
+  }, { passive: true });
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {

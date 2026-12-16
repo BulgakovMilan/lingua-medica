@@ -51,6 +51,7 @@
   <script src="./js/speech.js"></script>
   <script src="./js/aphorisms-data.js"></script>
   <script src="./js/gaudeamus-data.js"></script>
+  <script src="./js/gaudeamus-glossary.js"></script>
   <script src="./js/gaudeamus-audio.js"></script>
 </head>
 <body class="has-bottom-bar">
@@ -315,8 +316,8 @@
                 <!-- Step 2: Explicitly labeled Audio Controls (NO mystery icons!) -->
                 <div class="lm-fc-audio-row">
                   <button id="fc-speak-la" type="button" class="lm-act-btn lm-act-btn-audio" aria-label="Прослушать произношение на латыни">Латынь</button>
-                  <button id="fc-speak-la-slow" type="button" class="lm-act-btn" aria-label="Медленное произношение 0.72×">0.72×</button>
-                  <button id="fc-speak-ru" type="button" class="lm-act-btn" aria-label="Озвучить русский перевод">Озвучить RU</button>
+                  <button id="fc-speak-la-slow" type="button" class="lm-act-btn" aria-label="Медленное произношение (0.72×)">Медленно</button>
+                  <button id="fc-speak-ru" type="button" class="lm-act-btn" aria-label="Озвучить русский перевод">Перевод RU</button>
                 </div>
 
                 <!-- Step 3: Self-assessment (Unified terms: Выучил / На повтор) -->
@@ -502,7 +503,7 @@
 
                   <div style="margin-top:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
                     <button id="exam-speak-la" type="button" class="lm-btn lm-btn-ink">Произношение</button>
-                    <button id="exam-speak-la-slow" type="button" class="lm-btn lm-btn-surface">Медленно 0.72×</button>
+                    <button id="exam-speak-la-slow" type="button" class="lm-btn lm-btn-surface">Медленно</button>
                   </div>
 
                   <div id="exam-rules" class="lm-rule-chips" style="justify-content:center;margin-top:12px;padding-left:0;"></div>
@@ -550,82 +551,99 @@
         </section>
 
         <!-- ========================================== -->
-        <!-- TAB 4: GAUDEAMUS (SLIM STICKY ZERO-JANK)   -->
+        <!-- TAB 4: GAUDEAMUS (SLIM PLAYER + GLOSSARY)  -->
         <!-- ========================================== -->
         <section id="view-gaudeamus" class="hidden" aria-label="Студенческий гимн Gaudeamus">
-          <!-- Slim Sticky Vocal Audio Player (<= 68px!) -->
+          <!-- Slim Sticky Vocal Audio Player (<= 62px, contextual Stop, integrated Settings popover) -->
           <div id="gaud-vocal-player" class="lm-vocal-player">
             <div class="lm-vocal-slim-row">
               <button id="gaud-player-play" type="button" class="lm-play-circle" data-icon-state="play" aria-label="Воспроизвести вокальную запись"></button>
-              <button id="gaud-player-stop" type="button" class="lm-icon-btn" aria-label="Остановить воспроизведение" title="Стоп"></button>
+              <button id="gaud-player-stop" type="button" class="hidden lm-icon-btn lm-vocal-stop-btn" aria-label="Остановить воспроизведение" title="Стоп"></button>
               <div class="lm-vocal-meta-col">
-                <div id="gaud-player-subtitle" class="lm-vocal-subtitle">Запись 1917 г. (куплеты 1–3, 7) · выберите строку или куплет</div>
+                <div id="gaud-player-subtitle" class="lm-vocal-subtitle">Вокал 1917 г. (купл. 1–3, 7) · выберите строку или куплет</div>
                 <div class="lm-scrubber-row">
                   <span id="gaud-time-cur">0:00</span>
                   <input id="gaud-scrubber" type="range" min="0" max="186" step="0.1" value="0" class="lm-range-input" aria-label="Позиция воспроизведения гимна" />
                   <span id="gaud-time-dur">3:06</span>
                 </div>
               </div>
+              <button id="gaud-player-opts-btn" type="button" class="lm-icon-btn lm-vocal-opts-btn" aria-expanded="false" aria-controls="gaud-player-opts-popover" aria-label="Настройки воспроизведения гимна" title="Настройки плеера">
+                <span id="ico-gaud-opts-slot" aria-hidden="true"></span>
+                <span class="lm-btn-label-md">Плеер</span>
+                <span id="gaud-opts-dot" class="hidden lm-opt-dot" aria-hidden="true"></span>
+              </button>
+            </div>
+
+            <!-- Integrated Audio Settings Popover (Archive Track, Loop, Auto-scroll) -->
+            <div id="gaud-player-opts-popover" class="hidden lm-player-popover" role="region" aria-label="Настройки воспроизведения гимна">
+              <div class="lm-pop-section">
+                <div class="lm-rail-label"><span>Архивная вокальная запись</span></div>
+                <div class="lm-track-seg" id="gaud-track-pills" role="group" aria-label="Выбор архивной вокальной записи">
+                  <button id="gaud-track-auto" type="button" data-gaud-track="auto" class="lm-track-seg-btn is-active" aria-pressed="true">Авто</button>
+                  <button id="gaud-track-1917" type="button" data-gaud-track="loc1917" class="lm-track-seg-btn" aria-pressed="false">1917 г. (1–3, 7)</button>
+                  <button id="gaud-track-1902" type="button" data-gaud-track="leonhardt1902" class="lm-track-seg-btn" aria-pressed="false">1902 г. (4–5)</button>
+                </div>
+              </div>
+              <div class="lm-pop-toggles">
+                <button id="gaud-loop-toggle" type="button" class="lm-toggle-pill" aria-pressed="false" title="Зациклить выбранную строку или куплет">
+                  <span class="lm-toggle-dot" aria-hidden="true"></span>
+                  <span id="gaud-loop-label">Повтор фрагмента: выкл</span>
+                </button>
+                <button id="gaud-autoscroll-toggle" type="button" class="lm-toggle-pill is-on" aria-pressed="true" title="Автоматически прокручивать текст за звучащей строкой">
+                  <span class="lm-toggle-dot" aria-hidden="true"></span>
+                  <span id="gaud-autoscroll-label">Автопрокрутка при пении: вкл</span>
+                </button>
+              </div>
             </div>
           </div>
 
-          <!-- Scrollable Gaudeamus Controls (Tracks, Toggles, Text Mode & Stanzas — Immediately Visible!) -->
-          <div class="lm-panel lm-gaud-controls">
-            <div class="lm-gaud-title-row">
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <h2 class="font-latin" style="font-size:1.1rem;font-weight:700;color:var(--ink);">Gaudeamus igitur</h2>
-                <span id="gaud-progress-badge" class="lm-count-badge">0/7</span>
+          <!-- Compact 2-Row Gaudeamus Navigation & Text Bar (~104px total!) -->
+          <div class="lm-gaud-toolbar">
+            <!-- Row 1: Single-line horizontal stanza strip + mastered counter -->
+            <div class="lm-stanza-strip-wrap">
+              <div class="lm-stanza-strip" id="gaud-stanza-pills" role="group" aria-label="Выбор куплета">
+                <button type="button" data-gaud-stanza="0" class="lm-stanza-pill lm-stanza-all is-active" aria-pressed="true">Все 7</button>
+                <button type="button" data-gaud-stanza="1" class="lm-stanza-pill" aria-pressed="false">1</button>
+                <button type="button" data-gaud-stanza="2" class="lm-stanza-pill" aria-pressed="false">2</button>
+                <button type="button" data-gaud-stanza="3" class="lm-stanza-pill" aria-pressed="false">3</button>
+                <button type="button" data-gaud-stanza="4" class="lm-stanza-pill" aria-pressed="false">4</button>
+                <button type="button" data-gaud-stanza="5" class="lm-stanza-pill" aria-pressed="false">5</button>
+                <button type="button" data-gaud-stanza="6" class="lm-stanza-pill" aria-pressed="false">6</button>
+                <button type="button" data-gaud-stanza="7" class="lm-stanza-pill" aria-pressed="false">7</button>
               </div>
-              <div class="lm-vocal-toggles">
-                <button id="gaud-loop-toggle" type="button" class="lm-toggle-pill" aria-pressed="false" title="Зациклить выбранную строку или куплет">
-                  <span class="lm-toggle-dot" aria-hidden="true"></span>
-                  <span id="gaud-loop-label">Повтор: выкл</span>
-                </button>
-                <button id="gaud-autoscroll-toggle" type="button" class="lm-toggle-pill is-on" aria-pressed="true" title="Следовать за поющей строкой">
-                  <span class="lm-toggle-dot" aria-hidden="true"></span>
-                  <span id="gaud-autoscroll-label">Следить: вкл</span>
-                </button>
+              <span id="gaud-progress-badge" class="lm-count-badge lm-gaud-badge" title="Выучено куплетов">0/7</span>
+            </div>
+
+            <!-- Row 2: Text display mode + compact stress/singing-accents popover (inline on >=1024px) -->
+            <div class="lm-gaud-mode-row">
+              <div class="lm-gaud-mode-grid" id="gaud-mode-pills" role="group" aria-label="Режим отображения текста">
+                <button type="button" data-gaud-mode="read" class="lm-seg is-active" aria-pressed="true">Весь текст</button>
+                <button type="button" data-gaud-mode="hide-ru" class="lm-seg" aria-pressed="false">Без перевода</button>
+                <button type="button" data-gaud-mode="train-la" class="lm-seg" aria-pressed="false">Без латыни</button>
               </div>
-            </div>
 
-            <div class="lm-gaud-tracks-strip" role="group" aria-label="Выбор архивной вокальной записи">
-              <button id="gaud-track-1917" type="button" class="lm-track-btn is-active" aria-pressed="true">Вокал 1917 г. (купл. 1–3, 7)</button>
-              <button id="gaud-track-1902" type="button" class="lm-track-btn" aria-pressed="false">Вокал 1902 г. (купл. 4–5)</button>
-            </div>
-
-            <div class="lm-gaud-mode-grid" id="gaud-mode-pills" role="group" aria-label="Режим отображения текста">
-              <button type="button" data-gaud-mode="read" class="lm-seg is-active" aria-pressed="true">Весь текст</button>
-              <button type="button" data-gaud-mode="hide-ru" class="lm-seg" aria-pressed="false">Без перевода</button>
-              <button type="button" data-gaud-mode="train-la" class="lm-seg" aria-pressed="false">Без латыни</button>
-            </div>
-
-            <div class="lm-stanza-row" id="gaud-stanza-pills" role="group" aria-label="Фильтр по куплету">
-              <button type="button" data-gaud-stanza="0" class="lm-stanza-pill is-active" aria-pressed="true">Все 7</button>
-              <button type="button" data-gaud-stanza="1" class="lm-stanza-pill" aria-pressed="false">1</button>
-              <button type="button" data-gaud-stanza="2" class="lm-stanza-pill" aria-pressed="false">2</button>
-              <button type="button" data-gaud-stanza="3" class="lm-stanza-pill" aria-pressed="false">3</button>
-              <button type="button" data-gaud-stanza="4" class="lm-stanza-pill" aria-pressed="false">4</button>
-              <button type="button" data-gaud-stanza="5" class="lm-stanza-pill" aria-pressed="false">5</button>
-              <button type="button" data-gaud-stanza="6" class="lm-stanza-pill" aria-pressed="false">6</button>
-              <button type="button" data-gaud-stanza="7" class="lm-stanza-pill" aria-pressed="false">7</button>
-            </div>
-
-            <div class="lm-seg-group" style="gap:12px;">
-              <label class="lm-check-label">
-                <input id="gaud-show-stress" type="checkbox" checked />
-                <span>Ударения</span>
-              </label>
-              <label class="lm-check-label" title="Сравнение с вокально-ритмическими акцентами из конспекта курса">
-                <input id="gaud-show-docx-accents" type="checkbox" />
-                <span>Вокальные акценты</span>
-              </label>
+              <div class="lm-gaud-text-opts-wrap">
+                <button id="gaud-text-opts-btn" type="button" class="lm-icon-btn lm-gaud-aa-btn" aria-expanded="false" aria-controls="gaud-text-opts-popover" aria-label="Ударения и ритм пения" title="Ударения и ритм пения">
+                  <span class="font-latin" style="font-weight:700;font-size:14px;">Áa</span>
+                </button>
+                <div id="gaud-text-opts-popover" class="lm-gaud-text-opts is-collapsed-mobile" role="region" aria-label="Настройки ударений гимна">
+                  <label class="lm-check-label">
+                    <input id="gaud-show-stress" type="checkbox" checked />
+                    <span>Ударения в тексте</span>
+                  </label>
+                  <label class="lm-check-label" title="Дополнительные ритмические акценты из учебного конспекта курса и мелодии">
+                    <input id="gaud-show-docx-accents" type="checkbox" />
+                    <span>Ударения при пении</span>
+                  </label>
+                </div>
+              </div>
             </div>
           </div>
 
           <div id="gaud-container" class="lm-cards-list"></div>
 
           <!-- Archival Sources & Licenses Disclosure (Clean footer below Stanza 7) -->
-          <div class="lm-panel" style="margin-top:12px;">
+          <div class="lm-panel" style="margin-top:14px;">
             <details id="gaud-license-details" class="lm-details" style="border-top:none;padding-top:0;">
               <summary>Источники и лицензии вокальных записей</summary>
               <div id="gaud-license-info" class="lm-details-body" style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;"></div>
@@ -829,6 +847,35 @@
       <div style="margin-top:12px;text-align:right;">
         <button id="btn-copy-feedback" type="button" class="lm-btn lm-btn-primary">Скопировать заметку</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Interactive Gaudeamus Word Translation Card (Bottom Sheet <768px | Context Popover >=768px) -->
+  <div id="gaud-word-card" class="hidden lm-word-card" role="dialog" aria-modal="false" aria-labelledby="gw-word-title">
+    <div class="lm-word-card-head">
+      <div class="lm-word-card-wordline">
+        <span id="gw-word-title" class="lm-word-card-word font-latin"></span>
+        <span id="gw-word-tr" class="lm-word-card-tr"></span>
+      </div>
+      <button id="gw-close" type="button" class="lm-icon-btn lm-word-close-btn" aria-label="Закрыть перевод слова"></button>
+    </div>
+    <div id="gw-hint-badge" class="hidden lm-word-hint-badge">Подсказка · перевод строки скрыт</div>
+    <div id="gw-meaning-wrap">
+      <div id="gw-ctx" class="lm-word-card-ctx"></div>
+      <div id="gw-idiom" class="hidden lm-word-card-idiom"></div>
+    </div>
+    <div id="gw-masked-prompt" class="hidden lm-word-masked-prompt">
+      <div id="gw-masked-grammar" class="lm-word-card-meta"></div>
+      <button id="gw-reveal-word" type="button" class="lm-btn lm-btn-surface" style="width:100%;margin-top:8px;">Показать перевод слова</button>
+    </div>
+    <details id="gw-grammar-details" class="lm-details lm-word-details">
+      <summary>Грамматика и словарная форма</summary>
+      <div id="gw-grammar-body" class="lm-word-grammar-body"></div>
+    </details>
+    <div class="lm-word-card-nav">
+      <button id="gw-prev" type="button" class="lm-word-nav-btn" aria-label="Предыдущее слово в строке"></button>
+      <span id="gw-pos" class="lm-word-nav-pos"></span>
+      <button id="gw-next" type="button" class="lm-word-nav-btn" aria-label="Следующее слово в строке"></button>
     </div>
   </div>
 

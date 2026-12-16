@@ -52,6 +52,8 @@ test('persists hide modes, shuffle order, disclosure settings, spaced repetition
   base.theme = 'dark';
   base.gaudLoopLine = true;
   base.gaudAutoScroll = false;
+  base.gaudTrackMode = 'leonhardt1902';
+  base.gaudWordTipSeen = true;
   base.gaudStanzaStatus = { '1': 'mastered', '4': 'mastered' };
   base.reviewLog = LatinState.recordStudyReview({}, 15, 'review', 1000);
   base.reviewLog = LatinState.recordStudyReview(base.reviewLog, 1, 'mastered', 1000);
@@ -71,6 +73,8 @@ test('persists hide modes, shuffle order, disclosure settings, spaced repetition
   assert.equal(reloaded.theme, 'dark');
   assert.equal(reloaded.gaudLoopLine, true);
   assert.equal(reloaded.gaudAutoScroll, false);
+  assert.equal(reloaded.gaudTrackMode, 'leonhardt1902');
+  assert.equal(reloaded.gaudWordTipSeen, true);
 
   // Deterministic ordering across filters without duplicates
   const sem2 = LatinState.filterAphorisms(APHORISMS, { semester: 'sem2', range: 'all' });

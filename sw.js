@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lingua-medica-v4';
+const CACHE_NAME = 'lingua-medica-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const CORE_ASSETS = [
   './js/speech.js',
   './js/aphorisms-data.js',
   './js/gaudeamus-data.js',
+  './js/gaudeamus-glossary.js',
   './js/gaudeamus-audio.js',
   './js/app.js'
 ];

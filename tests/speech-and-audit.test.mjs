@@ -10,6 +10,7 @@ const LatinSpeech = require(path.join(ROOT, 'js', 'speech.js'));
 const LatinState = require(path.join(ROOT, 'js', 'state.js'));
 const APHORISMS = require(path.join(ROOT, 'js', 'aphorisms-data.js'));
 const GAUDEAMUS = require(path.join(ROOT, 'js', 'gaudeamus-data.js'));
+const GAUD_GLOSSARY = require(path.join(ROOT, 'js', 'gaudeamus-glossary.js'));
 const GAUD_AUDIO = require(path.join(ROOT, 'js', 'gaudeamus-audio.js'));
 
 function hexToRgb(hex) {
@@ -66,7 +67,7 @@ test('LatinSpeech enforces single-source audio exclusivity (zero overlap between
   // 1. Play aphorism MP3
   const r1 = ctrl.playAphorism(APHORISMS[0], false);
   assert.equal(r1.ok, true);
-  assert.equal(createdAudios[0].src, './audio/la/001.mp3');
+  assert.equal(createdAudios[0].src, './audio/la/001.mp3?v4');
   assert.equal(createdAudios[0].paused, false);
 
   // 2. Starting vocal Gaudeamus MUST pause previous aphorism MP3 immediately
@@ -259,7 +260,7 @@ test('Lingua Medica brand, navigation order, SVG-only UI (zero emoji), typograph
   const filesToScan = [
     'index.html', 'css/design-system.css', 'js/app.js', 'js/icons.js',
     'js/state.js', 'js/speech.js', 'js/aphorisms-data.js',
-    'js/gaudeamus-data.js', 'js/gaudeamus-audio.js', 'docs/CORRECTIONS_LEDGER.md'
+    'js/gaudeamus-data.js', 'js/gaudeamus-glossary.js', 'js/gaudeamus-audio.js', 'docs/CORRECTIONS_LEDGER.md'
   ];
   for (const rel of filesToScan) {
     const content = fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -292,4 +293,30 @@ test('Zero mixed Cyrillic+Latin homoglyphs across all aphorisms and Gaudeamus', 
   }
   assert.equal(LatinState.sanitizeState({ semester: 'sem2', range: '201-215' }).range, '201-216');
   assert.equal(LatinState.sanitizeState({ semester: 'all', range: 'extra-216' }).range, 'all');
+});
+
+test('Gaudeamus word-by-word glossary covers 100% of words across all 7 stanzas with accurate homonyms', () => {
+  const gaudDataText = fs.readFileSync(path.join(ROOT, 'js', 'gaudeamus-data.js'), 'utf8');
+  assert.ok(!/в разборе|файле разбора|в пении и разборе|акцент разбора/i.test(gaudDataText), 'gaudeamus-data.js must not contain stale "разбор" wording');
+
+  let totalWords = 0;
+  for (const st of GAUDEAMUS) {
+    for (const ln of st.lines) {
+      const key = `${st.stanza}-${ln.lineNo}`;
+      const words = ln.plain.match(/[A-Za-zÀ-ÿĀ-ɏ]+/g) || [];
+      const entries = GAUD_GLOSSARY[key];
+      assert.ok(Array.isArray(entries), `Missing glossary array for ${key}`);
+      assert.equal(entries.length, words.length, `Word count mismatch for ${key}`);
+      for (const e of entries) {
+        assert.ok(e.w && e.ctx && e.dict && e.pos && e.form && e.tr, `Incomplete glossary entry in ${key}: ${JSON.stringify(e)}`);
+        totalWords++;
+      }
+    }
+  }
+  assert.equal(totalWords, 99);
+  // Homonyms & key academic checks
+  assert.match(GAUD_GLOSSARY['2-5'][0].dict, /hic, haec, hoc/); // Hos (demonstrative pronoun)
+  assert.match(GAUD_GLOSSARY['6-5'][2].pos, /наречие/); // hic (adverb "here")
+  assert.match(GAUD_GLOSSARY['3-2'][0].usage, /brévi/i); // Breve / Brevi note
+  assert.match(GAUD_GLOSSARY['7-4'][1].w, /antibúrschĭus/i);
 });

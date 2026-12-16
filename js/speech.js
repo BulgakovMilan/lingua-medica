@@ -7,16 +7,18 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
+  const AUDIO_VER = 'v4';
+
   function formatId3(id) {
     return String(id).padStart(3, '0');
   }
 
   function getAphorismAudioPath(id) {
-    return `./audio/la/${formatId3(id)}.mp3`;
+    return `./audio/la/${formatId3(id)}.mp3?${AUDIO_VER}`;
   }
 
   function getGaudeamusReadPath(stanzaNo, lineNo) {
-    return `./audio/gaud-read/s${stanzaNo}-l${lineNo}.mp3`;
+    return `./audio/gaud-read/s${stanzaNo}-l${lineNo}.mp3?${AUDIO_VER}`;
   }
 
   function pickRuVoice(voices) {
@@ -35,8 +37,8 @@
 
   /**
    * Unified single-source audio engine for Lingua Medica:
-   * - Plays studio pre-rendered medical Latin MP3s (Silero v5 RU with explicit '+' stress)
-   *   for all 216 aphorisms and 35 Gaudeamus normative lines (lazy-loaded on click).
+   * - Plays studio pre-rendered medical Latin MP3s (Silero v3_1 RU warm male voice 'aidar'
+   *   with explicit '+' stress and warm mastering) for all 216 aphorisms and 35 Gaudeamus lines.
    * - Plays real Public Domain archival vocal recordings for Gaudeamus with exact
    *   [start, end] range playback, looping, seeking, and live line tracking.
    * - Uses system ru-RU speechSynthesis ONLY for Russian translations and as an honest
