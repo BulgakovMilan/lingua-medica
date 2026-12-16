@@ -89,9 +89,10 @@
     openCardDrawers: {},
     openNoteIds: {},
     gaudOpenNoteKeys: {},
+    gaudLineGlossary: {},
     gaudPlayerOptsOpen: false,
     gaudTextOptsOpen: false,
-    activeWord: null,
+    activeWordKey: null,
     activeSingingKey: null,
     activeVocalTrackId: 'loc1917',
     gaudAutoPausedByUser: false,
@@ -209,7 +210,7 @@
   }
 
   function setBackgroundInert(isInert) {
-    const ids = ['app-header', 'top', 'floating-learn-bar', 'tts-player-bar', 'resume-bar', 'gaud-follow-pill', 'gaud-word-card'];
+    const ids = ['app-header', 'top', 'floating-learn-bar', 'tts-player-bar', 'resume-bar', 'gaud-follow-pill'];
     ids.forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;
@@ -263,15 +264,11 @@
       const bar = document.getElementById('tts-player-bar');
       const lbl = document.getElementById('tts-now-playing');
       if (lbl) lbl.textContent = label || 'Воспроизведение…';
-      if (bar) {
-        bar.classList.remove('hidden');
-        document.documentElement.style.setProperty('--word-sheet-offset', '72px');
-      }
+      if (bar) bar.classList.remove('hidden');
     },
     onHideBar: () => {
       const bar = document.getElementById('tts-player-bar');
       if (bar) bar.classList.add('hidden');
-      document.documentElement.style.setProperty('--word-sheet-offset', '0px');
       if (speechCtrl.getState().activeKind !== 'vocal') {
         setActiveSingingHighlight(null);
       }
@@ -343,8 +340,7 @@
     const pill = document.getElementById('gaud-follow-pill');
     if (!pill) return;
     const st = speechCtrl.getState();
-    const sheetBlocking = !!(app.activeWord && window.innerWidth < 768);
-    const show = app.tab === 'gaudeamus' && st.activeKind === 'vocal' && !st.isPaused && app.gaudAutoPausedByUser && !sheetBlocking;
+    const show = app.tab === 'gaudeamus' && st.activeKind === 'vocal' && !st.isPaused && app.gaudAutoPausedByUser;
     pill.classList.toggle('hidden', !show);
   }
 
@@ -474,9 +470,6 @@
     setHtml('ico-resume-slot', ICO.svg('book-open', 'lm-ico lm-ico-sm'));
     setHtml('ico-follow-slot', ICO.svg('target', 'lm-ico lm-ico-sm'));
     setHtml('ico-gaud-opts-slot', ICO.svg('sliders', 'lm-ico lm-ico-sm'));
-    setHtml('gw-close', ICO.svg('x', 'lm-ico'));
-    setHtml('gw-prev', `${ICO.svg('arrow-left', 'lm-ico lm-ico-sm')}<span>Пред.</span>`);
-    setHtml('gw-next', `<span>След.</span>${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}`);
     setHtml('btn-mobile-more', ICO.svg('more', 'lm-ico'));
     setHtml('learn-search-clear', ICO.svg('x', 'lm-ico lm-ico-sm'));
     setHtml('btn-resume-dismiss', ICO.svg('x', 'lm-ico lm-ico-sm'));
@@ -1877,29 +1870,14 @@
   }
 
   // ==========================================================================
-  // TAB 4: GAUDEAMUS — Quiet 2-Col Lines + Interactive Word-by-Word Glossary
+  // TAB 4: GAUDEAMUS — Per-Line Word-by-Word Translation & Clean Note Chips
   // ==========================================================================
-  function renderGrammarTable(title, headers, rows) {
-    if (!rows || !rows.length) return '';
-    return `
-      <div style="margin-top:10px;">
-        <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent-text);">${escapeHtml(title)}</div>
-        <div class="lm-table-wrap">
-          <table class="lm-table">
-            <thead><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
-            <tbody>
-              ${rows.map(r => `<tr>${r.map((cell, ci) => `<td class="${ci < r.length - 1 ? 'font-latin' : ''}">${ci < r.length - 1 ? formatLatinText(cell) : escapeHtml(cell)}</td>`).join('')}</tr>`).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>`;
-  }
-
   // Tokenize Latin line into clickable words while keeping ALL punctuation & (bis) outside buttons (+0px height!)
   // Uses Unicode property escapes \p{L}[\p{L}\p{M}]* so precomposed NFC macron+acute (ḗ U+1E17, ṓ U+1E53) NEVER split words!
   function buildInteractiveLatinHtml(displayLa, stanzaNo, lineNo) {
     const key = `${stanzaNo}-${lineNo}`;
     const entries = GAUD_GLOSSARY[key] || [];
+    const glState = app.gaudLineGlossary[key] || null;
     const normStr = String(displayLa || '').normalize('NFC');
     const rx = /\p{L}[\p{L}\p{M}]*/gu;
     let out = '';
@@ -1910,10 +1888,10 @@
       if (m.index > lastIdx) out += escapeHtml(normStr.slice(lastIdx, m.index));
       const tok = m[0];
       const entry = entries[wordIdx];
-      const isSelected = app.activeWord &&
-        app.activeWord.stanza === stanzaNo &&
-        app.activeWord.lineNo === lineNo &&
-        app.activeWord.wordIdx === wordIdx;
+      const isSelected = !!(glState && (
+        (glState.mode === 'word' && glState.wordIdx === wordIdx) ||
+        (glState.mode === 'all' && glState.highlightIdx === wordIdx)
+      ));
       const wordTitle = (entry && !(app.gaudMode === 'hide-ru' && !app.gaudRevealedLines[key]))
         ? ` title="${escapeHtml(entry.ctx)}"`
         : '';
@@ -1933,122 +1911,114 @@
     return out;
   }
 
-  function closeWordCard(returnFocus) {
-    const prev = app.activeWord;
-    app.activeWord = null;
-    const card = document.getElementById('gaud-word-card');
-    if (card) card.classList.add('hidden');
-    document.querySelectorAll('#gaud-container .lm-word-btn.is-selected').forEach(el => el.classList.remove('is-selected'));
-    updateFollowPill();
-    if (returnFocus && prev && prev.anchorEl && document.contains(prev.anchorEl)) {
-      try { prev.anchorEl.focus({ preventScroll: true }); } catch (e) {}
-    }
-  }
-
-  function positionWordCard() {
-    const card = document.getElementById('gaud-word-card');
-    if (!card || card.classList.contains('hidden') || !app.activeWord) return;
-    if (window.innerWidth < 768) {
-      card.style.left = '';
-      card.style.top = '';
-      return;
-    }
-    const anchor = app.activeWord.anchorEl;
-    if (!anchor || !document.contains(anchor)) { closeWordCard(false); return; }
-    const ar = anchor.getBoundingClientRect();
-    const hdr = document.getElementById('app-header');
-    const vPlayer = document.getElementById('gaud-vocal-player');
-    const hdrBottom = hdr ? hdr.getBoundingClientRect().bottom : 117;
-    const playerBottom = (vPlayer && vPlayer.offsetParent !== null) ? vPlayer.getBoundingClientRect().bottom : 0;
-    const minTop = Math.max(hdrBottom, playerBottom) + 8;
-    if (ar.bottom < minTop || ar.top > window.innerHeight - 12) {
-      closeWordCard(false);
-      return;
-    }
-    const cw = Math.min(330, window.innerWidth - 24);
-    const ch = card.offsetHeight || 220;
-    let left = Math.round(ar.left + ar.width / 2 - cw / 2);
-    left = Math.max(12, Math.min(window.innerWidth - cw - 12, left));
-    let top = Math.round(ar.bottom + 8);
-    if (top + ch > window.innerHeight - 12 && ar.top - ch - 8 >= minTop) {
-      top = Math.round(ar.top - ch - 8);
-    } else if (top + ch > window.innerHeight - 12) {
-      top = Math.max(minTop, window.innerHeight - ch - 12);
-    }
-    card.style.left = `${left}px`;
-    card.style.top = `${top}px`;
-  }
-
-  function openWordCard(stanzaNo, lineNo, wordIdx, anchorEl) {
-    const key = `${stanzaNo}-${lineNo}`;
-    const entries = GAUD_GLOSSARY[key];
-    if (!entries || !entries[wordIdx]) return;
-    const entry = entries[wordIdx];
-
+  function markGaudWordTipSeen() {
     if (!app.gaudWordTipSeen) {
       app.gaudWordTipSeen = true;
       const tip = document.getElementById('gaud-word-tip');
       if (tip) tip.classList.add('hidden');
       saveState();
     }
+  }
 
-    document.querySelectorAll('#gaud-container .lm-word-btn.is-selected').forEach(el => el.classList.remove('is-selected'));
-    const realAnchor = anchorEl || document.querySelector(`#gaud-container [data-gaud-word="${key}:${wordIdx}"]`);
-    if (realAnchor) realAnchor.classList.add('is-selected');
-
-    const lineHiddenRu = app.gaudMode === 'hide-ru' && !app.gaudRevealedLines[key];
-    app.activeWord = { stanza: stanzaNo, lineNo, wordIdx, anchorEl: realAnchor, revealedInHideRu: false };
-
-    const card = document.getElementById('gaud-word-card');
-    if (!card) return;
-    document.getElementById('gw-word-title').innerHTML = formatLatinText(entry.w);
-    document.getElementById('gw-word-tr').innerHTML = entry.tr ? `[${formatTranscription(entry.tr)}]` : '';
-
-    const hintBadge = document.getElementById('gw-hint-badge');
-    const meaningWrap = document.getElementById('gw-meaning-wrap');
-    const maskedPrompt = document.getElementById('gw-masked-prompt');
-    const grammarDet = document.getElementById('gw-grammar-details');
-
-    document.getElementById('gw-ctx').textContent = entry.ctx;
-    const idiomEl = document.getElementById('gw-idiom');
-    if (entry.idiom) {
-      idiomEl.textContent = entry.idiom;
-      idiomEl.classList.remove('hidden');
-    } else {
-      idiomEl.classList.add('hidden');
-    }
-
-    document.getElementById('gw-grammar-body').innerHTML = `
+  function buildWordGrammarBodyHtml(entry) {
+    return `
       <div><strong>Словарная форма:</strong> <span class="font-latin">${formatLatinText(entry.dict)}</span></div>
       <div><strong>Часть речи:</strong> ${escapeHtml(entry.pos)}</div>
       <div><strong>Форма в строке:</strong> ${escapeHtml(entry.form)}</div>
       ${entry.usage ? `<div>${formatLatinText(entry.usage)}</div>` : ''}
     `;
-    if (grammarDet) grammarDet.open = false;
+  }
 
-    if (lineHiddenRu) {
-      hintBadge.classList.remove('hidden');
-      meaningWrap.classList.add('hidden');
-      maskedPrompt.classList.remove('hidden');
-      if (grammarDet) grammarDet.classList.add('hidden');
-      document.getElementById('gw-masked-grammar').textContent = `${entry.pos} · ${entry.form}`;
-    } else {
-      hintBadge.classList.add('hidden');
-      meaningWrap.classList.remove('hidden');
-      maskedPrompt.classList.add('hidden');
-      if (grammarDet) grammarDet.classList.remove('hidden');
+  function buildLineGlossaryHtml(st, line, key, hideRu) {
+    const glState = app.gaudLineGlossary[key];
+    const entries = GAUD_GLOSSARY[key] || [];
+    if (!glState || !entries.length) return '';
+
+    const masked = hideRu && !glState.revealedInHideRu;
+
+    if (glState.mode === 'word') {
+      const wi = Math.max(0, Math.min(entries.length - 1, glState.wordIdx || 0));
+      const entry = entries[wi];
+      return `
+        <div class="lm-line-glossary" role="region" aria-label="Перевод слова строки ${st.stanza}.${line.lineNo}">
+          <div class="lm-gloss-head">
+            <div class="lm-gloss-row-head">
+              <span class="lm-word-card-word font-latin">${formatLatinText(entry.w)}</span>
+              ${entry.tr ? `<span class="lm-word-card-tr">[${formatTranscription(entry.tr)}]</span>` : ''}
+            </div>
+            <button type="button" data-gaud-gloss-close="${key}" class="lm-icon-btn" style="margin:-6px -6px -6px 0;" aria-label="Скрыть перевод слова">
+              ${ICO.svg('x', 'lm-ico lm-ico-sm')}
+            </button>
+          </div>
+          ${masked ? `
+            <div class="lm-word-hint-badge">Подсказка · перевод строки скрыт</div>
+            <div class="lm-word-card-meta">${escapeHtml(entry.pos)} · ${escapeHtml(entry.form)}</div>
+            <button type="button" data-gaud-gloss-reveal="${key}" class="lm-btn lm-btn-surface" style="align-self:flex-start;">Показать перевод слова</button>
+          ` : `
+            ${hideRu ? '<div class="lm-word-hint-badge">Подсказка · перевод строки скрыт</div>' : ''}
+            <div class="lm-word-card-ctx">${escapeHtml(entry.ctx)}</div>
+            ${entry.idiom ? `<div class="lm-word-card-idiom">${escapeHtml(entry.idiom)}</div>` : ''}
+            <details class="lm-details lm-word-details">
+              <summary>Грамматика и словарная форма</summary>
+              <div class="lm-word-grammar-body">${buildWordGrammarBodyHtml(entry)}</div>
+            </details>
+          `}
+          <div class="lm-word-card-nav">
+            <div class="lm-word-nav-group">
+              <button type="button" data-gaud-gloss-step="${key}:-1" class="lm-word-nav-btn" ${wi <= 0 ? 'disabled' : ''} aria-label="Предыдущее слово в строке">
+                ${ICO.svg('arrow-left', 'lm-ico lm-ico-sm')}<span>Пред.</span>
+              </button>
+              <span class="lm-word-nav-pos">${wi + 1} / ${entries.length}</span>
+              <button type="button" data-gaud-gloss-step="${key}:1" class="lm-word-nav-btn" ${wi >= entries.length - 1 ? 'disabled' : ''} aria-label="Следующее слово в строке">
+                <span>След.</span>${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}
+              </button>
+            </div>
+            <button type="button" data-gaud-gloss-all="${key}" class="lm-word-nav-btn">Все (${entries.length})</button>
+          </div>
+        </div>`;
     }
 
-    const prevBtn = document.getElementById('gw-prev');
-    const nextBtn = document.getElementById('gw-next');
-    const posEl = document.getElementById('gw-pos');
-    if (prevBtn) prevBtn.disabled = wordIdx <= 0;
-    if (nextBtn) nextBtn.disabled = wordIdx >= entries.length - 1;
-    if (posEl) posEl.textContent = `Слово ${wordIdx + 1} из ${entries.length}`;
-
-    card.classList.remove('hidden');
-    updateFollowPill();
-    positionWordCard();
+    // Mode 'all': full per-line word-by-word translation directly under THIS line!
+    return `
+      <div class="lm-line-glossary" role="region" aria-label="Пословный перевод строки ${st.stanza}.${line.lineNo}">
+        <div class="lm-gloss-head">
+          <span class="lm-gloss-title-label">Пословный перевод строки</span>
+          <button type="button" data-gaud-gloss-close="${key}" class="lm-icon-btn" style="margin:-6px -6px -6px 0;" aria-label="Свернуть пословный перевод строки ${st.stanza}.${line.lineNo}">
+            ${ICO.svg('x', 'lm-ico lm-ico-sm')}
+          </button>
+        </div>
+        ${masked ? `
+          <div class="lm-word-hint-badge">Подсказка · литературный перевод строки скрыт</div>
+          <div class="lm-gloss-list">
+            ${entries.map((entry, idx) => `
+              <div class="lm-gloss-row ${glState.highlightIdx === idx ? 'is-highlighted' : ''}">
+                <div class="lm-gloss-row-head">
+                  <span class="lm-word-card-word font-latin">${formatLatinText(entry.w)}</span>
+                  <span class="lm-word-card-meta">${escapeHtml(entry.pos)} · ${escapeHtml(entry.form)}</span>
+                </div>
+              </div>`).join('')}
+          </div>
+          <button type="button" data-gaud-gloss-reveal="${key}" class="lm-btn lm-btn-surface" style="align-self:flex-start;">Показать переводы слов строки</button>
+        ` : `
+          ${hideRu ? '<div class="lm-word-hint-badge">Подсказка · литературный перевод строки скрыт</div>' : ''}
+          <div class="lm-gloss-list">
+            ${entries.map((entry, idx) => `
+              <div class="lm-gloss-row ${glState.highlightIdx === idx ? 'is-highlighted' : ''}">
+                <div class="lm-gloss-row-head">
+                  <span class="lm-word-card-word font-latin">${formatLatinText(entry.w)}</span>
+                  ${entry.tr ? `<span class="lm-word-card-tr">[${formatTranscription(entry.tr)}]</span>` : ''}
+                  <span style="color:var(--muted);">—</span>
+                  <span class="lm-word-card-ctx">${escapeHtml(entry.ctx)}</span>
+                </div>
+                ${entry.idiom ? `<div class="lm-word-card-idiom">${escapeHtml(entry.idiom)}</div>` : ''}
+                <details class="lm-details lm-word-details" ${glState.highlightIdx === idx ? 'open' : ''}>
+                  <summary>Грамматика и словарная форма</summary>
+                  <div class="lm-word-grammar-body">${buildWordGrammarBodyHtml(entry)}</div>
+                </details>
+              </div>`).join('')}
+          </div>
+        `}
+      </div>`;
   }
 
   function buildGaudeamusLineHtml(st, line, audioSt) {
@@ -2058,6 +2028,9 @@
     const hideLa = app.gaudMode === 'train-la' && !peeked;
     const hideRu = app.gaudMode === 'hide-ru' && !peeked;
     const noteOpen = !!app.gaudOpenNoteKeys[key];
+    const entries = GAUD_GLOSSARY[key] || [];
+    const glState = app.gaudLineGlossary[key] || null;
+    const glossAllOpen = !!(glState && glState.mode === 'all');
 
     let displayLa = line.latin;
     if (app.gaudShowStress) {
@@ -2068,26 +2041,27 @@
     const displayTr = app.gaudShowDocxAccents ? line.tr : (line.normativeTr || line.tr);
     const bisText = line.bisSlide ? ' (bis)' : '';
     const hasNote = !!(line.singingNote || (st.stanza === 3 && line.lineNo === 2) || (st.stanza === 4 && line.lineNo === 4));
+    const showLineBar = (!hideLa && entries.length > 0) || hasNote;
 
     return `
       <div class="lm-gaud-line ${app.activeSingingKey === singKey ? 'is-singing' : ''}" data-gaud-line="${singKey}">
-        <div class="lm-gaud-line-main">
-          ${hideLa ? `
-            <button type="button" data-gaud-peek="${key}" aria-expanded="false" class="lm-hidden-trigger" style="margin-bottom:4px;">
-              <span style="display:inline-flex;align-items:center;gap:6px;">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Показать строку ${line.lineNo}</span></span>
-              ${ICO.svg('eye', 'lm-ico lm-ico-sm')}
-            </button>
-          ` : `
-            <div>
-              <div class="lm-gaud-line-la">${buildInteractiveLatinHtml(displayLa, st.stanza, line.lineNo)}${bisText ? `<span style="font-family:var(--font-ui);font-size:11.5px;font-weight:700;color:var(--accent-text);">${bisText}</span>` : ''}</div>
-              <div class="tr-line">[${formatTranscription(displayTr)}]</div>
-              ${app.gaudMode === 'train-la' ? `<button type="button" data-gaud-peek="${key}" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть строку</span></button>` : ''}
-            </div>
-          `}
+        <div class="lm-gaud-line-top">
+          <div class="lm-gaud-line-main">
+            ${hideLa ? `
+              <button type="button" data-gaud-peek="${key}" aria-expanded="false" class="lm-hidden-trigger" style="margin-bottom:4px;">
+                <span style="display:inline-flex;align-items:center;gap:6px;">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Показать строку ${line.lineNo}</span></span>
+                ${ICO.svg('eye', 'lm-ico lm-ico-sm')}
+              </button>
+            ` : `
+              <div>
+                <div class="lm-gaud-line-la">${buildInteractiveLatinHtml(displayLa, st.stanza, line.lineNo)}${bisText ? `<span style="font-family:var(--font-ui);font-size:11.5px;font-weight:700;color:var(--accent-text);">${bisText}</span>` : ''}</div>
+                <div class="tr-line">[${formatTranscription(displayTr)}]</div>
+                ${app.gaudMode === 'train-la' ? `<button type="button" data-gaud-peek="${key}" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть строку</span></button>` : ''}
+              </div>
+            `}
 
-          <div class="lm-gaud-line-ru-row">
             ${hideRu ? `
-              <button type="button" data-gaud-peek="${key}" aria-expanded="false" class="lm-hidden-trigger" style="margin:4px 0 0;flex:1 1 auto;">
+              <button type="button" data-gaud-peek="${key}" aria-expanded="false" class="lm-hidden-trigger" style="margin:6px 0 0;">
                 <span style="display:inline-flex;align-items:center;gap:6px;">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Показать перевод</span></span>
                 ${ICO.svg('eye', 'lm-ico lm-ico-sm')}
               </button>
@@ -2097,29 +2071,43 @@
                 ${app.gaudMode === 'hide-ru' ? `<div><button type="button" data-gaud-peek="${key}" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть перевод</span></button></div>` : ''}
               </div>
             `}
-            ${hasNote ? `
-              <button type="button" data-gaud-note="${key}" class="lm-gaud-note-btn ${noteOpen ? 'is-open' : ''}" aria-expanded="${noteOpen}" aria-label="Примечание к строке ${st.stanza}.${line.lineNo}" title="Различия нормативного ударения и пения">
-                ${ICO.svg('info', 'lm-ico lm-ico-sm')}
-              </button>` : ''}
           </div>
 
-          ${(hasNote && noteOpen) ? `
-            <div class="lm-inline-note">
-              ${line.singingNote ? `<div>${formatLatinText(line.singingNote)}</div>` : ''}
-              ${(st.stanza === 3 && line.lineNo === 2 && line.docxStressed) ? `<div style="margin-top:4px;">В учебном конспекте курса: <span class="font-latin" style="font-weight:600;">${formatLatinText(line.docxStressed)}</span></div>` : ''}
-              ${(st.stanza === 4 && line.lineNo === 4 && line.docxStressed) ? `<div style="margin-top:4px;">В учебном конспекте курса: <span class="font-latin" style="font-weight:600;">${formatLatinText(line.docxStressed)}</span></div>` : ''}
-            </div>` : ''}
+          <div class="lm-gaud-line-actions">
+            <button type="button" data-gaud-read-line="${singKey}" class="lm-line-ghost-btn" aria-label="Прочитать строку ${st.stanza}.${line.lineNo} (нормативная латынь)" title="Прочитать строку">
+              ${ICO.svg('volume-2', 'lm-ico')}
+            </button>
+            ${audioSt.vocalAvailable ? `
+              <button type="button" data-gaud-sing-line="${singKey}" class="lm-line-ghost-btn is-vocal" aria-label="Как поётся строка ${st.stanza}.${line.lineNo}" title="Как поётся строка">
+                ${ICO.svg('music', 'lm-ico')}
+              </button>` : ''}
+          </div>
         </div>
 
-        <div class="lm-gaud-line-actions">
-          <button type="button" data-gaud-read-line="${singKey}" class="lm-line-ghost-btn" aria-label="Прочитать строку ${st.stanza}.${line.lineNo} (нормативная латынь)" title="Прочитать строку">
-            ${ICO.svg('volume-2', 'lm-ico')}
-          </button>
-          ${audioSt.vocalAvailable ? `
-            <button type="button" data-gaud-sing-line="${singKey}" class="lm-line-ghost-btn is-vocal" aria-label="Как поётся строка ${st.stanza}.${line.lineNo}" title="Как поётся строка">
-              ${ICO.svg('music', 'lm-ico')}
-            </button>` : ''}
-        </div>
+        ${showLineBar ? `
+          <div class="lm-gaud-line-bar">
+            ${(!hideLa && entries.length > 0) ? `
+              <button type="button" data-gaud-gloss-toggle="${key}" aria-expanded="${glossAllOpen}" class="lm-line-chip ${glossAllOpen ? 'is-open' : ''} ${hideRu && !glossAllOpen ? 'is-masked' : ''}">
+                ${hideRu && !glossAllOpen ? ICO.svg('eye-off', 'lm-ico lm-ico-sm') : ICO.svg('book-open', 'lm-ico lm-ico-sm')}
+                <span>Пословно (${entries.length})</span>
+                <span class="lm-chip-chev" aria-hidden="true"></span>
+              </button>` : ''}
+            ${hasNote ? `
+              <button type="button" data-gaud-note="${key}" aria-expanded="${noteOpen}" class="lm-line-chip ${noteOpen ? 'is-open' : ''}" title="Различия нормативного ударения и пения">
+                ${ICO.svg('info', 'lm-ico lm-ico-sm')}
+                <span>Примечание</span>
+                <span class="lm-chip-chev" aria-hidden="true"></span>
+              </button>` : ''}
+          </div>` : ''}
+
+        ${!hideLa ? buildLineGlossaryHtml(st, line, key, hideRu) : ''}
+
+        ${(hasNote && noteOpen) ? `
+          <div class="lm-inline-note" style="margin-top:0;">
+            ${line.singingNote ? `<div>${formatLatinText(line.singingNote)}</div>` : ''}
+            ${(st.stanza === 3 && line.lineNo === 2 && line.docxStressed) ? `<div style="margin-top:4px;">В учебном конспекте курса: <span class="font-latin" style="font-weight:600;">${formatLatinText(line.docxStressed)}</span></div>` : ''}
+            ${(st.stanza === 4 && line.lineNo === 4 && line.docxStressed) ? `<div style="margin-top:4px;">В учебном конспекте курса: <span class="font-latin" style="font-weight:600;">${formatLatinText(line.docxStressed)}</span></div>` : ''}
+          </div>` : ''}
       </div>`;
   }
 
@@ -2136,17 +2124,12 @@
     existing.innerHTML = fresh.innerHTML;
     if (focusSelector) {
       const target = existing.querySelector(focusSelector);
-      if (target) target.focus({ preventScroll: true });
+      if (target) try { target.focus({ preventScroll: true }); } catch (e) {}
     }
   }
 
   function renderGaudeamus() {
-    closeWordCard(false);
     const container = document.getElementById('gaud-container');
-    const openGrammarStanzas = new Set(
-      Array.from(container.querySelectorAll('article[data-stanza] details[data-kind="grammar"][open]'))
-        .map(d => Number(d.closest('article').dataset.stanza))
-    );
     const list = app.gaudActiveStanza === 0
       ? GAUDEAMUS
       : GAUDEAMUS.filter(st => st.stanza === app.gaudActiveStanza);
@@ -2181,22 +2164,12 @@
             </div>
           </div>
 
-          ${(listIdx === 0 && !app.gaudWordTipSeen && app.gaudMode !== 'train-la') ? `<div id="gaud-word-tip" class="lm-gaud-word-tip">Нажмите на латинское слово — откроется его перевод.</div>` : ''}
+          ${(listIdx === 0 && !app.gaudWordTipSeen && app.gaudMode !== 'train-la') ? `<div id="gaud-word-tip" class="lm-gaud-word-tip">Нажмите на любое слово в строке или кнопку «Пословно», чтобы увидеть перевод слов этой строки.</div>` : ''}
           ${!audioSt.vocalAvailable ? `<div style="margin-bottom:8px;font-size:12.5px;color:var(--muted);">Открытой вокальной записи 6-го куплета нет — доступно нормативное учебное чтение.</div>` : ''}
 
           <div class="lm-gaud-lines">
             ${st.lines.map(line => buildGaudeamusLineHtml(st, line, audioSt)).join('')}
           </div>
-
-          <details class="lm-details" data-kind="grammar" ${openGrammarStanzas.has(st.stanza) ? 'open' : ''} style="margin-top:8px;">
-            <summary>Словарь и грамматический разбор куплета</summary>
-            <div class="lm-details-body">
-              ${renderGrammarTable('Существительные', ['Nom.', 'Gen.', 'Род', 'Перевод'], st.grammar.nouns)}
-              ${renderGrammarTable('Прилагательные', ['M', 'F', 'N', 'Перевод'], st.grammar.adjectives)}
-              ${renderGrammarTable('Глаголы', ['Praesens', 'Perfectum', 'Supinum', 'Infinitivus', 'Спр.', 'Перевод'], st.grammar.verbs)}
-              ${renderGrammarTable('Прочее', ['Слово', 'Перевод'], st.grammar.other)}
-            </div>
-          </details>
         </article>`;
     }).join('');
   }
@@ -2230,11 +2203,11 @@
           <div style="display:flex;flex-direction:column;gap:6px;">
             ${examples.map(ex => `
               <button type="button" data-phon-play="${ex.id}" class="lm-phon-ex" aria-label="Прослушать #${ex.id} ${escapeHtml(ex.plain)}">
-                <div style="min-width:0;overflow:hidden;">
+                <div style="flex:1 1 auto;min-width:0;overflow:hidden;">
                   <div class="font-latin" style="font-size:14.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">#${ex.id} · ${formatLatinText(ex.latin)}</div>
                   <div class="tr-line" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">[${formatTranscription(ex.tr)}]</div>
                 </div>
-                <span class="lm-icon-btn" style="min-width:36px;min-height:36px;pointer-events:none;">${ICO.svg('volume-2', 'lm-ico lm-ico-sm')}</span>
+                <span class="lm-icon-btn" style="min-width:36px;min-height:36px;flex-shrink:0;pointer-events:none;">${ICO.svg('volume-2', 'lm-ico lm-ico-sm')}</span>
               </button>`).join('')}
           </div>
         </div>`;
@@ -2349,7 +2322,6 @@
       hideResumeBar();
       hideToast();
     }
-    closeWordCard(false);
     closeGaudPopovers();
     if (app.tab === 'exam' && newTab !== 'exam') stopExamTimer();
     app.tab = newTab;
@@ -2895,15 +2867,6 @@
     if (app.gaudTextOptsOpen && e.target && e.target.isConnected && !e.target.closest('.lm-gaud-text-opts-wrap')) {
       closeGaudPopovers();
     }
-    if (app.activeWord && e.target && e.target.isConnected &&
-      !e.target.closest('#gaud-word-card') &&
-      !e.target.closest('.lm-word-btn') &&
-      !e.target.closest('#tts-player-bar') &&
-      !e.target.closest('#gaud-vocal-player') &&
-      !e.target.closest('.lm-gaud-line-actions')
-    ) {
-      closeWordCard(false);
-    }
   });
 
   // Practice listeners + WAI-ARIA tablist arrow navigation (LM-R1-07)
@@ -3384,6 +3347,8 @@
     if (!btn) return;
     app.gaudMode = btn.dataset.gaudMode;
     app.gaudRevealedLines = {};
+    app.gaudLineGlossary = {};
+    app.activeWordKey = null;
     syncControlsFromState();
     saveState();
     renderGaudeamus();
@@ -3412,45 +3377,95 @@
     renderGaudeamus();
   });
 
-  // Interactive Word Translation Card Listeners
-  document.getElementById('gw-close').addEventListener('click', () => closeWordCard(true));
-  document.getElementById('gw-reveal-word').addEventListener('click', () => {
-    if (!app.activeWord) return;
-    app.activeWord.revealedInHideRu = true;
-    const meaningWrap = document.getElementById('gw-meaning-wrap');
-    const maskedPrompt = document.getElementById('gw-masked-prompt');
-    const grammarDet = document.getElementById('gw-grammar-details');
-    if (meaningWrap) meaningWrap.classList.remove('hidden');
-    if (maskedPrompt) maskedPrompt.classList.add('hidden');
-    if (grammarDet) grammarDet.classList.remove('hidden');
-    requestAnimationFrame(positionWordCard);
-  });
-  const stepActiveWord = (delta) => {
-    if (!app.activeWord) return;
-    const { stanza, lineNo, wordIdx } = app.activeWord;
-    const entries = GAUD_GLOSSARY[`${stanza}-${lineNo}`] || [];
-    const nextIdx = wordIdx + delta;
+  const stepActiveInlineWord = (key, delta) => {
+    const glState = app.gaudLineGlossary[key];
+    if (!glState || glState.mode !== 'word') return;
+    const entries = GAUD_GLOSSARY[key] || [];
+    const nextIdx = (glState.wordIdx || 0) + delta;
     if (nextIdx < 0 || nextIdx >= entries.length) return;
-    openWordCard(stanza, lineNo, nextIdx, null);
+    app.gaudLineGlossary[key] = { mode: 'word', wordIdx: nextIdx, revealedInHideRu: false };
+    app.activeWordKey = key;
+    const [sn, lno] = key.split('-').map(Number);
+    patchGaudeamusLine(sn, lno, `[data-gaud-word="${key}:${nextIdx}"]`);
   };
-  document.getElementById('gw-prev').addEventListener('click', () => stepActiveWord(-1));
-  document.getElementById('gw-next').addEventListener('click', () => stepActiveWord(1));
-  document.getElementById('gw-grammar-details').addEventListener('toggle', () => {
-    if (app.activeWord && window.innerWidth >= 768) requestAnimationFrame(positionWordCard);
-  });
 
   document.getElementById('gaud-container').addEventListener('click', e => {
     const wordBtn = e.target.closest('[data-gaud-word]');
     if (wordBtn) {
-      e.stopPropagation();
       const [key, idxStr] = wordBtn.dataset.gaudWord.split(':');
       const [sn, lno] = key.split('-').map(Number);
       const wi = Number(idxStr);
-      if (app.activeWord && app.activeWord.stanza === sn && app.activeWord.lineNo === lno && app.activeWord.wordIdx === wi) {
-        closeWordCard(false);
+      markGaudWordTipSeen();
+      const cur = app.gaudLineGlossary[key];
+      if (cur && cur.mode === 'all') {
+        cur.highlightIdx = cur.highlightIdx === wi ? null : wi;
+        app.activeWordKey = key;
+      } else if (cur && cur.mode === 'word' && cur.wordIdx === wi) {
+        delete app.gaudLineGlossary[key];
+        if (app.activeWordKey === key) app.activeWordKey = null;
       } else {
-        openWordCard(sn, lno, wi, wordBtn);
+        app.gaudLineGlossary[key] = { mode: 'word', wordIdx: wi, revealedInHideRu: false };
+        app.activeWordKey = key;
       }
+      patchGaudeamusLine(sn, lno, `[data-gaud-word="${key}:${wi}"]`);
+      return;
+    }
+    const glossToggle = e.target.closest('[data-gaud-gloss-toggle]');
+    if (glossToggle) {
+      const key = glossToggle.dataset.gaudGlossToggle;
+      const [sn, lno] = key.split('-').map(Number);
+      markGaudWordTipSeen();
+      const cur = app.gaudLineGlossary[key];
+      if (cur && cur.mode === 'all') {
+        delete app.gaudLineGlossary[key];
+        if (app.activeWordKey === key) app.activeWordKey = null;
+      } else {
+        app.gaudLineGlossary[key] = { mode: 'all', highlightIdx: null, revealedInHideRu: false };
+        app.activeWordKey = key;
+      }
+      patchGaudeamusLine(sn, lno, `[data-gaud-gloss-toggle="${key}"]`);
+      return;
+    }
+    const glossAll = e.target.closest('[data-gaud-gloss-all]');
+    if (glossAll) {
+      const key = glossAll.dataset.gaudGlossAll;
+      const [sn, lno] = key.split('-').map(Number);
+      const cur = app.gaudLineGlossary[key];
+      app.gaudLineGlossary[key] = {
+        mode: 'all',
+        highlightIdx: (cur && typeof cur.wordIdx === 'number') ? cur.wordIdx : null,
+        revealedInHideRu: !!(cur && cur.revealedInHideRu)
+      };
+      patchGaudeamusLine(sn, lno, `[data-gaud-gloss-toggle="${key}"]`);
+      return;
+    }
+    const glossStep = e.target.closest('[data-gaud-gloss-step]');
+    if (glossStep) {
+      const [key, dStr] = glossStep.dataset.gaudGlossStep.split(':');
+      stepActiveInlineWord(key, Number(dStr));
+      return;
+    }
+    const glossReveal = e.target.closest('[data-gaud-gloss-reveal]');
+    if (glossReveal) {
+      const key = glossReveal.dataset.gaudGlossReveal;
+      const [sn, lno] = key.split('-').map(Number);
+      if (app.gaudLineGlossary[key]) {
+        app.gaudLineGlossary[key].revealedInHideRu = true;
+        patchGaudeamusLine(sn, lno, `[data-gaud-gloss-close="${key}"]`);
+      }
+      return;
+    }
+    const glossClose = e.target.closest('[data-gaud-gloss-close]');
+    if (glossClose) {
+      const key = glossClose.dataset.gaudGlossClose;
+      const [sn, lno] = key.split('-').map(Number);
+      const prev = app.gaudLineGlossary[key];
+      delete app.gaudLineGlossary[key];
+      if (app.activeWordKey === key) app.activeWordKey = null;
+      const focusSel = (prev && prev.mode === 'word')
+        ? `[data-gaud-word="${key}:${prev.wordIdx || 0}"]`
+        : `[data-gaud-gloss-toggle="${key}"]`;
+      patchGaudeamusLine(sn, lno, focusSel);
       return;
     }
     const readSt = e.target.closest('[data-gaud-read-stanza]');
@@ -3542,8 +3557,8 @@
     if (peekBtn) {
       const key = peekBtn.dataset.gaudPeek;
       const [sn, lno] = key.split('-').map(Number);
-      if (app.activeWord && app.activeWord.stanza === sn && app.activeWord.lineNo === lno) {
-        closeWordCard(false);
+      if (app.gaudLineGlossary[key]) {
+        app.gaudLineGlossary[key].revealedInHideRu = false;
       }
       if (app.gaudRevealedLines[key]) delete app.gaudRevealedLines[key];
       else app.gaudRevealedLines[key] = true;
@@ -3686,7 +3701,18 @@
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       if (activeModalEl) { closeModal(activeModalEl); return; }
-      if (app.activeWord) { closeWordCard(true); return; }
+      if (app.activeWordKey && app.gaudLineGlossary[app.activeWordKey]) {
+        const key = app.activeWordKey;
+        const prev = app.gaudLineGlossary[key];
+        delete app.gaudLineGlossary[key];
+        app.activeWordKey = null;
+        const [sn, lno] = key.split('-').map(Number);
+        const focusSel = (prev && prev.mode === 'word')
+          ? `[data-gaud-word="${key}:${prev.wordIdx || 0}"]`
+          : `[data-gaud-gloss-toggle="${key}"]`;
+        patchGaudeamusLine(sn, lno, focusSel);
+        return;
+      }
       if (app.gaudPlayerOptsOpen || app.gaudTextOptsOpen) { closeGaudPopovers(); return; }
       if (app.mobileMoreOpen) { closeMobileMore(); return; }
       if (app.openPopoverId) {
@@ -3745,9 +3771,9 @@
       if (e.code === 'Space' && !onInteractive) { e.preventDefault(); flipCard(); }
       else if (e.key === 'ArrowRight') document.getElementById('fc-next').click();
       else if (e.key === 'ArrowLeft') document.getElementById('fc-prev').click();
-    } else if (app.tab === 'gaudeamus' && app.activeWord) {
-      if (e.key === 'ArrowRight') { e.preventDefault(); stepActiveWord(1); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); stepActiveWord(-1); }
+    } else if (app.tab === 'gaudeamus' && app.activeWordKey && app.gaudLineGlossary[app.activeWordKey] && app.gaudLineGlossary[app.activeWordKey].mode === 'word') {
+      if (e.key === 'ArrowRight') { e.preventDefault(); stepActiveInlineWord(app.activeWordKey, 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); stepActiveInlineWord(app.activeWordKey, -1); }
     }
   });
 
@@ -3766,18 +3792,9 @@
     if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) onManualScrollGesture();
   });
 
-  // Scroll position capture + header height sync + desktop word-popover reposition
+  // Scroll position capture + header height sync
   let scrollSaveTimer = null;
-  let wordPosRaf = 0;
-  const scheduleWordReposition = () => {
-    if (!app.activeWord || window.innerWidth < 768 || wordPosRaf) return;
-    wordPosRaf = requestAnimationFrame(() => {
-      wordPosRaf = 0;
-      positionWordCard();
-    });
-  };
   window.addEventListener('scroll', () => {
-    if (app.activeWord) scheduleWordReposition();
     if (app.tab !== 'learn' || app.isInitializing) return;
     clearTimeout(scrollSaveTimer);
     scrollSaveTimer = setTimeout(() => {
@@ -3785,10 +3802,7 @@
       saveState();
     }, 300);
   }, { passive: true });
-  window.addEventListener('resize', () => {
-    syncHeaderHeightVar();
-    if (app.activeWord) positionWordCard();
-  }, { passive: true });
+  window.addEventListener('resize', syncHeaderHeightVar, { passive: true });
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {

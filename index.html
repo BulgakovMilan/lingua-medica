@@ -852,35 +852,6 @@
     </div>
   </div>
 
-  <!-- Interactive Gaudeamus Word Translation Card (Bottom Sheet <768px | Context Popover >=768px) -->
-  <div id="gaud-word-card" class="hidden lm-word-card" role="dialog" aria-modal="false" aria-labelledby="gw-word-title">
-    <div class="lm-word-card-head">
-      <div class="lm-word-card-wordline">
-        <span id="gw-word-title" class="lm-word-card-word font-latin"></span>
-        <span id="gw-word-tr" class="lm-word-card-tr"></span>
-      </div>
-      <button id="gw-close" type="button" class="lm-icon-btn lm-word-close-btn" aria-label="Закрыть перевод слова"></button>
-    </div>
-    <div id="gw-hint-badge" class="hidden lm-word-hint-badge">Подсказка · перевод строки скрыт</div>
-    <div id="gw-meaning-wrap">
-      <div id="gw-ctx" class="lm-word-card-ctx"></div>
-      <div id="gw-idiom" class="hidden lm-word-card-idiom"></div>
-    </div>
-    <div id="gw-masked-prompt" class="hidden lm-word-masked-prompt">
-      <div id="gw-masked-grammar" class="lm-word-card-meta"></div>
-      <button id="gw-reveal-word" type="button" class="lm-btn lm-btn-surface" style="width:100%;margin-top:8px;">Показать перевод слова</button>
-    </div>
-    <details id="gw-grammar-details" class="lm-details lm-word-details">
-      <summary>Грамматика и словарная форма</summary>
-      <div id="gw-grammar-body" class="lm-word-grammar-body"></div>
-    </details>
-    <div class="lm-word-card-nav">
-      <button id="gw-prev" type="button" class="lm-word-nav-btn" aria-label="Предыдущее слово в строке"></button>
-      <span id="gw-pos" class="lm-word-nav-pos"></span>
-      <button id="gw-next" type="button" class="lm-word-nav-btn" aria-label="Следующее слово в строке"></button>
-    </div>
-  </div>
-
   <!-- Toast (Top Safe Zone — never collides with bottom docks!) -->
   <div id="toast" class="lm-toast" role="status" aria-live="polite">
     <span id="toast-msg"></span>

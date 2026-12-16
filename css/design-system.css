@@ -2306,25 +2306,30 @@ a { color: inherit; text-decoration: none; }
   .lm-gaud-lines { gap: 7px; }
 }
 
-/* Compact 2-Column Quiet Poetry Line (AC-4, AC-6: crisp 1-line flow, NEVER drops actions!) */
+/* Compact 2-Col Top + Clean Per-Line Disclosure Bar (Пословно + Примечание) */
 .lm-gaud-line {
-  padding: 6px 6px 6px 9px;
+  padding: 8px 8px 8px 10px;
   border-radius: var(--radius-md);
   border: 2px solid var(--border-soft);
   background: var(--surface-alt);
   display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 4px;
+  flex-direction: column;
+  gap: 6px;
   transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 @media (min-width: 640px) {
-  .lm-gaud-line { padding: 8px 10px; gap: 8px; }
+  .lm-gaud-line { padding: 9px 12px; gap: 7px; }
 }
 .lm-gaud-line.is-singing {
   background: var(--accent-soft);
   border-color: var(--accent);
+}
+.lm-gaud-line-top {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
 }
 .lm-gaud-line-main {
   flex: 1 1 auto;
@@ -2332,7 +2337,7 @@ a { color: inherit; text-decoration: none; }
 }
 .lm-gaud-line-la {
   font-family: var(--font-latin);
-  font-size: 1.02rem;
+  font-size: 1.03rem;
   font-weight: 600;
   line-height: 1.36;
   color: var(--ink);
@@ -2346,47 +2351,16 @@ a { color: inherit; text-decoration: none; }
   line-height: 1.36;
   margin-top: 1px;
 }
-.lm-gaud-line-ru-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  margin-top: 2px;
-}
 .lm-gaud-line-ru {
-  flex: 1 1 auto;
-  min-width: 0;
+  margin-top: 2px;
   font-size: 13px;
-  line-height: 1.32;
+  line-height: 1.35;
   font-weight: 500;
   color: var(--ink-soft);
 }
-.lm-gaud-note-btn {
-  width: 44px;
-  height: 44px;
-  margin: -11px -6px -11px 0;
-  border-radius: 99px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: background 0.15s, color 0.15s;
-}
-@media (min-width: 1024px) {
-  .lm-gaud-note-btn { width: 38px; height: 38px; margin: -8px -4px -8px 0; }
-}
-.lm-gaud-note-btn:hover,
-.lm-gaud-note-btn.is-open {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
 @media (min-width: 640px) {
   .lm-gaud-line .tr-line { font-size: 12.5px; }
-  .lm-gaud-line-ru { font-size: 13.5px; }
-  .lm-gaud-line-ru-row { margin-top: 3px; }
+  .lm-gaud-line-ru { font-size: 13.5px; margin-top: 3px; }
 }
 .lm-gaud-line-actions {
   display: flex;
@@ -2423,13 +2397,56 @@ a { color: inherit; text-decoration: none; }
   background: var(--accent-soft);
   border-color: var(--accent-soft-border);
 }
-.lm-line-ghost-btn.is-open {
+
+/* Unified Per-Line Action Chips (Пословно + Примечание — matches Learn card chips!) */
+.lm-gaud-line-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.lm-line-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 4px 11px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+@media (max-width: 359px) {
+  .lm-line-chip { padding: 4px 8px; font-size: 11.5px; gap: 4px; }
+}
+@media (min-width: 1024px) {
+  .lm-line-chip { min-height: 36px; padding: 4px 11px; font-size: 12px; }
+}
+.lm-line-chip:hover {
+  background: var(--surface-hover);
+  border-color: var(--border);
+  color: var(--ink);
+}
+.lm-line-chip.is-open {
   background: var(--accent-soft);
+  border-color: var(--accent-soft-border);
   color: var(--accent-text);
+}
+.lm-line-chip.is-open .lm-chip-chev {
+  transform: rotate(-135deg);
+  margin-top: 2px;
+}
+.lm-line-chip.is-masked {
+  border: 1.5px dashed var(--border-input);
+  background: transparent;
+  color: var(--muted);
 }
 
 /* ==========================================================================
-   Interactive Word-by-Word Translation (AC-7, AC-8: +0px line height, CLS=0!)
+   Inline Per-Line Word-by-Word Translation (+0px when collapsed, CLS=0!)
    ========================================================================== */
 .lm-word-unit {
   white-space: nowrap;
@@ -2461,58 +2478,77 @@ a { color: inherit; text-decoration: none; }
   color: var(--accent-text);
 }
 
-/* Word Translation Card: Non-modal Bottom Sheet (<768px) | Context Popover (>=768px) */
-.lm-word-card {
-  position: fixed;
-  z-index: 52;
-  left: 10px;
-  right: 10px;
-  bottom: calc(10px + var(--word-sheet-offset, 0px) + env(safe-area-inset-bottom, 0px));
-  max-height: 46vh;
-  overflow-y: auto;
+.lm-line-glossary {
   background: var(--surface);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 12px 14px;
-  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-@media (min-width: 768px) {
-  .lm-word-card {
-    right: auto;
-    bottom: auto;
-    width: 330px;
-    max-width: calc(100vw - 24px);
-    max-height: 55vh;
-  }
-}
-.lm-word-card-head {
+.lm-gloss-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
-.lm-word-card-wordline {
+.lm-gloss-title-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.lm-gloss-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lm-gloss-row {
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--border-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.lm-gloss-row.is-highlighted {
+  background: var(--accent-soft);
+  border-color: var(--accent-soft-border);
+}
+.lm-gloss-row-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px 8px;
-  min-width: 0;
+  gap: 4px 7px;
+  line-height: 1.38;
 }
 .lm-word-card-word {
-  font-size: 1.18rem;
+  font-size: 1.08rem;
   font-weight: 700;
   color: var(--ink);
   line-height: 1.25;
 }
 .lm-word-card-tr {
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--muted);
 }
-.lm-word-close-btn {
-  margin: -6px -6px -6px 0;
+.lm-word-card-ctx {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.35;
+}
+.lm-word-card-idiom {
+  margin-top: 2px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-border);
+  font-size: 12px;
+  color: var(--ink-soft);
 }
 .lm-word-hint-badge {
   display: inline-flex;
@@ -2525,59 +2561,52 @@ a { color: inherit; text-decoration: none; }
   font-size: 11.5px;
   font-weight: 700;
 }
-.lm-word-card-ctx {
-  font-size: 15.5px;
-  font-weight: 700;
-  color: var(--ink);
-  line-height: 1.35;
-}
-.lm-word-card-idiom {
-  margin-top: 4px;
-  padding: 6px 9px;
-  border-radius: var(--radius-sm);
-  background: var(--gold-soft);
-  border: 1px solid var(--gold-border);
-  font-size: 12.5px;
-  color: var(--ink-soft);
-}
 .lm-word-card-meta {
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--muted);
 }
 .lm-word-details {
   border-top: 1px solid var(--border-soft);
   padding-top: 2px;
+  margin-top: 2px;
 }
 .lm-word-grammar-body {
   padding: 4px 0 4px 12px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   font-size: 12.5px;
   color: var(--ink-soft);
-  line-height: 1.45;
+  line-height: 1.42;
 }
 .lm-word-card-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   padding-top: 6px;
   border-top: 1px solid var(--border-soft);
+}
+.lm-word-nav-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 .lm-word-nav-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   min-height: 44px;
-  padding: 4px 12px;
+  padding: 4px 8px;
   border-radius: var(--radius-sm);
   background: var(--surface-alt);
   border: 1px solid var(--border-soft);
   color: var(--ink-soft);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
 }
 @media (min-width: 1024px) {
   .lm-word-nav-btn { min-height: 36px; padding: 4px 10px; }
@@ -2632,17 +2661,24 @@ a { color: inherit; text-decoration: none; }
   background: var(--surface-alt);
 }
 
-/* Phonetics Grid */
+/* Phonetics Grid (strict minmax(0, 1fr) so ALL rule cards have 100% identical width!) */
 .lm-phon-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+  width: 100%;
 }
 @media (min-width: 700px) {
-  .lm-phon-grid { grid-template-columns: repeat(2, 1fr); }
+  .lm-phon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.lm-phon-grid > .lm-panel {
+  min-width: 0;
+  width: 100%;
 }
 .lm-phon-ex {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 52px;
   display: flex;
   align-items: center;
@@ -2653,6 +2689,7 @@ a { color: inherit; text-decoration: none; }
   border: 1px solid var(--border-soft);
   background: var(--surface-alt);
   text-align: left;
+  overflow: hidden;
   transition: border-color 0.15s, background 0.15s;
 }
 .lm-phon-ex:hover {
@@ -3033,15 +3070,12 @@ body.has-bottom-bar .lm-audio-dock {
   .lm-header, .lm-sidebar, .lm-bottom-bar, .lm-audio-dock, .lm-resume-dock,
   .lm-follow-pill, .lm-onboarding, .lm-card-footer, .lm-footer, .lm-toast,
   .lm-modal-backdrop, .lm-vocal-player, .lm-gaud-toolbar, .lm-gaud-line-actions,
-  .lm-gaud-stanza-actions, .lm-gaud-note-btn,
-  .lm-card-audio-actions, .lm-card-chips, .lm-word-card, .lm-gaud-word-tip,
+  .lm-gaud-stanza-actions, .lm-gaud-line-bar,
+  .lm-card-audio-actions, .lm-card-chips, .lm-gaud-word-tip,
   .lm-info-btn, .lm-rehide-btn, .lm-cross-search-banner, .lm-load-more-wrap {
     display: none !important;
   }
-  .lm-word-unit {
-  white-space: nowrap;
-}
-.lm-word-btn { text-decoration: none !important; }
+  .lm-word-btn { text-decoration: none !important; }
   body { background: #FFFFFF; color: #000000; }
   .lm-workspace { display: block !important; }
   .lm-content-col { max-width: 100% !important; }

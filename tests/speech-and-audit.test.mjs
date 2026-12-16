@@ -329,4 +329,10 @@ test('Gaudeamus word-by-word glossary covers 100% of words across all 7 stanzas 
   assert.match(GAUD_GLOSSARY['6-5'][2].pos, /наречие/); // hic (adverb "here")
   assert.match(GAUD_GLOSSARY['3-2'][0].usage, /brévi/i); // Breve / Brevi note
   assert.match(GAUD_GLOSSARY['7-4'][1].w, /antibúrschĭus/i);
+
+  // Per-line glossary (no stanza-bottom table) + equal-width Phonetics grid (minmax(0, 1fr))
+  const cssText = fs.readFileSync(path.join(ROOT, 'css', 'design-system.css'), 'utf8');
+  assert.ok(appJsText.includes('data-gaud-gloss-toggle'), 'Each Gaudeamus line must expose per-line word-by-word toggle');
+  assert.ok(!appJsText.includes('Словарь и грамматический разбор куплета'), 'Stanza-bottom dictionary table must be replaced by per-line translation');
+  assert.ok(cssText.includes('repeat(2, minmax(0, 1fr))'), 'Phonetics grid must use minmax(0, 1fr) for identical card widths');
 });
