@@ -2,37 +2,38 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lingua Medica — Академическая платформа по медицинской латыни</title>
-  <meta name="description" content="Академическая учебная платформа по медицинской латыни для студентов и преподавателей: 216 афоризмов двух семестров, нормативная озвучка, тренажёр, зачёт, фонетика и гимн Gaudeamus с вокальным исполнением." />
-  <meta name="theme-color" content="#7C2232" />
+  <meta name="description" content="Lingua Medica — учебная платформа по медицинской латыни для студентов медвузов и преподавателей: 216 афоризмов, тренажёр, зачёт, фонетика и студенческий гимн Gaudeamus с вокальным исполнением." />
+  <meta name="theme-color" content="#7F1D2C" />
+
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
 
-  <!-- Open Graph & Messenger Preview -->
+  <!-- Open Graph / Messenger Preview -->
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="ru_RU" />
   <meta property="og:site_name" content="Lingua Medica" />
-  <meta property="og:title" content="Lingua Medica — Медицинская латынь (1–2 семестр и Gaudeamus)" />
-  <meta property="og:description" content="216 латинских афоризмов с разбором и нормативным произношением, тренажёр, устный зачёт и студенческий гимн Gaudeamus с вокальным исполнением." />
+  <meta property="og:title" content="Lingua Medica — Медицинская латынь" />
+  <meta property="og:description" content="216 латинских афоризмов (1–2 семестр), студийное произношение, тренажёр, зачёт и гимн Gaudeamus igitur с вокальной записью." />
   <meta property="og:url" content="https://bulgakovmilan.github.io/lingua-medica/" />
   <meta property="og:image" content="https://bulgakovmilan.github.io/lingua-medica/assets/og-card.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Lingua Medica — Медицинская латынь" />
-  <meta name="twitter:description" content="216 афоризмов, нормативное произношение, тренажёр, зачёт и гимн Gaudeamus." />
+  <meta name="twitter:description" content="216 афоризмов, тренажёр, зачёт, правила чтения и гимн Gaudeamus с вокальным исполнением." />
   <meta name="twitter:image" content="https://bulgakovmilan.github.io/lingua-medica/assets/og-card.png" />
 
-  <!-- Pre-paint theme & hide-mode boot (prevents flicker on reload) -->
+  <!-- Pre-paint theme boot (prevents flicker on reload) -->
   <script>
     (function () {
       try {
         var raw = localStorage.getItem('latin_aphorisms_v2');
         if (raw) {
           var s = JSON.parse(raw);
-          if (s && typeof s === 'object') {
-            if (s.theme === 'dark') document.documentElement.dataset.theme = 'dark';
+          if (s && typeof s === 'object' && s.theme === 'dark') {
+            document.documentElement.dataset.theme = 'dark';
           }
         }
       } catch (e) {}
@@ -41,7 +42,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/design-system.css" />
 
   <script src="./js/icons.js"></script>
@@ -51,13 +52,13 @@
   <script src="./js/gaudeamus-data.js"></script>
   <script src="./js/gaudeamus-audio.js"></script>
 </head>
-<body>
+<body class="has-bottom-bar">
 
   <!-- Header -->
-  <header class="lm-header">
+  <header id="app-header" class="lm-header">
     <div class="lm-wrap lm-header-inner">
       <div class="lm-top-row">
-        <a href="#top" id="brand-home" class="lm-brand" aria-label="Lingua Medica — в начало">
+        <a href="#top" id="brand-home" class="lm-brand" aria-label="Lingua Medica — к началу страницы">
           <div class="lm-crest" aria-hidden="true">LM</div>
           <div class="lm-brand-text">
             <h1 class="lm-brand-title">Lingua Medica</h1>
@@ -66,21 +67,22 @@
         </a>
 
         <div class="lm-top-actions">
-          <button id="btn-open-stats" type="button" class="lm-stat-pill" title="Статистика изучения" aria-label="Открыть статистику изучения">
+          <button id="btn-open-stats" type="button" class="lm-stat-btn" aria-label="Открыть статистику изучения" title="Статистика изучения">
+            <span id="ico-stats-slot" aria-hidden="true"></span>
             <span class="lm-dot" aria-hidden="true"></span>
-            <strong id="stat-mastered">0</strong><span class="lm-stat-muted">/216</span>
+            <span><strong id="stat-mastered">0</strong><span class="lm-stat-muted">/216</span></span>
+            <span class="lm-stat-sep" aria-hidden="true">|</span>
+            <span class="lm-stat-sems">
+              <span class="lm-stat-muted">I:</span><strong id="stat-sem1">0</strong><span class="lm-stat-muted">/100</span>
+              <span class="lm-stat-muted">·</span>
+              <span class="lm-stat-muted">II:</span><strong id="stat-sem2">0</strong><span class="lm-stat-muted">/116</span>
+            </span>
           </button>
-          <div class="lm-stat-pill lm-hide-xs" title="1 семестр (1–100) и 2 семестр (101–216)">
-            <span class="lm-stat-muted">I:</span><strong id="stat-sem1">0</strong><span class="lm-stat-muted">/100</span>
-            <span class="lm-stat-muted">·</span>
-            <span class="lm-stat-muted">II:</span><strong id="stat-sem2">0</strong><span class="lm-stat-muted">/116</span>
-          </div>
-          <div class="lm-stat-pill lm-hide-narrow" title="Серия верных ответов">
-            <span id="ico-streak-slot"></span>
-            <strong id="stat-streak">0</strong>
-          </div>
           <button id="btn-toggle-theme" type="button" class="lm-icon-btn" aria-pressed="false" aria-label="Переключить тему оформления" title="Светлая / тёмная тема"></button>
-          <button id="btn-open-settings" type="button" class="lm-icon-btn" aria-label="Настройки и резервная копия" title="Настройки и перенос прогресса"></button>
+          <button id="btn-open-settings" type="button" class="lm-icon-btn" aria-label="Настройки и резервная копия" title="Настройки и перенос прогресса">
+            <span id="ico-settings-slot" aria-hidden="true"></span>
+            <span class="lm-btn-label-md">Настройки</span>
+          </button>
         </div>
       </div>
 
@@ -89,135 +91,136 @@
         <div id="bar-review" class="lm-progress-warn" style="width:0%"></div>
       </div>
 
-      <!-- Primary Navigation: Учить → Тренажёр → Зачёт → Gaudeamus → Чтение -->
+      <!-- Primary Navigation (pre-populated icon slots + text prevent CLS before JS boots) -->
       <nav class="lm-nav" aria-label="Основные разделы">
-        <button type="button" data-tab="learn" class="lm-nav-tab is-active"></button>
-        <button type="button" data-tab="practice" class="lm-nav-tab"></button>
-        <button type="button" data-tab="exam" class="lm-nav-tab"></button>
-        <button type="button" data-tab="gaudeamus" class="lm-nav-tab"></button>
-        <button type="button" data-tab="phonetics" class="lm-nav-tab"></button>
+        <button type="button" data-tab="learn" class="lm-nav-tab is-active" aria-current="page"><span class="lm-ico" aria-hidden="true"></span><span>Учить</span></button>
+        <button type="button" data-tab="practice" class="lm-nav-tab"><span class="lm-ico" aria-hidden="true"></span><span>Тренажёр</span></button>
+        <button type="button" data-tab="exam" class="lm-nav-tab"><span class="lm-ico" aria-hidden="true"></span><span>Зачёт</span></button>
+        <button type="button" data-tab="gaudeamus" class="lm-nav-tab"><span class="lm-ico" aria-hidden="true"></span><span>Gaudeamus</span></button>
+        <button type="button" data-tab="phonetics" class="lm-nav-tab"><span class="lm-ico" aria-hidden="true"></span><span>Чтение</span></button>
       </nav>
     </div>
   </header>
 
   <!-- Main Workspace -->
   <main id="top" class="lm-wrap lm-main">
-    <div id="storage-warning" class="hidden lm-inline-note" style="margin-top:0;margin-bottom:12px;">
+    <div id="storage-warning" class="hidden lm-inline-note" style="margin-top:0;margin-bottom:10px;">
       Браузер ограничил локальное хранилище — прогресс сохраняется только в текущей вкладке. Вы можете сохранить его через «Настройки → Экспорт».
     </div>
 
-    <!-- Unified Active Audio Playback Bar -->
-    <div id="tts-player-bar" class="hidden lm-audio-bar" role="region" aria-label="Воспроизведение аудио">
-      <div class="lm-audio-now">
-        <span class="lm-pulse-dot" aria-hidden="true"></span>
-        <span id="tts-now-playing" class="lm-audio-label">Воспроизведение…</span>
-      </div>
-      <div class="lm-seg-group">
-        <button id="tts-btn-pause" type="button" class="lm-btn lm-btn-surface"></button>
-        <button id="tts-btn-repeat" type="button" class="lm-btn lm-btn-surface"></button>
-        <button id="tts-btn-stop" type="button" class="lm-btn lm-btn-primary"></button>
-      </div>
-    </div>
-
-    <!-- Quick Resume Strip (shown only when returning to saved non-top study item) -->
-    <div id="resume-bar" class="hidden lm-resume-bar">
-      <span id="resume-text" style="color:var(--ink-soft);"></span>
-      <div class="lm-seg-group">
-        <button id="btn-resume-go" type="button" class="lm-btn lm-btn-primary">Продолжить</button>
-        <button id="btn-resume-dismiss" type="button" class="lm-icon-btn" aria-label="Скрыть подсказку"></button>
-      </div>
-    </div>
-
-    <!-- Unified Semester, Filters, Order & Block Selector -->
-    <section id="shared-filters" class="lm-panel lm-filters-box" aria-label="Выбор программы и фильтры">
-      <div class="lm-filter-top">
-        <div class="lm-seg-group" id="semester-pills" role="group" aria-label="Семестр">
-          <button type="button" data-sem="all" class="lm-seg is-active">Все (1–216)</button>
-          <button type="button" data-sem="sem1" class="lm-seg">1 сем. (1–100)</button>
-          <button type="button" data-sem="sem2" class="lm-seg">2 сем. (101–216)</button>
+    <div id="workspace" class="lm-workspace has-sidebar">
+      <!-- Unified Control Rail (Compact Mobile Strip <1024px | Sticky Left Sidebar >=1024px) -->
+      <aside id="shared-filters" class="lm-panel lm-sidebar" aria-label="Выбор программы, поиск и фильтры">
+        <!-- Row 1: Balanced 3-segment Semester Selector -->
+        <div class="lm-sem-grid" id="semester-pills" role="group" aria-label="Семестр">
+          <button type="button" data-sem="all" class="lm-sem-btn is-active" aria-pressed="true">Все (216)</button>
+          <button type="button" data-sem="sem1" class="lm-sem-btn" aria-pressed="false">I (1–100)</button>
+          <button type="button" data-sem="sem2" class="lm-sem-btn" aria-pressed="false">II (101–216)</button>
         </div>
 
-        <div class="lm-seg-group">
-          <span class="lm-stat-muted lm-hide-xs" style="font-size:12px;">
-            I: <strong id="sem1-pct" style="color:var(--ink);">0/100</strong> · II: <strong id="sem2-pct" style="color:var(--ink);">0/116</strong>
-          </span>
-          <span id="deck-count" class="lm-count-badge">216 фраз</span>
-          <button id="btn-toggle-mobile-filters" type="button" class="lm-mobile-filter-toggle" aria-expanded="false" aria-controls="filter-details-body"></button>
-        </div>
-      </div>
-
-      <div id="filter-details-body" class="lm-filter-details is-collapsed-mobile">
-        <div class="lm-filter-subrow">
-          <div class="lm-seg-group" id="range-pills" role="group" aria-label="Фильтр состояния">
-            <button type="button" data-range="all" class="lm-seg is-active">Весь выбор</button>
-            <button type="button" data-range="unmastered" class="lm-seg">Невыученные</button>
-            <button type="button" data-range="due" class="lm-seg">К повторению</button>
-            <button type="button" data-range="review" class="lm-seg">Повторить</button>
-            <button type="button" data-range="starred" class="lm-seg">Трудные</button>
-          </div>
-
-          <div class="lm-seg-group">
-            <!-- Order Controls: По порядку / Вразнобой / Перемешать (works in Learn, Practice, Exam) -->
-            <div class="lm-order-bar" id="order-controls" role="group" aria-label="Порядок карточек">
-              <button type="button" id="btn-order-ordered" class="lm-order-btn is-active"></button>
-              <button type="button" id="btn-order-shuffled" class="lm-order-btn"></button>
-              <button type="button" id="btn-order-reshuffle" class="lm-order-btn" title="Сформировать новую случайную последовательность"></button>
-            </div>
-
-            <!-- Session Size Selector (Practice & Exam) -->
-            <div id="session-size-wrap" class="hidden lm-seg-group">
-              <label for="select-session-size" class="sr-only">Количество карточек в занятии</label>
-              <select id="select-session-size" class="lm-select" style="width:auto;min-height:34px;padding:4px 8px;font-size:12px;">
-                <option value="0">Все карточки</option>
-                <option value="10">10 карточек</option>
-                <option value="20">20 карточек</option>
-                <option value="40">40 карточек</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <!-- Block progress grid -->
-        <div class="lm-block-grid" id="block-bars"></div>
-      </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- TAB 1: УЧИТЬ (LEARN)                       -->
-    <!-- ========================================== -->
-    <section id="view-learn" aria-label="Изучение афоризмов">
-      <div class="lm-panel lm-learn-toolbar">
-        <div class="lm-search-row">
-          <div class="lm-search-wrap">
-            <span id="ico-search-slot" class="lm-search-ico"></span>
-            <input id="learn-search" type="search" placeholder="Поиск по латыни, переводу или #150…" class="lm-search-input" autocomplete="off" />
+        <!-- Row 2: Search + Mobile Quick Triggers (Filters & More) -->
+        <div class="lm-quick-row">
+          <div id="search-box-wrap" class="lm-search-wrap">
+            <label for="learn-search" class="sr-only">Поиск афоризма по латыни, переводу или номеру</label>
+            <span id="ico-search-slot" class="lm-search-ico" aria-hidden="true"></span>
+            <input id="learn-search" type="search" placeholder="Поиск или #150" class="lm-search-input" autocomplete="off" />
             <button id="learn-search-clear" type="button" class="hidden lm-search-clear" aria-label="Очистить поиск"></button>
           </div>
-          <div class="lm-toolbar-actions">
-            <button id="btn-expand-all-dicts" type="button" class="lm-btn lm-btn-surface" aria-pressed="false"></button>
-            <button id="btn-print-list" type="button" class="lm-btn lm-btn-surface"></button>
-            <button id="btn-go-practice" type="button" class="lm-btn lm-btn-ink"></button>
+
+          <div class="lm-mobile-quick-btns">
+            <button id="btn-toggle-mobile-filters" type="button" class="lm-filter-toggle-btn" aria-expanded="false" aria-controls="filter-details-body" aria-label="Открыть фильтры, порядок и блоки">
+              <span id="ico-filter-slot" aria-hidden="true"></span>
+              <span>Фильтры</span>
+              <span id="mobile-filter-badge" class="hidden lm-badge-count">0</span>
+            </button>
+
+            <div id="mobile-more-wrap" class="lm-more-wrap">
+              <button id="btn-mobile-more" type="button" class="lm-icon-btn" aria-expanded="false" aria-controls="mobile-more-popover" aria-label="Вид карточек и печать" title="Вид и печать"></button>
+              <div id="mobile-more-popover" class="hidden lm-more-popover" role="menu">
+                <button id="mob-expand-dicts" type="button" role="menuitemcheckbox" aria-checked="false" class="lm-pop-item"></button>
+                <button id="mob-toggle-rules" type="button" role="menuitemcheckbox" aria-checked="false" class="lm-pop-item"></button>
+                <button id="mob-toggle-analogues" type="button" role="menuitemcheckbox" aria-checked="false" class="lm-pop-item"></button>
+                <button id="mob-print-list" type="button" role="menuitem" class="lm-pop-item"></button>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="lm-disclosure-row">
-          <div class="lm-seg-group" style="gap:12px;">
-            <label class="lm-check-label">
-              <input id="learn-hide-latin" type="checkbox" />
-              <span>Скрыть латынь</span>
-            </label>
-            <label class="lm-check-label">
-              <input id="learn-hide-ru" type="checkbox" />
-              <span>Скрыть перевод</span>
-            </label>
-            <label class="lm-check-label">
-              <input id="learn-hide-dict" type="checkbox" />
-              <span>Скрыть разбор</span>
-            </label>
+        <!-- Active filter chips on mobile when drawer is collapsed (LM-R1-11) -->
+        <div id="active-filter-chips" class="hidden lm-active-chips" aria-label="Активные фильтры"></div>
+
+        <!-- Collapsible Filters Body (Collapsed on <1024px, Always Open in Sticky Sidebar >=1024px) -->
+        <div id="filter-details-body" class="lm-filter-details is-collapsed-mobile">
+          <!-- Order Mode -->
+          <div class="lm-rail-section">
+            <div class="lm-rail-label">
+              <span>Порядок карточек</span>
+              <span id="deck-count" class="lm-count-badge">216 фраз</span>
+            </div>
+            <div class="lm-order-bar" id="order-controls" role="group" aria-label="Порядок карточек">
+              <button type="button" id="btn-order-ordered" class="lm-order-btn is-active" aria-pressed="true">По порядку</button>
+              <button type="button" id="btn-order-shuffled" class="lm-order-btn" aria-pressed="false">Вразнобой</button>
+              <button type="button" id="btn-order-reshuffle" class="lm-order-btn" aria-label="Перемешать заново" title="Сформировать новый случайный порядок"></button>
+            </div>
           </div>
-          <details class="lm-details" style="border:none;padding:0;">
-            <summary>Дополнительные блоки</summary>
-            <div class="lm-seg-group" style="gap:12px;margin-top:6px;">
+
+          <!-- Desktop-only single-source Visibility Controls (Zero duplication with bottom bar!) -->
+          <div id="desktop-hide-controls" class="lm-desktop-hide-section">
+            <div class="lm-rail-label"><span>Режим скрытия (самопроверка)</span></div>
+            <div class="lm-hide-pill-col">
+              <button type="button" id="desk-hide-latin" class="lm-hide-toggle" aria-pressed="false">
+                <span style="display:inline-flex;align-items:center;gap:7px;"><span class="lm-ht-ico"></span><span>Латынь</span></span>
+                <span class="lm-state-pill">Видна</span>
+              </button>
+              <button type="button" id="desk-hide-ru" class="lm-hide-toggle" aria-pressed="false">
+                <span style="display:inline-flex;align-items:center;gap:7px;"><span class="lm-ht-ico"></span><span>Перевод</span></span>
+                <span class="lm-state-pill">Виден</span>
+              </button>
+              <button type="button" id="desk-hide-dict" class="lm-hide-toggle" aria-pressed="false">
+                <span style="display:inline-flex;align-items:center;gap:7px;"><span class="lm-ht-ico"></span><span>Словарный разбор</span></span>
+                <span class="lm-state-pill">Виден</span>
+              </button>
+              <button type="button" id="desk-reset-peeks" class="hidden lm-btn lm-btn-surface" style="width:100%;">Скрыть открытые</button>
+            </div>
+          </div>
+
+          <!-- Session Size (Practice & Exam only) -->
+          <div id="session-size-wrap" class="hidden lm-rail-section">
+            <label for="select-session-size" class="lm-rail-label">Объём занятия</label>
+            <select id="select-session-size" class="lm-select">
+              <option value="0">Все карточки выборки</option>
+              <option value="10">10 карточек</option>
+              <option value="20">20 карточек</option>
+              <option value="40">40 карточек</option>
+            </select>
+          </div>
+
+          <!-- Status Filters (Disambiguated: Пора повторить vs Отложенные) -->
+          <div class="lm-rail-section">
+            <div class="lm-rail-label"><span>Фильтр состояния</span></div>
+            <div class="lm-seg-group" id="range-pills" role="group" aria-label="Фильтр состояния">
+              <button type="button" data-range="all" class="lm-seg is-active" aria-pressed="true">Весь выбор</button>
+              <button type="button" data-range="unmastered" class="lm-seg" aria-pressed="false">Невыученные</button>
+              <button type="button" data-range="due" class="lm-seg" aria-pressed="false" title="Подошло время интервального повторения">Пора повторить</button>
+              <button type="button" data-range="review" class="lm-seg" aria-pressed="false" title="Отмеченные вручную на повторение">Отложенные</button>
+              <button type="button" data-range="starred" class="lm-seg" aria-pressed="false">Трудные</button>
+            </div>
+          </div>
+
+          <!-- Block Range Selector -->
+          <div class="lm-rail-section">
+            <div class="lm-rail-label"><span>Диапазоны афоризмов</span></div>
+            <div class="lm-block-grid" id="block-bars" role="group" aria-label="Блоки по 20 афоризмов"></div>
+          </div>
+
+          <!-- Desktop-only Utilities Disclosure (View options & Print) -->
+          <details id="desktop-view-details" class="lm-details lm-desktop-hide-section">
+            <summary>Вид карточек и печать</summary>
+            <div style="display:flex;flex-direction:column;gap:4px;padding-top:6px;">
+              <label class="lm-check-label">
+                <input id="opt-show-dicts" type="checkbox" />
+                <span>Раскрыть все словарные разборы</span>
+              </label>
               <label class="lm-check-label">
                 <input id="opt-show-rules" type="checkbox" />
                 <span>Показывать правила чтения</span>
@@ -226,409 +229,490 @@
                 <input id="opt-show-analogues" type="checkbox" />
                 <span>Показывать русские аналоги</span>
               </label>
+              <button id="btn-print-list" type="button" class="lm-btn lm-btn-surface" style="margin-top:6px;width:100%;">Печать списка</button>
             </div>
           </details>
         </div>
-      </div>
+      </aside>
 
-      <div id="learn-jump-notice" class="hidden lm-inline-note" style="margin-bottom:12px;"></div>
-      <div id="learn-container" class="lm-cards-list"></div>
-    </section>
+      <!-- Right / Main Content Column -->
+      <div class="lm-content-col">
 
-    <!-- ========================================== -->
-    <!-- TAB 2: ТРЕНАЖЁР (PRACTICE)                 -->
-    <!-- ========================================== -->
-    <section id="view-practice" class="hidden" aria-label="Тренажёр запоминания">
-      <div class="lm-subtabs" role="tablist">
-        <button id="pmode-cards" type="button" class="lm-subtab is-active" role="tab" aria-selected="true"></button>
-        <button id="pmode-tiles" type="button" class="lm-subtab" role="tab" aria-selected="false"></button>
-        <button id="pmode-type" type="button" class="lm-subtab" role="tab" aria-selected="false"></button>
-      </div>
-
-      <!-- Submode A: Flashcards -->
-      <div id="sub-cards">
-        <div id="flashcard-wrap" class="lm-stage-card">
-          <div class="lm-stage-head">
-            <div class="lm-seg-group">
-              <span id="fc-num" class="lm-id-tag">#1</span>
-              <span id="fc-sem-badge" class="lm-sem-tag">1 сем.</span>
-              <span id="card-pos" class="lm-stat-muted">1 / 216</span>
-              <span id="fc-status-badge" class="hidden lm-status-tag"></span>
+        <!-- ========================================== -->
+        <!-- TAB 1: УЧИТЬ (LEARN)                       -->
+        <!-- ========================================== -->
+        <section id="view-learn" aria-label="Изучение афоризмов">
+          <!-- Compact First-Visit Orientation Strip (shown only when mastered=0 & not dismissed) -->
+          <div id="onboarding-strip" class="hidden lm-onboarding" role="region" aria-label="Краткая подсказка">
+            <div class="lm-onboarding-text">
+              <strong>216 афоризмов:</strong> изучайте карточки → закрепляйте в <strong>Тренажёре</strong> → проверяйте себя в <strong>Зачёте</strong>.
             </div>
-            <div class="lm-seg-group">
-              <button id="card-dir-rula" type="button" class="lm-seg is-active">RU → LA</button>
-              <button id="card-dir-laru" type="button" class="lm-seg">LA → RU</button>
-              <button id="fc-star" type="button" class="lm-icon-btn" aria-label="Отметить как трудную"></button>
+            <div class="lm-onboarding-actions">
+              <button id="btn-onboard-dismiss" type="button" class="lm-icon-btn" aria-label="Скрыть подсказку"></button>
             </div>
           </div>
 
-          <div class="lm-stage-body">
-            <div id="fc-surface" class="lm-flash-surface" role="button" tabindex="0">
-              <div id="fc-side-label" class="lm-kicker">Перевод на русский</div>
-              <div id="fc-main-text" class="lm-stage-prompt"></div>
-              <div id="fc-sub-text" style="margin-top:8px;font-size:13.5px;color:var(--muted);"></div>
-              <div id="fc-tr-box" class="hidden lm-tr-pill tr-line"></div>
-              <div id="fc-rules" class="hidden lm-rule-chips" style="justify-content:center;margin-top:10px;"></div>
-              <div style="margin-top:18px;font-size:12px;color:var(--muted);">Нажмите на карточку, чтобы перевернуть</div>
+          <div id="learn-jump-notice" class="hidden lm-cross-search-banner" role="status" aria-live="polite"></div>
+          <div id="learn-container" class="lm-cards-list"></div>
+          <div id="learn-load-more" class="hidden lm-load-more-wrap">
+            <button id="btn-load-more" type="button" class="lm-btn lm-btn-surface">Показать ещё карточки</button>
+          </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: ТРЕНАЖЁР (PRACTICE)                 -->
+        <!-- ========================================== -->
+        <section id="view-practice" class="hidden" aria-label="Тренажёр запоминания">
+          <div class="lm-subtabs" role="tablist" aria-label="Режим тренажёра">
+            <button id="pmode-cards" type="button" class="lm-subtab is-active" role="tab" aria-selected="true" aria-controls="sub-cards">Карточки</button>
+            <button id="pmode-tiles" type="button" class="lm-subtab" role="tab" aria-selected="false" aria-controls="sub-builder">Собрать</button>
+            <button id="pmode-type" type="button" class="lm-subtab" role="tab" aria-selected="false" aria-controls="sub-builder">Написать</button>
+          </div>
+
+          <!-- Submode A: Flashcards -->
+          <div id="sub-cards" role="tabpanel" aria-labelledby="pmode-cards">
+            <div id="flashcard-wrap" class="lm-stage-card">
+              <div class="lm-stage-head">
+                <div class="lm-seg-group">
+                  <span id="fc-num" class="lm-id-tag">#1</span>
+                  <span id="fc-sem-badge" class="lm-sem-tag">1 сем.</span>
+                  <span id="card-pos" class="lm-stat-muted">1 / 216</span>
+                  <span id="fc-status-badge" class="hidden lm-status-tag"></span>
+                </div>
+                <div class="lm-seg-group">
+                  <button id="card-dir-rula" type="button" class="lm-seg is-active" aria-pressed="true">RU → LA</button>
+                  <button id="card-dir-laru" type="button" class="lm-seg" aria-pressed="false">LA → RU</button>
+                  <button id="fc-star" type="button" class="lm-icon-btn" aria-pressed="false" aria-label="Отметить как трудную" title="Трудное"></button>
+                </div>
+              </div>
+
+              <div class="lm-stage-body">
+                <div id="fc-surface" class="lm-flash-surface" role="button" tabindex="0" aria-label="Перевернуть карточку">
+                  <div id="fc-side-label" class="lm-kicker">Перевод на русский</div>
+                  <div id="fc-main-text" class="lm-stage-prompt"></div>
+                  <div id="fc-sub-text" style="margin-top:8px;font-size:13.5px;color:var(--muted);"></div>
+                  <div id="fc-tr-box" class="hidden lm-tr-pill tr-line"></div>
+                  <div id="fc-rules" class="hidden lm-rule-chips" style="justify-content:center;margin-top:10px;padding-left:0;"></div>
+                  <div id="fc-tap-hint" style="margin-top:16px;font-size:12.5px;color:var(--muted);">Нажмите на карточку, чтобы увидеть ответ</div>
+                </div>
+
+                <!-- Step 1: Flip & Navigation -->
+                <div style="margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <button id="fc-prev" type="button" class="lm-btn lm-btn-surface">Назад</button>
+                  <button id="fc-flip-btn" type="button" class="lm-btn lm-btn-primary" style="flex:1;max-width:220px;">Показать ответ</button>
+                  <button id="fc-next" type="button" class="lm-btn lm-btn-surface">Дальше</button>
+                </div>
+
+                <!-- Step 2: Explicitly labeled Audio Controls (NO mystery icons!) -->
+                <div class="lm-fc-audio-row">
+                  <button id="fc-speak-la" type="button" class="lm-act-btn lm-act-btn-audio" aria-label="Прослушать произношение на латыни">Латынь</button>
+                  <button id="fc-speak-la-slow" type="button" class="lm-act-btn" aria-label="Медленное произношение 0.72×">0.72×</button>
+                  <button id="fc-speak-ru" type="button" class="lm-act-btn" aria-label="Озвучить русский перевод">Озвучить RU</button>
+                </div>
+
+                <!-- Step 3: Self-assessment (Unified terms: Выучил / На повтор) -->
+                <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border-soft);display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <button id="fc-mark-mastered" type="button" class="lm-act-btn" aria-pressed="false">Выучил</button>
+                  <button id="fc-mark-review" type="button" class="lm-act-btn" aria-pressed="false">На повтор</button>
+                </div>
+
+                <details class="lm-details" style="margin-top:12px;">
+                  <summary>Словарный разбор</summary>
+                  <ul id="fc-dict" class="lm-details-body lm-dict-list font-latin"></ul>
+                </details>
+              </div>
             </div>
 
-            <div class="lm-card-footer" style="margin-top:14px;">
-              <div class="lm-card-primary-actions">
-                <button id="fc-mark-mastered" type="button" class="lm-act-btn"></button>
-                <button id="fc-mark-review" type="button" class="lm-act-btn"></button>
+            <div id="practice-summary" class="hidden lm-summary-card"></div>
+
+            <div id="fc-empty" class="hidden lm-panel" style="text-align:center;padding:28px;">
+              <p style="font-weight:700;margin-bottom:6px;">В этой выборке карточек нет</p>
+              <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Измените семестр, блок или сбросьте активный фильтр.</p>
+              <button id="fc-reset-filter" type="button" class="lm-btn lm-btn-primary">Сбросить фильтры</button>
+            </div>
+          </div>
+
+          <!-- Submode B: Word Tiles & Typing -->
+          <div id="sub-builder" class="hidden" role="tabpanel" aria-labelledby="pmode-tiles">
+            <div id="builder-card" class="lm-stage-card">
+              <div class="lm-stage-head">
+                <div class="lm-seg-group">
+                  <span id="b-num" class="lm-id-tag">#1</span>
+                  <span id="b-pos" class="lm-stat-muted">1 / 216</span>
+                </div>
+                <span class="lm-stat-muted">Соберите латинскую фразу</span>
               </div>
-              <div class="lm-card-audio-actions">
-                <button id="fc-speak-la" type="button" class="lm-act-btn lm-act-btn-audio" title="Прослушать латынь"></button>
-                <button id="fc-speak-la-slow" type="button" class="lm-act-btn" title="Медленно 0.72×"></button>
-                <button id="fc-speak-ru" type="button" class="lm-act-btn" title="Перевод на русском"></button>
+
+              <div class="lm-stage-body">
+                <h3 id="b-ru" class="lm-stage-prompt" style="text-align:center;margin-bottom:6px;"></h3>
+                <p id="b-analogue" class="hidden" style="text-align:center;font-size:13px;font-style:italic;color:var(--muted);margin-bottom:14px;"></p>
+
+                <div id="b-tiles-area" style="margin-top:14px;">
+                  <div id="b-selected-zone" class="lm-tile-zone"></div>
+                  <div id="b-bank-zone" class="lm-tile-bank"></div>
+                  <div style="margin-top:14px;display:flex;justify-content:center;gap:8px;">
+                    <button id="b-clear" type="button" class="lm-btn lm-btn-surface">Очистить</button>
+                    <button id="b-check-tiles" type="button" class="lm-btn lm-btn-primary">Проверить</button>
+                  </div>
+                </div>
+
+                <div id="b-type-area" class="hidden" style="margin-top:14px;max-width:520px;margin-left:auto;margin-right:auto;">
+                  <label for="b-type-input" class="sr-only">Введите латинскую фразу</label>
+                  <input id="b-type-input" type="text" autocomplete="off" spellcheck="false"
+                    placeholder="Введите латинскую фразу (без ударений)…" class="lm-text-input font-latin" style="font-size:16px;" />
+                  <!-- Persistent inline first-letters hint (does not vanish after 2s!) -->
+                  <div id="b-type-hint-out" class="hidden lm-inline-note font-latin" style="text-align:center;font-size:15px;letter-spacing:0.03em;"></div>
+                  <div style="margin-top:10px;display:flex;justify-content:center;gap:8px;">
+                    <button id="b-type-hint" type="button" class="lm-btn lm-btn-surface">Первые буквы</button>
+                    <button id="b-check-type" type="button" class="lm-btn lm-btn-primary">Проверить</button>
+                  </div>
+                </div>
+
+                <div id="b-feedback" class="hidden" style="margin-top:16px;padding:14px;border-radius:var(--radius-md);border:1px solid var(--border);text-align:center;">
+                  <div id="b-fb-title" style="font-weight:700;font-size:15px;"></div>
+                  <div id="b-fb-diff" class="font-latin" style="margin-top:6px;font-size:14px;"></div>
+                  <div id="b-fb-correct" class="font-latin" style="margin-top:8px;font-size:1.15rem;font-weight:600;color:var(--ink);"></div>
+                  <div id="b-fb-tr" class="tr-line" style="margin-top:4px;"></div>
+                  <div style="margin-top:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
+                    <button id="b-speak-correct" type="button" class="lm-btn lm-btn-ink">Произношение</button>
+                    <button id="b-next-after" type="button" class="lm-btn lm-btn-primary">Дальше</button>
+                  </div>
+                </div>
+
+                <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-soft);display:flex;justify-content:space-between;gap:8px;">
+                  <button id="b-prev" type="button" class="lm-btn lm-btn-surface">Назад</button>
+                  <button id="b-skip" type="button" class="lm-btn lm-btn-surface">Пропустить</button>
+                </div>
               </div>
             </div>
 
-            <details class="lm-details" style="margin-top:12px;">
-              <summary>Словарный разбор</summary>
-              <ul id="fc-dict" class="lm-details-body lm-dict-list font-latin"></ul>
+            <div id="b-empty" class="hidden lm-panel" style="text-align:center;padding:28px;">
+              <p style="font-weight:700;margin-bottom:6px;">Нет доступных выражений</p>
+              <button id="b-reset-filter" type="button" class="lm-btn lm-btn-primary">Сбросить фильтры</button>
+            </div>
+          </div>
+
+          <div style="margin-top:14px;display:flex;justify-content:flex-end;">
+            <button id="btn-practice-to-exam" type="button" class="lm-btn lm-btn-surface">Перейти к зачёту</button>
+          </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 3: ЗАЧЁТ (ORAL EXAM — STUDENT & TEACHER)-->
+        <!-- ========================================== -->
+        <section id="view-exam" class="hidden" aria-label="Устный зачёт">
+          <div id="exam-card" class="lm-stage-card">
+            <div id="exam-timer-track" class="hidden" style="height:4px;background:var(--border-soft);overflow:hidden;">
+              <div id="exam-timer-bar" style="height:100%;background:var(--accent);width:100%;"></div>
+            </div>
+
+            <div class="lm-stage-head">
+              <div class="lm-seg-group">
+                <span id="exam-num" class="lm-id-tag">#1</span>
+                <span id="exam-sem-badge" class="lm-sem-tag">1 сем.</span>
+                <span id="exam-pos" class="lm-stat-muted">1 / 216</span>
+                <span id="exam-status-badge" class="hidden lm-status-tag"></span>
+              </div>
+              <div class="lm-seg-group">
+                <label for="exam-jump-id" class="sr-only">Перейти к номеру афоризма</label>
+                <input id="exam-jump-id" type="number" min="1" max="216" inputmode="numeric" placeholder="#1–216" class="lm-exam-jump-input" title="Быстрый переход к билету по номеру (Enter)" />
+                <button id="exam-drill-errors" type="button" class="hidden lm-btn lm-btn-warn"></button>
+                <button id="exam-toggle-opts" type="button" class="lm-btn lm-btn-surface" aria-expanded="false" aria-controls="exam-opts-drawer">Опции</button>
+                <button id="exam-star" type="button" class="lm-icon-btn" aria-pressed="false" aria-label="Отметить как трудную" title="Трудное"></button>
+              </div>
+            </div>
+
+            <div id="exam-opts-drawer" class="hidden" style="padding:10px 14px;background:var(--surface-alt);border-bottom:1px solid var(--border-soft);display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:12.5px;">
+              <div class="lm-seg-group" role="group" aria-label="Направление зачёта">
+                <button id="exam-dir-rula" type="button" class="lm-seg is-active" aria-pressed="true">RU → LA</button>
+                <button id="exam-dir-laru" type="button" class="lm-seg" aria-pressed="false">LA → RU</button>
+              </div>
+              <label class="lm-check-label">
+                <input id="opt-show-stress" type="checkbox" checked />
+                <span>Показывать ударения</span>
+              </label>
+              <label for="opt-prompt-mode" class="sr-only">Формат вопроса</label>
+              <select id="opt-prompt-mode" class="lm-select" style="width:auto;min-height:40px;padding:5px 8px;font-size:12.5px;">
+                <option value="both">Перевод + аналог</option>
+                <option value="ru">Только перевод</option>
+                <option value="analogue">Только аналог</option>
+              </select>
+              <label for="opt-timer" class="sr-only">Таймер на ответ</label>
+              <select id="opt-timer" class="lm-select" style="width:auto;min-height:40px;padding:5px 8px;font-size:12.5px;">
+                <option value="0">Без таймера</option>
+                <option value="7">Таймер 7 сек</option>
+                <option value="12">Таймер 12 сек</option>
+                <option value="20">Таймер 20 сек</option>
+              </select>
+            </div>
+
+            <div class="lm-stage-body">
+              <div style="text-align:center;padding:8px 0;">
+                <div class="lm-kicker" style="display:inline-flex;align-items:center;gap:8px;">
+                  <span id="exam-kicker-text">Назовите на латыни вслух</span>
+                  <span id="exam-timer-text" class="hidden lm-count-badge"></span>
+                </div>
+                <h2 id="exam-ru" class="lm-stage-prompt"></h2>
+                <p id="exam-analogue" class="hidden" style="margin-top:8px;font-size:13.5px;font-style:italic;color:var(--muted);"></p>
+
+                <div style="margin-top:14px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
+                  <button id="exam-hint-letters" type="button" class="lm-btn lm-btn-surface">Первые буквы</button>
+                  <button id="exam-hint-dict" type="button" class="lm-btn lm-btn-surface">Словарь</button>
+                  <button id="exam-speak-prompt" type="button" class="lm-btn lm-btn-surface">Озвучить вопрос</button>
+                </div>
+
+                <div id="exam-hints-box" class="hidden" style="margin-top:12px;max-width:560px;margin-left:auto;margin-right:auto;text-align:left;display:flex;flex-direction:column;gap:8px;">
+                  <div id="exam-hint-letters-out" class="hidden lm-inline-note font-latin" style="text-align:center;font-size:15px;letter-spacing:0.03em;"></div>
+                  <div id="exam-hint-dict-out" class="hidden lm-panel font-latin" style="padding:10px 12px;font-size:12.5px;color:var(--ink-soft);"></div>
+                </div>
+              </div>
+
+              <div id="exam-reveal-wrap" style="margin-top:14px;text-align:center;">
+                <button id="exam-reveal-btn" type="button" class="lm-btn lm-btn-primary" style="min-height:46px;padding:10px 26px;font-size:14px;">
+                  <span>Показать ответ и произношение</span>
+                  <span class="lm-kbd-hint" aria-hidden="true">Space</span>
+                </button>
+              </div>
+
+              <div id="exam-answer-wrap" class="hidden" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border-soft);">
+                <div style="text-align:center;">
+                  <div style="display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;">
+                    <p id="exam-latin" class="lm-stage-latin"></p>
+                    <span id="exam-abbr" class="hidden lm-sem-tag"></span>
+                  </div>
+                  <div id="exam-tr-wrap" class="lm-tr-pill">
+                    <span style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--accent-text);">Чтение:</span>
+                    <span id="exam-tr" class="tr-line" style="color:var(--ink);margin-top:0;"></span>
+                  </div>
+                  <p id="exam-answer-ru" class="hidden" style="margin-top:10px;font-size:1.15rem;font-weight:700;color:var(--ink);"></p>
+
+                  <div style="margin-top:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
+                    <button id="exam-speak-la" type="button" class="lm-btn lm-btn-ink">Произношение</button>
+                    <button id="exam-speak-la-slow" type="button" class="lm-btn lm-btn-surface">Медленно 0.72×</button>
+                  </div>
+
+                  <div id="exam-rules" class="lm-rule-chips" style="justify-content:center;margin-top:12px;padding-left:0;"></div>
+                  <div id="exam-note" class="hidden lm-inline-note" style="max-width:560px;margin-left:auto;margin-right:auto;text-align:left;"></div>
+                </div>
+
+                <details class="lm-details" style="margin-top:14px;">
+                  <summary>Словарный разбор</summary>
+                  <ul id="exam-dict" class="lm-details-body lm-dict-list font-latin"></ul>
+                </details>
+
+                <div style="margin-top:16px;">
+                  <div style="text-align:center;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:8px;">Оцените ответ</div>
+                  <div class="lm-rate-grid">
+                    <button id="exam-rate-again" type="button" class="lm-rate-btn lm-btn-warn">
+                      <span>Не помню<span class="lm-kbd-hint" aria-hidden="true">1</span></span>
+                      <span class="lm-rate-sub">повторить в круге</span>
+                    </button>
+                    <button id="exam-rate-hard" type="button" class="lm-rate-btn lm-btn-gold">
+                      <span>С паузой<span class="lm-kbd-hint" aria-hidden="true">2</span></span>
+                      <span class="lm-rate-sub">на повтор</span>
+                    </button>
+                    <button id="exam-rate-good" type="button" class="lm-rate-btn lm-btn-ok">
+                      <span>Выучил<span class="lm-kbd-hint" aria-hidden="true">3</span></span>
+                      <span class="lm-rate-sub">уверенный ответ</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-soft);display:flex;justify-content:space-between;gap:8px;">
+                <button id="exam-prev" type="button" class="lm-btn lm-btn-surface">Назад</button>
+                <button id="exam-next" type="button" class="lm-btn lm-btn-surface">Пропустить</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="exam-summary" class="hidden lm-summary-card"></div>
+
+          <div id="exam-empty" class="hidden lm-panel" style="text-align:center;padding:28px;">
+            <p style="font-weight:700;margin-bottom:6px;">В выбранной группе нет карточек</p>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Выберите другой семестр, блок или сбросьте активный фильтр.</p>
+            <button id="exam-reset-filter" type="button" class="lm-btn lm-btn-primary">Сбросить фильтры</button>
+          </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 4: GAUDEAMUS (STICKY ZERO-JANK PLAYER) -->
+        <!-- ========================================== -->
+        <section id="view-gaudeamus" class="hidden" aria-label="Студенческий гимн Gaudeamus">
+          <!-- Sticky Compact Vocal Audio Player -->
+          <div id="gaud-vocal-player" class="lm-vocal-player">
+            <div class="lm-vocal-top">
+              <div class="lm-vocal-controls">
+                <button id="gaud-player-play" type="button" class="lm-play-circle" data-icon-state="play" aria-label="Воспроизвести вокальную запись"></button>
+                <button id="gaud-player-stop" type="button" class="lm-icon-btn" aria-label="Остановить воспроизведение" title="Стоп"></button>
+                <div style="min-width:0;flex:1;">
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <h2 class="font-latin" style="font-size:1.05rem;font-weight:700;color:var(--ink);">Gaudeamus igitur</h2>
+                    <span id="gaud-progress-badge" class="lm-count-badge">0/7</span>
+                  </div>
+                  <div id="gaud-player-subtitle" class="lm-vocal-subtitle">Запись 1917 г. (куплеты 1–3, 7) · выберите строку или куплет</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="lm-scrubber-row">
+              <span id="gaud-time-cur">0:00</span>
+              <input id="gaud-scrubber" type="range" min="0" max="186" step="0.1" value="0" class="lm-range-input" aria-label="Позиция воспроизведения гимна" />
+              <span id="gaud-time-dur">3:06</span>
+            </div>
+
+            <div class="lm-vocal-tracks-row">
+              <div class="lm-vocal-toggles">
+                <button id="gaud-loop-toggle" type="button" class="lm-toggle-pill" aria-pressed="false" title="Зациклить выбранную строку или куплет">
+                  <span class="lm-toggle-dot" aria-hidden="true"></span>
+                  <span id="gaud-loop-label">Повтор: выкл</span>
+                </button>
+                <button id="gaud-autoscroll-toggle" type="button" class="lm-toggle-pill is-on" aria-pressed="true" title="Следовать за поющей строкой">
+                  <span class="lm-toggle-dot" aria-hidden="true"></span>
+                  <span id="gaud-autoscroll-label">Следить: вкл</span>
+                </button>
+              </div>
+              <details class="lm-details" style="border:none;padding:0;">
+                <summary style="min-height:36px;font-size:12px;">Записи и лицензии</summary>
+                <div style="padding-top:6px;display:flex;flex-direction:column;gap:8px;">
+                  <div class="lm-seg-group" role="group" aria-label="Выбор архивной записи">
+                    <button id="gaud-track-1917" type="button" class="lm-track-btn is-active" aria-pressed="true">1917 г. (купл. 1–3, 7)</button>
+                    <button id="gaud-track-1902" type="button" class="lm-track-btn" aria-pressed="false">1902 г. (купл. 4–5)</button>
+                  </div>
+                  <div id="gaud-license-info" class="lm-details-body" style="padding:0;font-size:12.5px;display:flex;flex-direction:column;gap:6px;"></div>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <!-- Compact Gaudeamus Study Controls -->
+          <div class="lm-panel lm-gaud-controls">
+            <div class="lm-gaud-mode-grid" id="gaud-mode-pills" role="group" aria-label="Режим отображения текста">
+              <button type="button" data-gaud-mode="read" class="lm-seg is-active" aria-pressed="true">Весь текст</button>
+              <button type="button" data-gaud-mode="hide-ru" class="lm-seg" aria-pressed="false">Без перевода</button>
+              <button type="button" data-gaud-mode="train-la" class="lm-seg" aria-pressed="false">Без латыни</button>
+            </div>
+
+            <div class="lm-stanza-row" id="gaud-stanza-pills" role="group" aria-label="Фильтр по куплету">
+              <button type="button" data-gaud-stanza="0" class="lm-stanza-pill is-active" aria-pressed="true">Все 7</button>
+              <button type="button" data-gaud-stanza="1" class="lm-stanza-pill" aria-pressed="false">1</button>
+              <button type="button" data-gaud-stanza="2" class="lm-stanza-pill" aria-pressed="false">2</button>
+              <button type="button" data-gaud-stanza="3" class="lm-stanza-pill" aria-pressed="false">3</button>
+              <button type="button" data-gaud-stanza="4" class="lm-stanza-pill" aria-pressed="false">4</button>
+              <button type="button" data-gaud-stanza="5" class="lm-stanza-pill" aria-pressed="false">5</button>
+              <button type="button" data-gaud-stanza="6" class="lm-stanza-pill" aria-pressed="false">6</button>
+              <button type="button" data-gaud-stanza="7" class="lm-stanza-pill" aria-pressed="false">7</button>
+            </div>
+
+            <div class="lm-seg-group" style="gap:12px;">
+              <label class="lm-check-label" style="min-height:36px;">
+                <input id="gaud-show-stress" type="checkbox" checked />
+                <span>Ударения</span>
+              </label>
+              <label class="lm-check-label" style="min-height:36px;" title="Сравнение с вокально-ритмическими акцентами из конспекта курса">
+                <input id="gaud-show-docx-accents" type="checkbox" />
+                <span>Вокальные акценты</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="gaud-container" class="lm-cards-list"></div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 5: ЧТЕНИЕ (PHONETICS)                  -->
+        <!-- ========================================== -->
+        <section id="view-phonetics" class="hidden" aria-label="Фонетика и правила чтения">
+          <div class="lm-panel" style="margin-bottom:14px;">
+            <h2 style="font-size:1.05rem;font-weight:700;margin-bottom:6px;">Правила чтения медицинской латыни</h2>
+            <p style="font-size:13.5px;color:var(--muted);">
+              Нажмите на любой пример, чтобы прослушать нормативное произношение. Знак акута (<span class="font-latin" style="font-weight:700;color:var(--ink);">á, é, í, ó, ú</span>) обозначает <strong>ударение</strong>, а макрон (<span class="font-latin" style="font-weight:700;color:var(--ink);">ā, ē, ī, ō, ū</span>) и бреве (<span class="font-latin" style="font-weight:700;color:var(--ink);">ă, ĕ, ĭ, ŏ, ŭ</span>) — <strong>долготу или краткость</strong> слога.
+            </p>
+
+            <details class="lm-details" style="margin-top:10px;">
+              <summary>Сравнение традиций произношения (медицинская, классическая, церковная)</summary>
+              <div class="lm-table-wrap">
+                <table class="lm-table">
+                  <thead>
+                    <tr>
+                      <th>Элемент</th>
+                      <th>Медицинская (принята здесь)</th>
+                      <th>Классическая</th>
+                      <th>Церковная</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td class="font-latin" style="font-weight:600;">c перед e, i, y, ae, oe</td><td style="font-weight:600;">[ц]</td><td>[к]</td><td>[ч]</td></tr>
+                    <tr><td class="font-latin" style="font-weight:600;">ti + гласная</td><td style="font-weight:600;">[ци] (кроме s/t/x и под ударением)</td><td>[ти]</td><td>[ци]</td></tr>
+                    <tr><td class="font-latin" style="font-weight:600;">ae, oe</td><td style="font-weight:600;">[э]</td><td>[аэ], [оэ]</td><td>[э]</td></tr>
+                    <tr><td class="font-latin" style="font-weight:600;">v</td><td style="font-weight:600;">[в]</td><td>[ў]</td><td>[в]</td></tr>
+                    <tr><td class="font-latin" style="font-weight:600;">gn</td><td style="font-weight:600;">[гн]</td><td>[нгн] / [гн]</td><td>[нь]</td></tr>
+                    <tr><td class="font-latin" style="font-weight:600;">h</td><td style="font-weight:600;">придых. [г / х]</td><td>слабый [h]</td><td>немое</td></tr>
+                    <tr><td class="font-latin" style="font-weight:600;">s между гласными</td><td style="font-weight:600;">[з]</td><td>[с]</td><td>[з]</td></tr>
+                  </tbody>
+                </table>
+              </div>
             </details>
 
-            <div style="margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <button id="fc-prev" type="button" class="lm-btn lm-btn-surface"></button>
-              <button id="fc-flip-btn" type="button" class="lm-btn lm-btn-primary">Перевернуть</button>
-              <button id="fc-next" type="button" class="lm-btn lm-btn-surface"></button>
-            </div>
-          </div>
-        </div>
-        <div id="fc-empty" class="hidden lm-panel" style="text-align:center;padding:32px;color:var(--muted);">
-          В этой выборке карточек нет. Измените фильтр выше.
-        </div>
-      </div>
-
-      <!-- Submode B: Word Tiles & Typing -->
-      <div id="sub-builder" class="hidden">
-        <div id="builder-card" class="lm-stage-card">
-          <div class="lm-stage-head">
-            <div class="lm-seg-group">
-              <span id="b-num" class="lm-id-tag">#1</span>
-              <span id="b-pos" class="lm-stat-muted">1 / 216</span>
-            </div>
-            <span class="lm-stat-muted">Соберите латинскую фразу</span>
-          </div>
-
-          <div class="lm-stage-body">
-            <h3 id="b-ru" class="lm-stage-prompt" style="text-align:center;margin-bottom:6px;"></h3>
-            <p id="b-analogue" class="hidden" style="text-align:center;font-size:13px;font-style:italic;color:var(--muted);margin-bottom:14px;"></p>
-
-            <div id="b-tiles-area" style="margin-top:14px;">
-              <div id="b-selected-zone" class="lm-tile-zone"></div>
-              <div id="b-bank-zone" class="lm-tile-bank"></div>
-              <div style="margin-top:14px;display:flex;justify-content:center;gap:8px;">
-                <button id="b-clear" type="button" class="lm-btn lm-btn-surface">Очистить</button>
-                <button id="b-check-tiles" type="button" class="lm-btn lm-btn-primary">Проверить</button>
-              </div>
-            </div>
-
-            <div id="b-type-area" class="hidden" style="margin-top:14px;max-width:520px;margin-left:auto;margin-right:auto;">
-              <input id="b-type-input" type="text" autocomplete="off" spellcheck="false"
-                placeholder="Введите латинскую фразу (без ударений)…" class="lm-text-input font-latin" style="min-height:44px;font-size:16px;" />
-              <div style="margin-top:10px;display:flex;justify-content:center;gap:8px;">
-                <button id="b-type-hint" type="button" class="lm-btn lm-btn-surface"></button>
-                <button id="b-check-type" type="button" class="lm-btn lm-btn-primary">Проверить</button>
-              </div>
-            </div>
-
-            <div id="b-feedback" class="hidden" style="margin-top:16px;padding:14px;border-radius:var(--radius-md);border:1px solid var(--border);text-align:center;">
-              <div id="b-fb-title" style="font-weight:700;font-size:15px;"></div>
-              <div id="b-fb-diff" class="font-latin" style="margin-top:6px;font-size:14px;"></div>
-              <div id="b-fb-correct" class="font-latin" style="margin-top:8px;font-size:1.15rem;font-weight:600;color:var(--ink);"></div>
-              <div id="b-fb-tr" class="tr-line" style="margin-top:4px;"></div>
-              <div style="margin-top:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
-                <button id="b-speak-correct" type="button" class="lm-btn lm-btn-ink"></button>
-                <button id="b-next-after" type="button" class="lm-btn lm-btn-primary">Дальше</button>
-              </div>
-            </div>
-
-            <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-soft);display:flex;justify-content:space-between;gap:8px;">
-              <button id="b-prev" type="button" class="lm-btn lm-btn-surface"></button>
-              <button id="b-skip" type="button" class="lm-btn lm-btn-surface"></button>
-            </div>
-          </div>
-        </div>
-        <div id="b-empty" class="hidden lm-panel" style="text-align:center;padding:32px;color:var(--muted);">
-          Нет доступных выражений для этой выборки.
-        </div>
-      </div>
-
-      <div style="margin-top:14px;display:flex;justify-content:flex-end;">
-        <button id="btn-practice-to-exam" type="button" class="lm-btn lm-btn-surface"></button>
-      </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- TAB 3: ЗАЧЁТ (ORAL EXAM)                   -->
-    <!-- ========================================== -->
-    <section id="view-exam" class="hidden" aria-label="Устный зачёт">
-      <div id="exam-card" class="lm-stage-card">
-        <div id="exam-timer-track" class="hidden" style="height:4px;background:var(--border-soft);overflow:hidden;">
-          <div id="exam-timer-bar" style="height:100%;background:var(--accent);width:100%;"></div>
-        </div>
-
-        <div class="lm-stage-head">
-          <div class="lm-seg-group">
-            <span id="exam-num" class="lm-id-tag">#1</span>
-            <span id="exam-sem-badge" class="lm-sem-tag">1 сем.</span>
-            <span id="exam-pos" class="lm-stat-muted">1 из 216</span>
-            <span id="exam-status-badge" class="hidden lm-status-tag"></span>
-          </div>
-          <div class="lm-seg-group">
-            <button id="exam-drill-errors" type="button" class="hidden lm-btn lm-btn-warn"></button>
-            <button id="exam-toggle-opts" type="button" class="lm-btn lm-btn-surface"></button>
-            <button id="exam-star" type="button" class="lm-icon-btn" aria-label="Отметить как трудную"></button>
-          </div>
-        </div>
-
-        <div id="exam-opts-drawer" class="hidden" style="padding:10px 14px;background:var(--surface-alt);border-bottom:1px solid var(--border-soft);display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:12.5px;">
-          <div class="lm-seg-group">
-            <button id="exam-dir-rula" type="button" class="lm-seg is-active">RU → LA</button>
-            <button id="exam-dir-laru" type="button" class="lm-seg">LA → RU</button>
-          </div>
-          <label class="lm-check-label">
-            <input id="opt-show-stress" type="checkbox" checked />
-            <span>Показывать ударения</span>
-          </label>
-          <select id="opt-prompt-mode" class="lm-select" style="width:auto;padding:5px 8px;font-size:12px;">
-            <option value="both">Перевод + аналог</option>
-            <option value="ru">Только перевод</option>
-            <option value="analogue">Только аналог</option>
-          </select>
-          <select id="opt-timer" class="lm-select" style="width:auto;padding:5px 8px;font-size:12px;">
-            <option value="0">Без таймера</option>
-            <option value="7">Таймер 7 сек</option>
-            <option value="12">Таймер 12 сек</option>
-            <option value="20">Таймер 20 сек</option>
-          </select>
-        </div>
-
-        <div class="lm-stage-body">
-          <div style="text-align:center;padding:8px 0;">
-            <div class="lm-kicker" style="display:inline-flex;align-items:center;gap:8px;">
-              <span id="exam-kicker-text">Назовите на латыни вслух</span>
-              <span id="exam-timer-text" class="hidden lm-count-badge"></span>
-            </div>
-            <h2 id="exam-ru" class="lm-stage-prompt"></h2>
-            <p id="exam-analogue" class="hidden" style="margin-top:8px;font-size:13.5px;font-style:italic;color:var(--muted);"></p>
-
-            <div style="margin-top:14px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
-              <button id="exam-hint-letters" type="button" class="lm-btn lm-btn-surface"></button>
-              <button id="exam-hint-dict" type="button" class="lm-btn lm-btn-surface"></button>
-              <button id="exam-speak-prompt" type="button" class="lm-btn lm-btn-surface"></button>
-            </div>
-
-            <div id="exam-hints-box" class="hidden" style="margin-top:12px;max-width:560px;margin-left:auto;margin-right:auto;text-align:left;display:flex;flex-direction:column;gap:8px;">
-              <div id="exam-hint-letters-out" class="hidden lm-inline-note font-latin" style="text-align:center;font-size:15px;letter-spacing:0.03em;"></div>
-              <div id="exam-hint-dict-out" class="hidden lm-panel font-latin" style="padding:10px 12px;font-size:12.5px;color:var(--ink-soft);"></div>
-            </div>
-          </div>
-
-          <div id="exam-reveal-wrap" style="margin-top:14px;text-align:center;">
-            <button id="exam-reveal-btn" type="button" class="lm-btn lm-btn-primary" style="min-height:46px;padding:10px 26px;font-size:14px;">
-              Показать ответ и произношение
-            </button>
-          </div>
-
-          <div id="exam-answer-wrap" class="hidden" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border-soft);">
-            <div style="text-align:center;">
-              <div style="display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;">
-                <p id="exam-latin" class="lm-stage-latin"></p>
-                <span id="exam-abbr" class="hidden lm-sem-tag"></span>
-              </div>
-              <div id="exam-tr-wrap" class="lm-tr-pill">
-                <span style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--accent-text);">Чтение:</span>
-                <span id="exam-tr" class="tr-line" style="color:var(--ink);"></span>
-              </div>
-              <p id="exam-answer-ru" class="hidden" style="margin-top:10px;font-size:1.15rem;font-weight:700;color:var(--ink);"></p>
-
-              <div style="margin-top:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
-                <button id="exam-speak-la" type="button" class="lm-btn lm-btn-ink"></button>
-                <button id="exam-speak-la-slow" type="button" class="lm-btn lm-btn-surface"></button>
-              </div>
-
-              <div id="exam-rules" class="lm-rule-chips" style="justify-content:center;margin-top:12px;"></div>
-              <div id="exam-note" class="hidden lm-inline-note" style="max-width:560px;margin-left:auto;margin-right:auto;text-align:left;"></div>
-            </div>
-
-            <details class="lm-details" style="margin-top:14px;">
-              <summary>Словарный разбор</summary>
-              <ul id="exam-dict" class="lm-details-body lm-dict-list font-latin"></ul>
+            <details class="lm-details" style="margin-top:8px;">
+              <summary>О системе озвучки</summary>
+              <p class="lm-details-body" style="font-size:12.5px;color:var(--muted);">
+                Все 216 афоризмов, примеры раздела «Чтение» и 35 строк гимна озвучены заранее подготовленными аудиозаписями с явным управлением ударением в соответствии с российской медицинской традицией и загружаются лениво по запросу. При медленном воспроизведении (0.72×) используется сохранение высоты тона. Системный синтезатор браузера используется только для озвучивания русского перевода и как резерв при отсутствии сети.
+              </p>
             </details>
-
-            <div style="margin-top:16px;">
-              <div style="text-align:center;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px;">Оцените ответ</div>
-              <div class="lm-rate-grid">
-                <button id="exam-rate-again" type="button" class="lm-rate-btn lm-btn-warn">
-                  <span>Не помню</span>
-                  <span class="lm-rate-sub">повторить позже</span>
-                </button>
-                <button id="exam-rate-hard" type="button" class="lm-rate-btn lm-btn-gold">
-                  <span>С паузой</span>
-                  <span class="lm-rate-sub">на повторение</span>
-                </button>
-                <button id="exam-rate-good" type="button" class="lm-rate-btn lm-btn-ok">
-                  <span>Уверенно</span>
-                  <span class="lm-rate-sub">выучено</span>
-                </button>
-              </div>
-            </div>
           </div>
 
-          <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-soft);display:flex;justify-content:space-between;gap:8px;">
-            <button id="exam-prev" type="button" class="lm-btn lm-btn-surface"></button>
-            <button id="exam-next" type="button" class="lm-btn lm-btn-surface"></button>
-          </div>
-        </div>
+          <div id="phonetics-grid" class="lm-phon-grid"></div>
+        </section>
       </div>
-
-      <div id="exam-empty" class="hidden lm-panel" style="text-align:center;padding:32px;">
-        <p style="font-weight:700;margin-bottom:6px;">В выбранной группе нет карточек</p>
-        <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Выберите другой семестр, блок или фильтр выше.</p>
-        <button id="exam-reset-filter" type="button" class="lm-btn lm-btn-primary">Показать весь выбор</button>
-      </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- TAB 4: GAUDEAMUS (VOCAL + SPOKEN + GRAMMAR)-->
-    <!-- ========================================== -->
-    <section id="view-gaudeamus" class="hidden" aria-label="Студенческий гимн Gaudeamus">
-      <!-- Integrated Editorial Vocal Audio Player -->
-      <div id="gaud-vocal-player" class="lm-vocal-player">
-        <div class="lm-vocal-top">
-          <div class="lm-vocal-controls">
-            <button id="gaud-player-play" type="button" class="lm-play-circle" aria-label="Воспроизвести вокальную запись"></button>
-            <button id="gaud-player-stop" type="button" class="lm-icon-btn" aria-label="Остановить воспроизведение" title="Стоп"></button>
-            <div style="min-width:0;">
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <h2 class="font-latin" style="font-size:1.1rem;font-weight:700;color:var(--ink);">Gaudeamus igitur</h2>
-                <span id="gaud-progress-badge" class="lm-count-badge">0/7 куплетов</span>
-              </div>
-              <div id="gaud-player-subtitle" style="font-size:12px;color:var(--muted);">Вокальное исполнение: выберите куплет или нажмите «Воспроизвести»</div>
-            </div>
-          </div>
-
-          <div class="lm-seg-group">
-            <button id="gaud-loop-toggle" type="button" class="lm-btn lm-btn-surface" aria-pressed="false" title="Циклический повтор выбранной строки или куплета"></button>
-            <button id="gaud-autoscroll-toggle" type="button" class="lm-btn lm-btn-surface" aria-pressed="true" title="Автоматическая прокрутка за поющей строкой"></button>
-          </div>
-        </div>
-
-        <div class="lm-scrubber-row">
-          <span id="gaud-time-cur">0:00</span>
-          <input id="gaud-scrubber" type="range" min="0" max="186" step="0.1" value="0" class="lm-range-input" aria-label="Позиция воспроизведения гимна" />
-          <span id="gaud-time-dur">3:06</span>
-        </div>
-
-        <details class="lm-details" style="margin-top:10px;">
-          <summary>Источники и лицензии вокальных записей</summary>
-          <div id="gaud-license-info" class="lm-details-body" style="font-size:12.5px;display:flex;flex-direction:column;gap:6px;"></div>
-        </details>
-      </div>
-
-      <!-- Gaudeamus Study Controls -->
-      <div class="lm-panel" style="margin-bottom:14px;display:flex;flex-direction:column;gap:10px;">
-        <div class="lm-filter-subrow">
-          <div class="lm-seg-group" id="gaud-mode-pills">
-            <button type="button" data-gaud-mode="read" class="lm-seg is-active">Чтение</button>
-            <button type="button" data-gaud-mode="hide-ru" class="lm-seg">Скрыть перевод</button>
-            <button type="button" data-gaud-mode="train-la" class="lm-seg">Тренировка строк</button>
-          </div>
-
-          <div class="lm-seg-group" style="gap:10px;">
-            <label class="lm-check-label">
-              <input id="gaud-show-stress" type="checkbox" checked />
-              <span>Ударения</span>
-            </label>
-            <label class="lm-check-label">
-              <input id="gaud-show-docx-accents" type="checkbox" />
-              <span>Ритмические акценты разбора</span>
-            </label>
-          </div>
-        </div>
-
-        <div class="lm-seg-group" id="gaud-stanza-pills">
-          <button type="button" data-gaud-stanza="0" class="lm-seg is-active">Все 7</button>
-          <button type="button" data-gaud-stanza="1" class="lm-seg">1</button>
-          <button type="button" data-gaud-stanza="2" class="lm-seg">2</button>
-          <button type="button" data-gaud-stanza="3" class="lm-seg">3</button>
-          <button type="button" data-gaud-stanza="4" class="lm-seg">4</button>
-          <button type="button" data-gaud-stanza="5" class="lm-seg">5</button>
-          <button type="button" data-gaud-stanza="6" class="lm-seg">6</button>
-          <button type="button" data-gaud-stanza="7" class="lm-seg">7</button>
-        </div>
-      </div>
-
-      <div id="gaud-container" class="lm-cards-list"></div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- TAB 5: ЧТЕНИЕ (PHONETICS)                  -->
-    <!-- ========================================== -->
-    <section id="view-phonetics" class="hidden" aria-label="Фонетика и правила чтения">
-      <div class="lm-panel" style="margin-bottom:14px;">
-        <h2 style="font-size:1.05rem;font-weight:700;margin-bottom:6px;">Правила чтения медицинской латыни</h2>
-        <p style="font-size:13.5px;color:var(--muted);">
-          Нажмите на любой пример, чтобы прослушать нормативное произношение. Знак акута (<span class="font-latin" style="font-weight:700;color:var(--ink);">á, é, í, ó, ú</span>) обозначает <strong>ударение</strong>, а макрон (<span class="font-latin" style="font-weight:700;color:var(--ink);">ā, ē, ī, ō, ū</span>) и бреве (<span class="font-latin" style="font-weight:700;color:var(--ink);">ă, ĕ, ĭ, ŏ, ŭ</span>) — <strong>долготу или краткость</strong> слога.
-        </p>
-
-        <details class="lm-details" style="margin-top:10px;">
-          <summary>Сравнение традиций произношения (медицинская, классическая, церковная)</summary>
-          <div class="lm-table-wrap">
-            <table class="lm-table">
-              <thead>
-                <tr>
-                  <th>Элемент</th>
-                  <th>Медицинская (принята здесь)</th>
-                  <th>Классическая</th>
-                  <th>Церковная</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr><td class="font-latin" style="font-weight:600;">c перед e, i, y, ae, oe</td><td style="font-weight:600;">[ц]</td><td>[к]</td><td>[ч]</td></tr>
-                <tr><td class="font-latin" style="font-weight:600;">ti + гласная</td><td style="font-weight:600;">[ци] (кроме s/t/x и под ударением)</td><td>[ти]</td><td>[ци]</td></tr>
-                <tr><td class="font-latin" style="font-weight:600;">ae, oe</td><td style="font-weight:600;">[э]</td><td>[аэ], [оэ]</td><td>[э]</td></tr>
-                <tr><td class="font-latin" style="font-weight:600;">v</td><td style="font-weight:600;">[в]</td><td>[ў]</td><td>[в]</td></tr>
-                <tr><td class="font-latin" style="font-weight:600;">gn</td><td style="font-weight:600;">[гн]</td><td>[нгн] / [гн]</td><td>[нь]</td></tr>
-                <tr><td class="font-latin" style="font-weight:600;">h</td><td style="font-weight:600;">придых. [г / х]</td><td>слабый [h]</td><td>немое</td></tr>
-                <tr><td class="font-latin" style="font-weight:600;">s между гласными</td><td style="font-weight:600;">[з]</td><td>[с]</td><td>[з]</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </details>
-
-        <details class="lm-details" style="margin-top:8px;">
-          <summary>О системе озвучки</summary>
-          <p class="lm-details-body" style="font-size:12.5px;color:var(--muted);">
-            Все 216 афоризмов и 35 строк гимна озвучены заранее подготовленными аудиозаписями с явным управлением ударением в соответствии с российской медицинской традицией и загружаются лениво по запросу. При медленном воспроизведении (0.72×) используется сохранение высоты тона. Системный синтезатор браузера используется только для озвучивания русского перевода и как резерв при отсутствии сети.
-          </p>
-        </details>
-      </div>
-
-      <div id="phonetics-grid" class="lm-phon-grid"></div>
-    </section>
+    </div>
 
     <!-- Footer -->
     <footer class="lm-footer">
       <span>Lingua Medica — независимая учебная платформа по медицинской латыни (не является официальным ресурсом какого-либо университета).</span>
-      <button id="btn-open-feedback" type="button" style="text-decoration:underline;color:var(--muted);">Сообщить о неточности</button>
+      <button id="btn-open-feedback" type="button" style="text-decoration:underline;color:var(--muted);min-height:44px;padding:0 4px;">Сообщить о неточности</button>
     </footer>
   </main>
 
-  <!-- Floating Bottom Study Mode Bar (Visible in Learn tab, thumb-friendly) -->
-  <div id="floating-learn-bar" class="lm-bottom-bar" role="region" aria-label="Быстрое управление скрытием">
+  <!-- Fixed Zero-CLS Floating Audio Dock (Visible at any scroll position!) -->
+  <div id="tts-player-bar" class="hidden lm-audio-dock" role="region" aria-label="Воспроизведение аудио">
+    <div class="lm-audio-now">
+      <span class="lm-pulse-dot" aria-hidden="true"></span>
+      <span id="tts-now-playing" class="lm-audio-label">Воспроизведение…</span>
+    </div>
+    <div class="lm-seg-group" style="flex-shrink:0;">
+      <button id="tts-btn-pause" type="button" class="lm-dock-btn" aria-label="Пауза">Пауза</button>
+      <button id="tts-btn-repeat" type="button" class="lm-dock-btn" aria-label="Повторить">Повтор</button>
+      <button id="tts-btn-stop" type="button" class="lm-dock-btn lm-dock-stop" aria-label="Остановить">Стоп</button>
+    </div>
+  </div>
+
+  <!-- Fixed Zero-CLS 1-Line Resume Pill (LM-R1-09) -->
+  <div id="resume-bar" class="hidden lm-resume-dock" role="region" aria-label="Продолжить обучение">
+    <button id="btn-resume-go" type="button" class="lm-resume-go">
+      <span id="ico-resume-slot" aria-hidden="true"></span>
+      <span id="resume-text" class="lm-resume-label">Продолжить изучение</span>
+    </button>
+    <button id="btn-resume-dismiss" type="button" class="lm-resume-close" aria-label="Скрыть предложение продолжить"></button>
+  </div>
+
+  <!-- Contextual Floating "К поющей строке" Pill (when user scrolled manually during Gaudeamus) -->
+  <button id="gaud-follow-pill" type="button" class="hidden lm-follow-pill" aria-label="Вернуться к поющей строке и возобновить автопрокрутку">
+    <span id="ico-follow-slot" aria-hidden="true"></span>
+    <span>К поющей строке</span>
+  </button>
+
+  <!-- Mobile & Tablet-Portrait Thumb Hide Bar (<1024px only; zero duplication with desktop sidebar!) -->
+  <div id="floating-learn-bar" class="lm-bottom-bar" role="region" aria-label="Режим скрытия карточек">
     <div class="lm-bottom-inner">
       <div class="lm-bottom-toggles">
-        <button id="bar-toggle-latin" type="button" aria-pressed="false" class="lm-bottom-btn"></button>
-        <button id="bar-toggle-ru" type="button" aria-pressed="false" class="lm-bottom-btn"></button>
-        <button id="bar-toggle-dict" type="button" aria-pressed="false" class="lm-bottom-btn"></button>
+        <button id="bar-toggle-latin" type="button" aria-pressed="false" class="lm-bottom-btn">Латынь</button>
+        <button id="bar-toggle-ru" type="button" aria-pressed="false" class="lm-bottom-btn">Перевод</button>
+        <button id="bar-toggle-dict" type="button" aria-pressed="false" class="lm-bottom-btn">Разбор</button>
       </div>
       <div class="lm-seg-group" style="flex-shrink:0;">
-        <button id="bar-reset-peeks" type="button" class="hidden lm-bottom-btn">Скрыть</button>
-        <button id="bar-scroll-top" type="button" class="lm-icon-btn" style="min-height:40px;min-width:40px;" aria-label="Наверх" title="Наверх"></button>
+        <button id="bar-reset-peeks" type="button" class="hidden lm-bottom-btn" aria-label="Скрыть все открытые ответы">Скрыть</button>
+        <button id="bar-scroll-top" type="button" class="lm-icon-btn" aria-label="Прокрутить наверх" title="Наверх"></button>
       </div>
     </div>
   </div>
@@ -663,17 +747,21 @@
               <option value="1.1">1.1× (быстрее)</option>
             </select>
           </div>
-          <div style="display:flex;align-items:flex-end;padding-bottom:6px;">
+          <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:2px;">
             <label class="lm-check-label">
               <input id="set-auto-speak" type="checkbox" />
               <span>Автоозвучка ответа</span>
+            </label>
+            <label class="lm-check-label">
+              <input id="set-show-stress" type="checkbox" checked />
+              <span>Знаки ударения</span>
             </label>
           </div>
         </div>
 
         <div style="padding-top:12px;border-top:1px solid var(--border-soft);">
           <div class="lm-field-label">Раскрытие материалов по умолчанию</div>
-          <div style="display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;flex-direction:column;gap:4px;">
             <label class="lm-check-label"><input id="set-show-dicts" type="checkbox" /><span>Словарный разбор</span></label>
             <label class="lm-check-label"><input id="set-show-rules" type="checkbox" /><span>Фонетические правила в карточках</span></label>
             <label class="lm-check-label"><input id="set-show-analogues" type="checkbox" /><span>Русские аналоги афоризмов</span></label>
@@ -686,8 +774,8 @@
             Сохраните файл прогресса для переноса между устройствами или браузерами.
           </p>
           <div class="lm-seg-group">
-            <button id="btn-export-progress" type="button" class="lm-btn lm-btn-surface"></button>
-            <button id="btn-import-progress" type="button" class="lm-btn lm-btn-surface"></button>
+            <button id="btn-export-progress" type="button" class="lm-btn lm-btn-surface">Экспорт JSON</button>
+            <button id="btn-import-progress" type="button" class="lm-btn lm-btn-surface">Импорт JSON</button>
             <input id="input-import-file" type="file" accept="application/json,.json" class="hidden" />
           </div>
         </div>
@@ -722,6 +810,7 @@
         <button id="btn-close-feedback" type="button" class="lm-icon-btn" aria-label="Закрыть окно"></button>
       </div>
       <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Укажите номер карточки (например, #15) или куплет Gaudeamus и описание замечания. Персональные данные не собираются.</p>
+      <label for="feedback-text" class="sr-only">Описание неточности</label>
       <textarea id="feedback-text" rows="4" class="lm-textarea" placeholder="Например: #… — уточнить ударение или перевод…"></textarea>
       <div style="margin-top:12px;text-align:right;">
         <button id="btn-copy-feedback" type="button" class="lm-btn lm-btn-primary">Скопировать заметку</button>

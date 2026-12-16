@@ -110,6 +110,7 @@
       const rate = (opts && opts.rate) || getRate() || 1.0;
       const label = (opts && opts.label) || 'Произношение';
       const fallbackRuText = opts && opts.fallbackRuText;
+      const suppressGlobalBar = !!(opts && opts.suppressGlobalBar);
 
       token++;
       const myToken = token;
@@ -133,8 +134,27 @@
       activeAudio = audio;
       activeAudioKind = 'speech-mp3';
       isPaused = false;
-      onShowBar(label);
+      if (suppressGlobalBar) onHideBar();
+      else onShowBar(label);
       onPauseState(false);
+
+      // Register Media Session metadata for lock-screen controls on mobile
+      try {
+        if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
+          if (typeof MediaMetadata !== 'undefined') {
+            navigator.mediaSession.metadata = new MediaMetadata({
+              title: label,
+              artist: trackMeta.performer || 'Lingua Medica',
+              album: 'Gaudeamus igitur'
+            });
+          }
+          navigator.mediaSession.setActionHandler('play', () => { if (isPaused) togglePause(); });
+          navigator.mediaSession.setActionHandler('pause', () => { if (!isPaused) togglePause(); });
+          navigator.mediaSession.setActionHandler('seekto', (d) => {
+            if (d && typeof d.seekTime === 'number') seekVocal(d.seekTime);
+          });
+        }
+      } catch (e) {}
 
       let fallbackUsed = false;
       const triggerFallbackOnce = (fromError) => {
@@ -337,6 +357,7 @@
       const startSec = rangeOpts && typeof rangeOpts.start === 'number' ? Math.max(0, rangeOpts.start) : 0;
       const endSec = rangeOpts && typeof rangeOpts.end === 'number' ? rangeOpts.end : null;
       const loop = !!(rangeOpts && rangeOpts.loop);
+      const suppressGlobalBar = !!(rangeOpts && rangeOpts.suppressGlobalBar);
       const label = (rangeOpts && rangeOpts.label) || trackMeta.title || 'Gaudeamus (вокал)';
 
       lastReplayFn = () => playGaudeamusVocal(trackMeta, rangeOpts);
@@ -364,8 +385,27 @@
         lineNo: rangeOpts && rangeOpts.lineNo ? rangeOpts.lineNo : null
       };
       isPaused = false;
-      onShowBar(label);
+      if (suppressGlobalBar) onHideBar();
+      else onShowBar(label);
       onPauseState(false);
+
+      // Register Media Session metadata for lock-screen controls on mobile
+      try {
+        if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
+          if (typeof MediaMetadata !== 'undefined') {
+            navigator.mediaSession.metadata = new MediaMetadata({
+              title: label,
+              artist: trackMeta.performer || 'Lingua Medica',
+              album: 'Gaudeamus igitur'
+            });
+          }
+          navigator.mediaSession.setActionHandler('play', () => { if (isPaused) togglePause(); });
+          navigator.mediaSession.setActionHandler('pause', () => { if (!isPaused) togglePause(); });
+          navigator.mediaSession.setActionHandler('seekto', (d) => {
+            if (d && typeof d.seekTime === 'number') seekVocal(d.seekTime);
+          });
+        }
+      } catch (e) {}
 
       let startedVocal = false;
       const seekAndPlay = () => {
@@ -482,8 +522,18 @@
       return { ok: true, mode: 'vocal', trackId: trackMeta.id, start: startSec, end: endSec };
     }
 
-    function seekVocal(timeSec) {
-      if (!activeAudio || activeAudioKind !== 'vocal') return false;
+    function seekVocal(timeSec, fallbackTrackMeta, fallbackOpts) {
+      if (!activeAudio || activeAudioKind !== 'vocal') {
+        if (fallbackTrackMeta && fallbackTrackMeta.src) {
+          return playGaudeamusVocal(fallbackTrackMeta, Object.assign({
+            start: Math.max(0, Number(timeSec) || 0),
+            end: null,
+            loop: false,
+            suppressGlobalBar: true
+          }, fallbackOpts || {}));
+        }
+        return false;
+      }
       const dur = activeAudio.duration || 0;
       const clamped = Math.max(0, dur ? Math.min(dur, timeSec) : timeSec);
       try {
@@ -496,10 +546,49 @@
             onLoopReset();
           }
         }
+        if (vocalRange) {
+          onVocalUpdate({
+            active: true,
+            playing: !activeAudio.paused,
+            trackId: vocalRange.trackId,
+            time: clamped,
+            duration: dur,
+            rangeStart: vocalRange.start,
+            rangeEnd: vocalRange.end,
+            stanza: vocalRange.stanza,
+            lineNo: vocalRange.lineNo
+          });
+        }
         return true;
       } catch (e) {
         return false;
       }
+    }
+
+    function pauseForBackground() {
+      if (activeAudio && activeAudioKind === 'vocal') {
+        if (!activeAudio.paused) {
+          try { activeAudio.pause(); } catch (e) {}
+          isPaused = true;
+          onPauseState(true);
+          if (vocalRange) {
+            onVocalUpdate({
+              active: true,
+              playing: false,
+              trackId: vocalRange.trackId,
+              time: activeAudio.currentTime || 0,
+              duration: activeAudio.duration || 0,
+              rangeStart: vocalRange.start,
+              rangeEnd: vocalRange.end,
+              stanza: vocalRange.stanza,
+              lineNo: vocalRange.lineNo
+            });
+          }
+        }
+        return 'paused_vocal';
+      }
+      if (activeAudioKind) stop();
+      return 'stopped';
     }
 
     function setVocalLoop(loopBool) {
@@ -570,6 +659,7 @@
       playGaudeamusVocal,
       seekVocal,
       setVocalLoop,
+      pauseForBackground,
       speakRu: (text, label) => speakSystemRu(text, label || 'Перевод (RU)', 0.95, false),
       togglePause,
       repeat,

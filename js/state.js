@@ -81,7 +81,7 @@
       gaudRevealedLines: {},
       gaudLoopLine: false,
       gaudAutoScroll: true,
-      gaudIncludeBis: false,
+      onboardingDismissed: false,
       updatedAt: null
     };
   }
@@ -256,7 +256,7 @@
       gaudRevealedLines: sanitizeBoolMap(raw.gaudRevealedLines, /^\d+-\d+$/),
       gaudLoopLine: typeof raw.gaudLoopLine === 'boolean' ? raw.gaudLoopLine : def.gaudLoopLine,
       gaudAutoScroll: typeof raw.gaudAutoScroll === 'boolean' ? raw.gaudAutoScroll : def.gaudAutoScroll,
-      gaudIncludeBis: typeof raw.gaudIncludeBis === 'boolean' ? raw.gaudIncludeBis : def.gaudIncludeBis,
+      onboardingDismissed: typeof raw.onboardingDismissed === 'boolean' ? raw.onboardingDismissed : def.onboardingDismissed,
       updatedAt: typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? raw.updatedAt : null
     };
   }

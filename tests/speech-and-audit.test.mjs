@@ -156,17 +156,28 @@ test('Lingua Medica brand, navigation order, SVG-only UI (zero emoji), typograph
   assert.match(html, /id="btn-order-reshuffle"/);
   assert.ok(!/extra-216|#216 Доп\./.test(html));
 
-  // WCAG 2.1 AA contrast ratios (>= 4.5:1)
-  assert.ok(contrastRatio('#181D27', '#F7F4EE') >= 4.5, 'Light ink on bg');
-  assert.ok(contrastRatio('#181D27', '#FFFFFF') >= 4.5, 'Light ink on surface');
-  assert.ok(contrastRatio('#555E6E', '#F7F4EE') >= 4.5, 'Light muted on bg');
-  assert.ok(contrastRatio('#7C2232', '#FFFFFF') >= 4.5, 'Light accent on surface');
-  assert.ok(contrastRatio('#FFFFFF', '#7C2232') >= 4.5, 'White on light accent');
-  assert.ok(contrastRatio('#ECEFF4', '#11141B') >= 4.5, 'Dark ink on bg');
-  assert.ok(contrastRatio('#ECEFF4', '#181C25') >= 4.5, 'Dark ink on surface');
-  assert.ok(contrastRatio('#9CA6B8', '#11141B') >= 4.5, 'Dark muted on bg');
-  assert.ok(contrastRatio('#F08A9A', '#181C25') >= 4.5, 'Dark accent text on surface');
-  assert.ok(contrastRatio('#FFFFFF', '#B83B50') >= 4.5, 'White on dark accent');
+  // WCAG 2.2 AA contrast ratios (>= 4.5:1 text, >= 3:1 non-text input border)
+  assert.ok(contrastRatio('#1B1917', '#F6F3EC') >= 4.5, 'Light ink on bg');
+  assert.ok(contrastRatio('#1B1917', '#FFFFFF') >= 4.5, 'Light ink on surface');
+  assert.ok(contrastRatio('#5C554D', '#F6F3EC') >= 4.5, 'Light muted on bg');
+  assert.ok(contrastRatio('#7F1D2C', '#FFFFFF') >= 4.5, 'Light accent on surface');
+  assert.ok(contrastRatio('#FFFFFF', '#7F1D2C') >= 4.5, 'White on light accent');
+  assert.ok(contrastRatio('#6E511E', '#FAF3E6') >= 4.5, 'Gold rating text on gold-soft');
+  assert.ok(contrastRatio('#7A4408', '#FDF5E8') >= 4.5, 'Warn rating text on warn-soft');
+  assert.ok(contrastRatio('#7A7367', '#FFFFFF') >= 3.0, 'Light input border >= 3:1');
+  assert.ok(contrastRatio('#F3F0E9', '#111318') >= 4.5, 'Dark ink on bg');
+  assert.ok(contrastRatio('#F3F0E9', '#1A1D24') >= 4.5, 'Dark ink on surface');
+  assert.ok(contrastRatio('#A39D93', '#1A1D24') >= 4.5, 'Dark muted on surface');
+  assert.ok(contrastRatio('#F28B9B', '#1A1D24') >= 4.5, 'Dark accent text on surface');
+  assert.ok(contrastRatio('#FFFFFF', '#A92D41') >= 4.5, 'White on dark accent');
+  assert.ok(contrastRatio('#FFFFFF', '#922436') >= 4.5, 'White on dark accent hover');
+  assert.ok(contrastRatio('#6D7584', '#1A1D24') >= 3.0, 'Dark input border >= 3:1');
+
+  // Regression guards from Round 1 UX/A11y/Engineering audit
+  assert.ok(!/app\.cardDirection/.test(appJs), 'Must use app.cardDir, not typo app.cardDirection');
+  assert.ok(!/<summary>(?:(?!<\/summary>)[\s\S])*<button/i.test(appJs), 'Must not nest <button> inside <summary>');
+  assert.ok(!/DOCX/.test(html), 'Must not expose internal DOCX jargon in HTML UI');
+  assert.ok(!/\(DOCX\)/.test(appJs), 'Must not expose internal DOCX jargon in JS UI');
 
   // Privacy, relative paths & Service Worker CORE_ASSETS completeness
   const swText = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
