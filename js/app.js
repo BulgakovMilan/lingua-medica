@@ -44,6 +44,7 @@
     showAllDicts: s0.showAllDicts,
     showAllRules: s0.showAllRules,
     showAllAnalogues: s0.showAllAnalogues,
+    showCardActions: s0.showCardActions !== false,
     scrollY: s0.scrollY,
     lastLearnId: s0.lastLearnId,
     examIdx: s0.examIdx,
@@ -474,7 +475,10 @@
     setHtml('btn-mobile-more', ICO.svg('more', 'lm-ico'));
     setHtml('learn-search-clear', ICO.svg('x', 'lm-ico lm-ico-sm'));
     setHtml('btn-resume-dismiss', ICO.svg('x', 'lm-ico lm-ico-sm'));
-    setHtml('btn-onboard-dismiss', ICO.svg('x', 'lm-ico lm-ico-sm'));
+    setHtml('ico-ob-check', ICO.svg('check', 'lm-ico'));
+    setHtml('ico-ob-review', ICO.svg('rotate-cw', 'lm-ico'));
+    setHtml('ico-ob-star', ICO.svg('star', 'lm-ico'));
+    setHtml('ico-desk-restore-slot', ICO.svg('eye', 'lm-ico'));
     setHtml('btn-close-stats', ICO.svg('x', 'lm-ico'));
     setHtml('btn-close-settings', ICO.svg('x', 'lm-ico'));
     setHtml('btn-close-feedback', ICO.svg('x', 'lm-ico'));
@@ -641,18 +645,29 @@
     }
     if (toggleBtn) toggleBtn.classList.toggle('has-active', chips.length > 0);
 
-    if (!chips.length) {
+    const showRestoreChip = app.tab === 'learn' && !app.showCardActions;
+    const deskRestoreBar = document.getElementById('desk-actions-hidden-bar');
+    if (deskRestoreBar) deskRestoreBar.classList.toggle('hidden', !showRestoreChip);
+
+    if (!chips.length && !showRestoreChip) {
       chipsWrap.classList.add('hidden');
       chipsWrap.innerHTML = '';
       return;
     }
     chipsWrap.classList.remove('hidden');
-    chipsWrap.innerHTML = chips.map(ch => `
+    const filterHtml = chips.map(ch => `
       <button type="button" data-clear-chip="${ch.kind}" class="lm-chip-active" aria-label="Сбросить фильтр: ${escapeHtml(ch.label)}">
         <span>${escapeHtml(ch.label)}</span>
         ${ICO.svg('x', 'lm-ico lm-ico-sm')}
       </button>
     `).join('');
+    const restoreHtml = showRestoreChip ? `
+      <button type="button" data-restore-actions="1" class="lm-chip-restore" aria-label="Вернуть кнопки отметок на карточки">
+        ${ICO.svg('eye', 'lm-ico lm-ico-sm')}
+        <span>Отметки скрыты · Показать</span>
+      </button>
+    ` : '';
+    chipsWrap.innerHTML = filterHtml + restoreHtml;
   }
 
   function syncControlsFromState() {
@@ -666,9 +681,11 @@
     setVal('opt-timer', app.timerSec);
     setVal('set-audio-rate', app.audioRate);
     setChecked('set-auto-speak', app.autoSpeak);
+    setChecked('set-show-card-actions', app.showCardActions);
     setChecked('set-show-dicts', app.showAllDicts);
     setChecked('set-show-rules', app.showAllRules);
     setChecked('set-show-analogues', app.showAllAnalogues);
+    setChecked('opt-show-card-actions', app.showCardActions);
     setChecked('opt-show-dicts', app.showAllDicts);
     setChecked('opt-show-rules', app.showAllRules);
     setChecked('opt-show-analogues', app.showAllAnalogues);
@@ -677,13 +694,14 @@
     if (optShowDictsEl) optShowDictsEl.disabled = !!app.learnHideDict;
 
     // Mobile "Ещё" menu items sync
-    const syncMobCheck = (id, checked, label, disabled) => {
+    const syncMobCheck = (id, checked, label, disabled, offIcon) => {
       const el = document.getElementById(id);
       if (!el) return;
       el.disabled = !!disabled;
       el.setAttribute('aria-checked', String(!!checked));
-      el.innerHTML = `${ICO.svg(checked ? 'check-circle' : 'book-marked', 'lm-ico lm-ico-sm')}<span>${label}</span>`;
+      el.innerHTML = `${ICO.svg(checked ? 'check-circle' : (offIcon || 'book-marked'), 'lm-ico lm-ico-sm')}<span>${label}</span>`;
     };
+    syncMobCheck('mob-toggle-card-actions', app.showCardActions, 'Кнопки отметок на карточках', false, 'eye-off');
     syncMobCheck('mob-expand-dicts', app.showAllDicts && !app.learnHideDict, app.showAllDicts ? 'Свернуть словари' : 'Раскрыть словари', app.learnHideDict);
     syncMobCheck('mob-toggle-rules', app.showAllRules, 'Правила чтения', false);
     syncMobCheck('mob-toggle-analogues', app.showAllAnalogues, 'Русские аналоги', false);
@@ -940,10 +958,11 @@
     const duePill = document.querySelector('#range-pills [data-range="due"]');
     if (duePill) duePill.textContent = p.dueCount > 0 ? `Пора повторить (${p.dueCount})` : 'Пора повторить';
 
-    // Show concise first-visit onboarding ONLY if 0 mastered, not dismissed, and no saved resume item
+    // Show calm first-visit onboarding ONLY if 0 any marks, not dismissed, and card actions are visible
     const onboardEl = document.getElementById('onboarding-strip');
     if (onboardEl) {
-      const showOnboard = !app.onboardingDismissed && p.requiredMastered === 0 && !app.lastLearnId;
+      const hasAnyMark = Object.keys(app.status).length > 0 || Object.keys(app.starred).length > 0;
+      const showOnboard = !app.onboardingDismissed && !hasAnyMark && app.showCardActions;
       onboardEl.classList.toggle('hidden', !showOnboard);
       document.documentElement.dataset.hideOnboard = showOnboard ? '0' : '1';
     }
@@ -999,6 +1018,7 @@
     if (nextStatus === 'mastered' || nextStatus === 'review') {
       app.status[id] = nextStatus;
       app.reviewLog = LatinState.recordStudyReview(app.reviewLog, id, nextStatus);
+      if (!app.onboardingDismissed) app.onboardingDismissed = true;
     } else {
       delete app.status[id];
       app.reviewLog = LatinState.recordStudyReview(app.reviewLog, id, null);
@@ -1041,7 +1061,20 @@
     return false;
   }
 
-  function buildLearnCardAudioHtml(it, popOpen) {
+  function buildLearnCardAudioHtml(it, popOpen, st, starred) {
+    const markItemsHtml = (!app.showCardActions) ? `
+      <div class="lm-pop-sep" role="separator"></div>
+      <button type="button" role="menuitemcheckbox" aria-checked="${st === 'mastered'}" data-pop-master="${it.id}" class="lm-pop-item ${st === 'mastered' ? 'is-mastered' : ''}">
+        ${ICO.svg(st === 'mastered' ? 'check-circle' : 'check', 'lm-ico lm-ico-sm')}<span>${st === 'mastered' ? 'Снять «Выучил»' : 'Отметить: Выучил'}</span>
+      </button>
+      <button type="button" role="menuitemcheckbox" aria-checked="${st === 'review'}" data-pop-review="${it.id}" class="lm-pop-item ${st === 'review' ? 'is-review' : ''}">
+        ${ICO.svg('rotate-cw', 'lm-ico lm-ico-sm')}<span>${st === 'review' ? 'Снять с повтора' : 'На повтор'}</span>
+      </button>
+      <button type="button" role="menuitemcheckbox" aria-checked="${starred}" data-pop-star="${it.id}" class="lm-pop-item ${starred ? 'is-starred' : ''}">
+        ${ICO.svg(starred ? 'star-filled' : 'star', 'lm-ico lm-ico-sm')}<span>${starred ? 'Убрать из трудных' : 'Трудное'}</span>
+      </button>
+    ` : '';
+
     return `
       <div class="lm-card-audio-actions">
         <button type="button" data-speak-la="${it.id}" class="lm-card-speak-btn" aria-label="Прослушать латинское произношение #${it.id}" title="Прослушать латынь">
@@ -1061,6 +1094,7 @@
             <button type="button" role="menuitem" data-copy-item="${it.id}" class="lm-pop-item">
               ${ICO.svg('copy', 'lm-ico lm-ico-sm')}<span>Скопировать фразу</span>
             </button>
+            ${markItemsHtml}
           </div>` : ''}
       </div>`;
   }
@@ -1069,6 +1103,7 @@
     const hideLatin = !!app.learnHideLatin;
     const hideRu = !!app.learnHideRu;
     const hideDict = !!app.learnHideDict;
+    const showActions = !!app.showCardActions;
 
     const st = app.status[it.id];
     const starred = !!app.starred[it.id];
@@ -1083,25 +1118,43 @@
     const analogueOpen = !!it.analogue && !ruMasked && isCardDrawerOpen(it.id, 'analogue');
 
     const cardStateCls = st === 'mastered' ? 'is-mastered' : (st === 'review' ? 'is-review' : '');
-    const statusPill = st === 'mastered'
-      ? '<span class="lm-status-tag is-mastered">Выучил</span>'
-      : (st === 'review' ? '<span class="lm-status-tag is-review">На повтор</span>' : '');
+    const statusPill = !showActions
+      ? (st === 'mastered'
+          ? '<span class="lm-status-tag is-mastered">Выучил</span>'
+          : (st === 'review' ? '<span class="lm-status-tag is-review">На повтор</span>' : ''))
+      : '';
+    const starPill = (!showActions && starred)
+      ? '<span class="lm-status-tag is-starred">Трудное</span>'
+      : '';
 
-    const hasChips = it.dict.length > 0 || (it.rules.length > 0 && !latinMasked) || (!!it.analogue && !ruMasked);
+    const hasChips = it.dict.length > 0 || (it.rules.length > 0 && !latinMasked) || (!!it.analogue && !ruMasked) || !!it.note;
     const openSectionsCount = (dictOpen ? 1 : 0) + (rulesOpen ? 1 : 0) + (analogueOpen ? 1 : 0);
 
     return `
       <article data-item-id="${it.id}" class="lm-card ${cardStateCls}">
         <div class="lm-card-head">
-          <div class="lm-card-meta">
+          <div class="lm-card-meta ${!showActions ? 'can-wrap' : ''}">
             <span class="lm-id-tag">#${it.id}</span>
             <span class="lm-sem-tag">${it.semester} сем.</span>
             ${statusPill}
+            ${starPill}
           </div>
-          ${it.note ? `
-            <button type="button" data-toggle-note="${it.id}" class="lm-info-btn ${noteOpen ? 'is-open' : ''}" aria-expanded="${noteOpen}" aria-label="Учебное примечание к #${it.id}" title="Учебное примечание">
-              ${ICO.svg('info', 'lm-ico')}
-            </button>` : ''}
+          ${showActions ? `
+            <div class="lm-card-head-actions" role="group" aria-label="Отметки для афоризма #${it.id}">
+              <button type="button" data-toggle-master="${it.id}" class="lm-head-act ${st === 'mastered' ? 'is-mastered' : ''}" aria-pressed="${st === 'mastered'}" aria-label="Отметить #${it.id} как выученный" title="Выучил">
+                ${ICO.svg(st === 'mastered' ? 'check-circle' : 'check', 'lm-ico')}
+                <span class="lm-head-act-lbl">Выучил</span>
+              </button>
+              <button type="button" data-toggle-review="${it.id}" class="lm-head-act ${st === 'review' ? 'is-review' : ''}" aria-pressed="${st === 'review'}" aria-label="Отложить #${it.id} на повторение" title="На повтор">
+                ${ICO.svg('rotate-cw', 'lm-ico')}
+                <span class="lm-head-act-lbl">Повтор</span>
+              </button>
+              <button type="button" data-toggle-star="${it.id}" class="lm-head-act ${starred ? 'is-starred' : ''}" aria-pressed="${starred}" aria-label="Отметить #${it.id} как трудный" title="Трудное">
+                ${ICO.svg(starred ? 'star-filled' : 'star', 'lm-ico')}
+                <span class="lm-head-act-lbl">Трудное</span>
+              </button>
+            </div>
+          ` : ''}
         </div>
 
         ${ruMasked ? `
@@ -1122,7 +1175,7 @@
               <span style="display:inline-flex;align-items:center;gap:8px;">${ICO.svg('eye-off', 'lm-ico')}<span>Показать латынь</span></span>
               ${ICO.svg('eye', 'lm-ico lm-ico-sm')}
             </button>
-            ${buildLearnCardAudioHtml(it, popOpen)}
+            ${buildLearnCardAudioHtml(it, popOpen, st, starred)}
           </div>
         ` : `
           <div class="lm-latin-box">
@@ -1131,11 +1184,9 @@
               <div class="tr-line">[${formatTranscription(it.tr)}]</div>
               ${hideLatin ? `<button type="button" data-peek-latin="${it.id}" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть латынь</span></button>` : ''}
             </div>
-            ${buildLearnCardAudioHtml(it, popOpen)}
+            ${buildLearnCardAudioHtml(it, popOpen, st, starred)}
           </div>
         `}
-
-        ${(it.note && noteOpen) ? `<div class="lm-inline-note">${escapeHtml(it.note)}</div>` : ''}
 
         ${hasChips ? `
           <div class="lm-card-chips">
@@ -1155,8 +1206,16 @@
                 <span>Аналог</span>
                 <span class="lm-chip-chev" aria-hidden="true"></span>
               </button>` : ''}
+            ${it.note ? `
+              <button type="button" data-toggle-note="${it.id}" aria-expanded="${noteOpen}" class="lm-chip-toggle lm-chip-note ${noteOpen ? 'is-open' : ''}" aria-label="Учебное примечание к #${it.id}">
+                ${ICO.svg('info', 'lm-ico lm-ico-sm')}
+                <span>Примечание</span>
+                <span class="lm-chip-chev" aria-hidden="true"></span>
+              </button>` : ''}
           </div>
         ` : ''}
+
+        ${(it.note && noteOpen) ? `<div class="lm-inline-note">${escapeHtml(it.note)}</div>` : ''}
 
         ${openSectionsCount > 0 ? `
           <div class="lm-card-drawers">
@@ -1180,23 +1239,6 @@
                 <div style="font-style:italic;font-size:13.5px;color:var(--muted);">${escapeHtml(it.analogue)}</div>
               </div>` : ''}
           </div>` : ''}
-
-        <div class="lm-card-footer">
-          <div class="lm-card-primary-actions">
-            <button type="button" data-toggle-master="${it.id}" class="lm-act-btn ${st === 'mastered' ? 'is-mastered' : ''}" aria-pressed="${st === 'mastered'}">
-              ${ICO.svg(st === 'mastered' ? 'check-circle' : 'check', 'lm-ico lm-ico-sm')}
-              <span>Выучил</span>
-            </button>
-            <button type="button" data-toggle-review="${it.id}" class="lm-act-btn ${st === 'review' ? 'is-review' : ''}" aria-pressed="${st === 'review'}" aria-label="Отложить афоризм #${it.id} на повторение">
-              ${ICO.svg('rotate-cw', 'lm-ico lm-ico-sm')}
-              <span>Повтор</span>
-            </button>
-            <button type="button" data-toggle-star="${it.id}" class="lm-act-btn ${starred ? 'is-starred' : ''}" aria-pressed="${starred}" aria-label="Отметить афоризм #${it.id} как трудный">
-              ${ICO.svg(starred ? 'star-filled' : 'star', 'lm-ico lm-ico-sm')}
-              <span>Трудное</span>
-            </button>
-          </div>
-        </div>
       </article>`;
   }
 
@@ -2397,6 +2439,31 @@
     }
   }
 
+  function setShowCardActions(visible, opts) {
+    const next = !!visible;
+    if (app.showCardActions === next) return;
+    app.showCardActions = next;
+    syncControlsFromState();
+    updateStats();
+    saveState();
+    if (app.tab === 'learn') {
+      document.querySelectorAll('#learn-container article[data-item-id]').forEach(el => {
+        patchLearnCard(Number(el.dataset.itemId));
+      });
+    }
+    if (!opts || opts.notify !== false) {
+      if (!next) {
+        showToast('Кнопки отметок скрыты', {
+          actionLabel: 'Вернуть',
+          durationMs: 5000,
+          onAction: () => setShowCardActions(true, { notify: false })
+        });
+      } else {
+        showToast('Кнопки отметок показаны');
+      }
+    }
+  }
+
   // --- Event Wiring ---
   document.getElementById('brand-home').addEventListener('click', e => {
     e.preventDefault();
@@ -2415,6 +2482,7 @@
   document.getElementById('btn-onboard-dismiss').addEventListener('click', () => {
     app.onboardingDismissed = true;
     document.getElementById('onboarding-strip').classList.add('hidden');
+    document.documentElement.dataset.hideOnboard = '1';
     saveState();
   });
 
@@ -2475,6 +2543,11 @@
   });
 
   document.getElementById('active-filter-chips').addEventListener('click', e => {
+    const restoreBtn = e.target.closest('[data-restore-actions]');
+    if (restoreBtn) {
+      setShowCardActions(true);
+      return;
+    }
     const btn = e.target.closest('[data-clear-chip]');
     if (!btn) return;
     const kind = btn.dataset.clearChip;
@@ -2486,6 +2559,9 @@
       rebuildDeck({ preservePosition: false });
       saveState();
     }
+  });
+  document.getElementById('desk-actions-hidden-bar').addEventListener('click', e => {
+    if (e.target.closest('[data-restore-actions]')) setShowCardActions(true);
   });
 
   // Mobile "Ещё" Popover (View & Print)
@@ -2501,6 +2577,10 @@
     app.mobileMoreOpen = !app.mobileMoreOpen;
     document.getElementById('mobile-more-popover').classList.toggle('hidden', !app.mobileMoreOpen);
     e.currentTarget.setAttribute('aria-expanded', String(app.mobileMoreOpen));
+  });
+  document.getElementById('mob-toggle-card-actions').addEventListener('click', () => {
+    setShowCardActions(!app.showCardActions);
+    closeMobileMore();
   });
   document.getElementById('mob-expand-dicts').addEventListener('click', () => {
     app.showAllDicts = !app.showAllDicts;
@@ -2600,6 +2680,9 @@
   });
 
   // Desktop View & Print controls
+  document.getElementById('opt-show-card-actions').addEventListener('change', e => {
+    setShowCardActions(e.target.checked);
+  });
   document.getElementById('opt-show-dicts').addEventListener('change', e => {
     app.showAllDicts = e.target.checked;
     clearCardDrawerOverrides('dict');
@@ -2688,7 +2771,7 @@
       const resetBtn = document.querySelector('#learn-container [data-empty-reset]');
       if (resetBtn) try { resetBtn.focus({ preventScroll: true }); } catch (e) {}
     } else if (nextArt) {
-      const nextBtn = nextArt.querySelector('[data-toggle-master]') || nextArt.querySelector('button');
+      const nextBtn = nextArt.querySelector('[data-toggle-master]') || nextArt.querySelector('[data-toggle-pop]') || nextArt.querySelector('button');
       if (nextBtn) try { nextBtn.focus({ preventScroll: true }); } catch (e) {}
     }
     updateDeckCountLabel(app.learnItems.length);
@@ -2775,6 +2858,46 @@
       }
       return;
     }
+    const popMaster = e.target.closest('[data-pop-master]');
+    if (popMaster) {
+      e.stopPropagation();
+      const id = Number(popMaster.dataset.popMaster);
+      const prevSnap = { status: app.status[id], reviewEntry: app.reviewLog[id], starred: !!app.starred[id] };
+      const nextSt = app.status[id] === 'mastered' ? null : 'mastered';
+      app.openPopoverId = null;
+      setItemStatus(id, nextSt);
+      applyLearnStatusRemovalOrPatch(id, `[data-toggle-pop="${id}"]`, prevSnap, nextSt ? `#${id} отмечено как выученное` : `#${id} снято с «Выучил»`);
+      return;
+    }
+    const popReview = e.target.closest('[data-pop-review]');
+    if (popReview) {
+      e.stopPropagation();
+      const id = Number(popReview.dataset.popReview);
+      const prevSnap = { status: app.status[id], reviewEntry: app.reviewLog[id], starred: !!app.starred[id] };
+      const nextSt = app.status[id] === 'review' ? null : 'review';
+      app.openPopoverId = null;
+      setItemStatus(id, nextSt);
+      applyLearnStatusRemovalOrPatch(id, `[data-toggle-pop="${id}"]`, prevSnap, nextSt ? `#${id} отложено на повтор` : `#${id} снято с повтора`);
+      return;
+    }
+    const popStar = e.target.closest('[data-pop-star]');
+    if (popStar) {
+      e.stopPropagation();
+      const id = Number(popStar.dataset.popStar);
+      const prevSnap = { status: app.status[id], reviewEntry: app.reviewLog[id], starred: !!app.starred[id] };
+      const nextStar = !app.starred[id];
+      app.openPopoverId = null;
+      if (nextStar) {
+        app.starred[id] = true;
+        if (!app.onboardingDismissed) app.onboardingDismissed = true;
+      } else {
+        delete app.starred[id];
+      }
+      updateStats();
+      saveState();
+      applyLearnStatusRemovalOrPatch(id, `[data-toggle-pop="${id}"]`, prevSnap, nextStar ? `#${id} добавлено в трудные` : `#${id} убрано из трудных`);
+      return;
+    }
     const popBtn = e.target.closest('[data-toggle-pop]');
     if (popBtn) {
       e.stopPropagation();
@@ -2816,8 +2939,13 @@
       const id = Number(starBtn.dataset.toggleStar);
       const prevSnap = { status: app.status[id], reviewEntry: app.reviewLog[id], starred: !!app.starred[id] };
       const nextStar = !app.starred[id];
-      if (nextStar) app.starred[id] = true;
-      else delete app.starred[id];
+      if (nextStar) {
+        app.starred[id] = true;
+        if (!app.onboardingDismissed) app.onboardingDismissed = true;
+      } else {
+        delete app.starred[id];
+      }
+      updateStats();
       saveState();
       applyLearnStatusRemovalOrPatch(id, `[data-toggle-star="${id}"]`, prevSnap, nextStar ? `#${id} добавлено в трудные` : `#${id} убрано из трудных`);
       return;
@@ -2988,7 +3116,11 @@
     const it = app.deck[app.cardIdx];
     if (!it) return;
     if (app.starred[it.id]) delete app.starred[it.id];
-    else app.starred[it.id] = true;
+    else {
+      app.starred[it.id] = true;
+      if (!app.onboardingDismissed) app.onboardingDismissed = true;
+    }
+    updateStats();
     saveState();
     renderFlashcard();
   });
@@ -3199,7 +3331,11 @@
     const it = app.deck[app.examIdx];
     if (!it) return;
     if (app.starred[it.id]) delete app.starred[it.id];
-    else app.starred[it.id] = true;
+    else {
+      app.starred[it.id] = true;
+      if (!app.onboardingDismissed) app.onboardingDismissed = true;
+    }
+    updateStats();
     saveState();
     updateExamStarBtn(it.id);
   });
@@ -3247,6 +3383,15 @@
     if (autoPlayStanzaNo) {
       const ast = GAUD_AUDIO.getStanzaInfo(autoPlayStanzaNo, nextTrackId);
       if (ast && ast.vocalAvailable) {
+        updateVocalPlayerUI({
+          active: true,
+          playing: false,
+          trackId: nextTrackId,
+          time: ast.start,
+          duration: tr.duration,
+          stanza: autoPlayStanzaNo,
+          lineNo: null
+        });
         startVocalTrack(nextTrackId, {
           start: ast.start,
           end: ast.end,
@@ -3257,6 +3402,15 @@
         return;
       }
     }
+    updateVocalPlayerUI({
+      active: true,
+      playing: false,
+      trackId: nextTrackId,
+      time: 0,
+      duration: tr.duration,
+      stanza: null,
+      lineNo: null
+    });
     startVocalTrack(nextTrackId, { start: 0, end: null });
     showToast(`Выбрана запись: ${tr.shortLabel}`);
   }
@@ -3648,6 +3802,9 @@
     app.autoSpeak = e.target.checked;
     saveState();
   });
+  document.getElementById('set-show-card-actions').addEventListener('change', e => {
+    setShowCardActions(e.target.checked);
+  });
   document.getElementById('set-show-dicts').addEventListener('change', e => {
     app.showAllDicts = e.target.checked;
     clearCardDrawerOverrides('dict');
@@ -3701,6 +3858,10 @@
       Object.assign(app, res.state);
       app.storagePersistent = res.persistent;
       syncControlsFromState();
+      if (speechCtrl.getState().activeKind !== 'vocal') {
+        app.activeVocalTrackId = getPreferredVocalTrackId();
+        updateVocalPlayerUI({ active: false });
+      }
       updateStats();
       setTab(app.tab, false);
       showToast(res.persistent ? 'Прогресс восстановлен из резервной копии' : 'Прогресс загружен только на текущую сессию (ограничение хранилища)');
@@ -3880,6 +4041,10 @@
       Object.assign(app, fresh);
       app.examRevealed = keepExamRevealed;
       syncControlsFromState();
+      if (speechCtrl.getState().activeKind !== 'vocal') {
+        app.activeVocalTrackId = getPreferredVocalTrackId();
+        updateVocalPlayerUI({ active: false });
+      }
       updateStats();
     }
   });

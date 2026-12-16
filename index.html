@@ -35,8 +35,8 @@
           var s = JSON.parse(raw);
           if (s && typeof s === 'object') {
             if (s.theme === 'dark') document.documentElement.dataset.theme = 'dark';
-            var hasMastered = s.status && Object.keys(s.status).some(function (k) { return s.status[k] === 'mastered'; });
-            if (s.onboardingDismissed || hasMastered || s.lastLearnId) document.documentElement.dataset.hideOnboard = '1';
+            var hasMarks = (s.status && Object.keys(s.status).length > 0) || (s.starred && Object.keys(s.starred).length > 0);
+            if (s.onboardingDismissed || hasMarks || s.showCardActions === false) document.documentElement.dataset.hideOnboard = '1';
           }
         }
       } catch (e) {}
@@ -87,7 +87,7 @@
           <span class="lm-hdr-vsep" aria-hidden="true"></span>
           <button id="btn-toggle-theme" type="button" class="lm-hdr-ghost" aria-pressed="false" aria-label="Переключить тему оформления" title="Светлая / тёмная тема"></button>
           <button id="btn-open-settings" type="button" class="lm-hdr-ghost" aria-label="Настройки и резервная копия" title="Настройки и перенос прогресса">
-            <span id="ico-settings-slot" aria-hidden="true"></span>
+            <span id="ico-settings-slot" class="lm-ico-slot" aria-hidden="true"></span>
             <span class="lm-hdr-settings-lbl">Настройки</span>
           </button>
         </div>
@@ -152,6 +152,8 @@
             <div id="mobile-more-wrap" class="lm-more-wrap">
               <button id="btn-mobile-more" type="button" class="lm-icon-btn" aria-expanded="false" aria-controls="mobile-more-popover" aria-label="Вид карточек и печать" title="Вид и печать"></button>
               <div id="mobile-more-popover" class="hidden lm-more-popover" role="menu">
+                <button id="mob-toggle-card-actions" type="button" role="menuitemcheckbox" aria-checked="true" class="lm-pop-item"></button>
+                <div class="lm-pop-sep" role="separator"></div>
                 <button id="mob-expand-dicts" type="button" role="menuitemcheckbox" aria-checked="false" class="lm-pop-item"></button>
                 <button id="mob-toggle-rules" type="button" role="menuitemcheckbox" aria-checked="false" class="lm-pop-item"></button>
                 <button id="mob-toggle-analogues" type="button" role="menuitemcheckbox" aria-checked="false" class="lm-pop-item"></button>
@@ -233,6 +235,10 @@
             <summary>Вид карточек и печать</summary>
             <div style="display:flex;flex-direction:column;gap:4px;padding-top:6px;">
               <label class="lm-check-label">
+                <input id="opt-show-card-actions" type="checkbox" checked />
+                <span>Кнопки отметок на карточках</span>
+              </label>
+              <label class="lm-check-label">
                 <input id="opt-show-dicts" type="checkbox" />
                 <span>Раскрыть все словарные разборы</span>
               </label>
@@ -257,14 +263,30 @@
         <!-- TAB 1: УЧИТЬ (LEARN)                       -->
         <!-- ========================================== -->
         <section id="view-learn" aria-label="Изучение афоризмов">
-          <!-- Compact First-Visit Orientation Strip (shown only when mastered=0 & not dismissed) -->
-          <div id="onboarding-strip" class="lm-onboarding" role="region" aria-label="Краткая подсказка">
-            <div class="lm-onboarding-text">
-              <strong>216 афоризмов:</strong> Учить → <strong>Тренажёр</strong> → <strong>Зачёт</strong>.
+          <!-- Calm First-Visit Orientation Strip (shown when 0 marks & not dismissed; auto-hides on first mark) -->
+          <div id="onboarding-strip" class="lm-onboarding" role="region" aria-label="Знакомство с карточками">
+            <div class="lm-onboarding-top">
+              <span class="lm-onboarding-title">Отмечайте карточки сверху справа:</span>
+              <span class="lm-onboard-legend" aria-hidden="true">
+                <span class="lm-onboard-pill is-mastered"><span id="ico-ob-check" class="lm-ob-ico"></span>Выучил</span>
+                <span class="lm-onboard-pill is-review"><span id="ico-ob-review" class="lm-ob-ico"></span>Повтор</span>
+                <span class="lm-onboard-pill is-starred"><span id="ico-ob-star" class="lm-ob-ico"></span>Трудное</span>
+              </span>
             </div>
-            <div class="lm-onboarding-actions">
-              <button id="btn-onboard-dismiss" type="button" class="lm-icon-btn" aria-label="Скрыть подсказку"></button>
+            <div class="lm-onboarding-foot">
+              <div class="lm-onboarding-sub">
+                Учить → Тренажёр → Зачёт · Скрыть кнопки — <span class="lm-ob-where-mob">в «⋯»</span><span class="lm-ob-where-desk">в «Вид карточек» слева</span>
+              </div>
+              <button id="btn-onboard-dismiss" type="button" class="lm-btn lm-btn-surface lm-onboard-ok">Понятно</button>
             </div>
+          </div>
+
+          <!-- Desktop 1-click Restore Chip when card action buttons are hidden -->
+          <div id="desk-actions-hidden-bar" class="hidden lm-actions-restore-bar" role="region" aria-label="Кнопки отметок скрыты">
+            <button type="button" data-restore-actions="1" class="lm-chip-restore" aria-label="Вернуть кнопки отметок на карточки">
+              <span id="ico-desk-restore-slot" class="lm-ob-ico" aria-hidden="true"></span>
+              <span>Отметки скрыты · Показать</span>
+            </button>
           </div>
 
           <div id="learn-jump-notice" class="hidden lm-cross-search-banner" role="status" aria-live="polite"></div>
@@ -802,8 +824,9 @@
         </div>
 
         <div style="padding-top:12px;border-top:1px solid var(--border-soft);">
-          <div class="lm-field-label">Раскрытие материалов по умолчанию</div>
+          <div class="lm-field-label">Вид и раскрытие карточек</div>
           <div style="display:flex;flex-direction:column;gap:4px;">
+            <label class="lm-check-label"><input id="set-show-card-actions" type="checkbox" checked /><span>Показывать кнопки отметок (Выучил / Повтор / Трудное)</span></label>
             <label class="lm-check-label"><input id="set-show-dicts" type="checkbox" /><span>Словарный разбор</span></label>
             <label class="lm-check-label"><input id="set-show-rules" type="checkbox" /><span>Фонетические правила в карточках</span></label>
             <label class="lm-check-label"><input id="set-show-analogues" type="checkbox" /><span>Русские аналоги афоризмов</span></label>

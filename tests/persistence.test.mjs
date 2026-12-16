@@ -47,6 +47,7 @@ test('persists hide modes, shuffle order, disclosure settings, spaced repetition
   base.learnHideRu = true;
   base.showAllDicts = true;
   base.showAllRules = true;
+  base.showCardActions = false;
   base.scrollY = 1280;
   base.lastLearnId = 114;
   base.theme = 'dark';
@@ -68,6 +69,7 @@ test('persists hide modes, shuffle order, disclosure settings, spaced repetition
   assert.equal(reloaded.learnHideRu, true);
   assert.equal(reloaded.showAllDicts, true);
   assert.equal(reloaded.showAllRules, true);
+  assert.equal(reloaded.showCardActions, false);
   assert.equal(reloaded.scrollY, 1280);
   assert.equal(reloaded.lastLearnId, 114);
   assert.equal(reloaded.theme, 'dark');
@@ -96,6 +98,7 @@ test('persists hide modes, shuffle order, disclosure settings, spaced repetition
   assert.equal(imp.ok, true);
   assert.equal(imp.state.lastLearnId, 114);
   assert.equal(imp.state.orderMode, 'shuffled');
+  assert.equal(imp.state.showCardActions, false);
   assert.equal(LatinState.importBackup('{bad json', mem2).ok, false);
   assert.equal(LatinState.importBackup('{"hello":"world"}', mem2).ok, false);
 });
@@ -133,6 +136,7 @@ test('migrates v2 state to v3, masks Cyrillic in firstLettersHint, and persists 
   assert.equal(loaded.range, '201-216');
   assert.equal(loaded.orderMode, 'shuffled');
   assert.equal(loaded.audioRate, 0.72);
+  assert.equal(loaded.showCardActions, true);
   assert.deepEqual(loaded.learnRevealedRuIds, { '12': true });
   assert.deepEqual(loaded.learnRevealedDictIds, { '14': true });
 
