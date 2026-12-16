@@ -94,6 +94,27 @@ test('LatinSpeech enforces single-source audio exclusivity (zero overlap between
   });
   assert.equal(enOnlyCtrl.speakRu('Тест').ok, false);
   assert.ok(cancelled >= 3);
+
+  // 6. Simultaneous onerror + play().catch() triggers fallback speech ONLY ONCE
+  const dblSpoken = [];
+  let shownLabel = '';
+  class FailingAudio {
+    constructor(src) { this.src = src; this.paused = true; }
+    pause() { this.paused = true; }
+    play() {
+      if (this.onerror) this.onerror();
+      return Promise.reject(new Error('404'));
+    }
+  }
+  const failCtrl = LatinSpeech.createController({
+    AudioCtor: FailingAudio,
+    synth: { getVoices: () => [{ name: 'Irina', lang: 'ru-RU' }], cancel() {}, speak(u) { dblSpoken.push(u); } },
+    UtteranceCtor: FakeUtt,
+    onShowBar: (lbl) => { shownLabel = lbl; }
+  });
+  failCtrl.playAphorism(APHORISMS[0], false, { maskLabel: true });
+  assert.equal(dblSpoken.length, 1, 'Fallback must trigger exactly once even on double error+reject');
+  assert.ok(!shownLabel.includes('Ab initio'), 'Masked label must not leak hidden Latin');
 });
 
 test('Lingua Medica brand, navigation order, SVG-only UI (zero emoji), typography and WCAG AA contrast', () => {
@@ -147,7 +168,13 @@ test('Lingua Medica brand, navigation order, SVG-only UI (zero emoji), typograph
   assert.ok(contrastRatio('#F08A9A', '#181C25') >= 4.5, 'Dark accent text on surface');
   assert.ok(contrastRatio('#FFFFFF', '#B83B50') >= 4.5, 'White on dark accent');
 
-  // Privacy & relative paths
+  // Privacy, relative paths & Service Worker CORE_ASSETS completeness
+  const swText = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  assert.match(swText, /req\.mode === 'navigate'/, 'sw.js must restrict index.html fallback to navigation requests');
+  for (const m of html.matchAll(/(?:src|href)="(\.\/(?:css|js)\/[^"]+)"/g)) {
+    assert.ok(swText.includes(`'${m[1]}'`), `sw.js CORE_ASSETS is missing ${m[1]}`);
+  }
+
   const filesToScan = [
     'index.html', 'css/design-system.css', 'js/app.js', 'js/icons.js',
     'js/state.js', 'js/speech.js', 'js/aphorisms-data.js',
@@ -156,8 +183,8 @@ test('Lingua Medica brand, navigation order, SVG-only UI (zero emoji), typograph
   for (const rel of filesToScan) {
     const content = fs.readFileSync(path.join(ROOT, rel), 'utf8');
     assert.ok(!/docs\.google\.com|drive\.google\.com/i.test(content), `Private Drive URL leaked in ${rel}`);
-    assert.ok(!/C:\\Users\\milan|C:\/Users\/milan/i.test(content), `Local path leaked in ${rel}`);
-    assert.ok(!/milansilaev/i.test(content), `Personal email leaked in ${rel}`);
+    assert.ok(!/C:\\Users\\[^\\]+|C:\/Users\/[^/]+/i.test(content), `Local path leaked in ${rel}`);
+    assert.ok(!/[a-z0-9._%+-]+@gmail\.com/i.test(content), `Personal Gmail address leaked in ${rel}`);
   }
   for (const m of html.matchAll(/<script\s+src="(\.\/[^"]+)"/g)) {
     assert.ok(fs.existsSync(path.join(ROOT, m[1])), `Broken script path: ${m[1]}`);

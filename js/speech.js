@@ -58,6 +58,7 @@
     const onHideBar = (deps && deps.onHideBar) || (() => {});
     const onPauseState = (deps && deps.onPauseState) || (() => {});
     const onVocalUpdate = (deps && deps.onVocalUpdate) || (() => {});
+    const onLoopReset = (deps && deps.onLoopReset) || (() => {});
     const onNotice = (deps && deps.onNotice) || (() => {});
 
     let voices = [];
@@ -134,6 +135,26 @@
       onShowBar(label);
       onPauseState(false);
 
+      let fallbackUsed = false;
+      const triggerFallbackOnce = (fromError) => {
+        if (myToken !== token || fallbackUsed) return;
+        fallbackUsed = true;
+        try {
+          audio.onended = null;
+          audio.onerror = null;
+          audio.pause();
+        } catch (e) {}
+        activeAudio = null;
+        activeAudioKind = null;
+        if (fallbackRuText) {
+          if (fromError) onNotice('Аудиофайл недоступен — используется системный синтезатор.');
+          speakSystemRu(fallbackRuText, label + ' (синтез)', rate, true);
+        } else {
+          onHideBar();
+          onNotice(fromError ? 'Не удалось загрузить аудиофайл. Проверьте подключение.' : 'Браузер приостановил воспроизведение. Нажмите ещё раз.');
+        }
+      };
+
       audio.onended = () => {
         if (myToken !== token) return;
         activeAudio = null;
@@ -142,34 +163,15 @@
         onHideBar();
       };
 
-      audio.onerror = () => {
-        if (myToken !== token) return;
-        activeAudio = null;
-        activeAudioKind = null;
-        if (fallbackRuText) {
-          onNotice('Аудиофайл не загрузился (офлайн) — используется системный синтезатор.');
-          speakSystemRu(fallbackRuText, label + ' (синтез)', rate, true);
-        } else {
-          onHideBar();
-          onNotice('Не удалось загрузить аудиофайл. Проверьте подключение к интернету.');
-        }
-      };
+      audio.onerror = () => triggerFallbackOnce(true);
 
       try {
         const p = audio.play();
         if (p && typeof p.catch === 'function') {
-          p.catch(() => {
-            if (myToken !== token) return;
-            if (fallbackRuText) {
-              speakSystemRu(fallbackRuText, label + ' (синтез)', rate, true);
-            } else {
-              onHideBar();
-              onNotice('Браузер приостановил воспроизведение. Нажмите ещё раз.');
-            }
-          });
+          p.catch(() => triggerFallbackOnce(false));
         }
       } catch (e) {
-        onHideBar();
+        triggerFallbackOnce(true);
         return { ok: false, reason: 'PLAY_ERROR' };
       }
       return { ok: true, mode: 'mp3', src };
@@ -220,13 +222,26 @@
         };
         audio.onerror = () => {
           if (myToken !== token) return;
+          activeAudio = null;
+          activeAudioKind = null;
           onHideBar();
+          if (opts && typeof opts.onStep === 'function') opts.onStep(null);
           onNotice('Не удалось загрузить один из аудиофрагментов.');
         };
         try {
           const p = audio.play();
-          if (p && typeof p.catch === 'function') p.catch(() => { if (myToken === token) onHideBar(); });
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => {
+              if (myToken !== token) return;
+              activeAudio = null;
+              activeAudioKind = null;
+              onHideBar();
+              if (opts && typeof opts.onStep === 'function') opts.onStep(null);
+            });
+          }
         } catch (e) {
+          activeAudio = null;
+          activeAudioKind = null;
           onHideBar();
         }
       };
@@ -285,10 +300,12 @@
       return { ok: true, mode: 'tts' };
     }
 
-    function playAphorism(item, slow) {
+    function playAphorism(item, slow, opts) {
       if (!item) return { ok: false, reason: 'NO_ITEM' };
       const baseRate = slow ? 0.72 : (getRate() || 1.0);
-      const label = (slow ? 'Медленно: ' : '') + item.plain;
+      const mask = !!(opts && opts.maskLabel);
+      const textTitle = mask ? `#${item.id} · Латинское произношение` : item.plain;
+      const label = (slow ? 'Медленно: ' : '') + textTitle;
       return playMp3File(getAphorismAudioPath(item.id), {
         rate: baseRate,
         label,
@@ -296,10 +313,13 @@
       });
     }
 
-    function playGaudeamusLineRead(stanzaNo, lineObj, slow) {
+    function playGaudeamusLineRead(stanzaNo, lineObj, slow, opts) {
       if (!lineObj) return { ok: false, reason: 'NO_LINE' };
       const baseRate = slow ? 0.75 : (getRate() || 1.0);
-      const label = `Чтение ${stanzaNo}.${lineObj.lineNo}: ${lineObj.latin}`;
+      const mask = !!(opts && opts.maskLabel);
+      const label = mask
+        ? `Чтение: Куплет ${stanzaNo}, строка ${lineObj.lineNo}`
+        : `Чтение ${stanzaNo}.${lineObj.lineNo}: ${lineObj.latin}`;
       return playMp3File(getGaudeamusReadPath(stanzaNo, lineObj.lineNo), {
         rate: baseRate,
         label,
@@ -341,8 +361,10 @@
       onShowBar(label);
       onPauseState(false);
 
+      let startedVocal = false;
       const seekAndPlay = () => {
-        if (myToken !== token) return;
+        if (myToken !== token || startedVocal) return;
+        startedVocal = true;
         try {
           if (startSec > 0 && Math.abs((audio.currentTime || 0) - startSec) > 0.15) {
             audio.currentTime = startSec;
@@ -361,9 +383,10 @@
 
       audio.onloadedmetadata = () => {
         if (myToken !== token) return;
-        if (startSec > 0) {
+        if (startSec > 0 && !startedVocal) {
           try { audio.currentTime = startSec; } catch (e) {}
         }
+        seekAndPlay();
         onVocalUpdate({
           active: true,
           playing: !audio.paused,
@@ -420,7 +443,8 @@
         if (vocalRange && vocalRange.loop) {
           try {
             audio.currentTime = vocalRange.start;
-            audio.play();
+            const rp = audio.play();
+            if (rp && typeof rp.catch === 'function') rp.catch(() => {});
             return;
           } catch (e) {}
         }
@@ -441,7 +465,13 @@
         onVocalUpdate({ active: false, playing: false, trackId: null, time: 0, duration: 0, stanza: null, lineNo: null });
       };
 
-      seekAndPlay();
+      // If metadata is already ready (or fake test Audio without readyState), start immediately;
+      // otherwise wait for onloadedmetadata when startSec > 0 so 0:00 does not flash audibly.
+      if (startSec <= 0 || typeof audio.readyState !== 'number' || audio.readyState >= 1) {
+        seekAndPlay();
+      } else {
+        try { if (typeof audio.load === 'function') audio.load(); } catch (e) {}
+      }
       return { ok: true, mode: 'vocal', trackId: trackMeta.id, start: startSec, end: endSec };
     }
 
@@ -451,11 +481,13 @@
       const clamped = Math.max(0, dur ? Math.min(dur, timeSec) : timeSec);
       try {
         activeAudio.currentTime = clamped;
-        // When user manually seeks freely, unlock narrow range end if outside it
         if (vocalRange && vocalRange.end !== null && (clamped < vocalRange.start || clamped > vocalRange.end)) {
           vocalRange.start = 0;
           vocalRange.end = null;
-          vocalRange.loop = false;
+          if (vocalRange.loop) {
+            vocalRange.loop = false;
+            onLoopReset();
+          }
         }
         return true;
       } catch (e) {
@@ -470,7 +502,10 @@
     function togglePause() {
       if (activeAudio && (activeAudioKind === 'speech-mp3' || activeAudioKind === 'vocal')) {
         if (activeAudio.paused) {
-          try { activeAudio.play(); } catch (e) {}
+          try {
+            const p = activeAudio.play();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          } catch (e) {}
           isPaused = false;
         } else {
           try { activeAudio.pause(); } catch (e) {}

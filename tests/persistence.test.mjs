@@ -111,6 +111,36 @@ test('handles corrupted JSON, invalid values, and throwing storage gracefully', 
   assert.equal(LatinState.saveState(LatinState.createDefaultState(), throwing).error, 'QuotaExceededError');
 });
 
+test('migrates v2 state to v3, masks Cyrillic in firstLettersHint, and persists revealed RU/Dict IDs', () => {
+  const mem = LatinState.createMemoryStorage();
+  mem.setItem(LatinState.STORAGE_KEY, JSON.stringify({
+    version: 2,
+    tab: 'exam',
+    semester: 'sem2',
+    range: '201-215',
+    shuffle: true,
+    ttsRate: 0.65,
+    status: { '101': 'mastered' },
+    learnRevealedRuIds: { '12': true },
+    learnRevealedDictIds: { '14': true }
+  }));
+  const loaded = LatinState.loadState(mem).state;
+  assert.equal(loaded.version, 3);
+  assert.equal(loaded.range, '201-216');
+  assert.equal(loaded.orderMode, 'shuffled');
+  assert.equal(loaded.audioRate, 0.72);
+  assert.deepEqual(loaded.learnRevealedRuIds, { '12': true });
+  assert.deepEqual(loaded.learnRevealedDictIds, { '14': true });
+
+  // Cyrillic & Latin masking in firstLettersHint (LA -> RU exam leak guard)
+  assert.equal(LatinState.firstLettersHint('Ab initio'), 'A• i••••');
+  assert.equal(LatinState.firstLettersHint('Врач лечит болезни'), 'В••• л•••• б••••');
+  assert.equal(LatinState.firstLettersHint('С начала'), 'С н••••');
+
+  // Reject minimal non-progress objects in importBackup
+  assert.equal(LatinState.importBackup('{"tab":"learn"}', mem).ok, false);
+});
+
 test('dataset has unique IDs 1-216 (100 Sem1 + 116 Sem2), clean NFC and valid dict lines', () => {
   assert.equal(APHORISMS.length, 216);
   const ids = APHORISMS.map(x => x.id);

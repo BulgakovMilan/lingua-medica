@@ -60,6 +60,8 @@
       learnHideDict: false,
       learnSearch: '',
       learnRevealedIds: {},
+      learnRevealedRuIds: {},
+      learnRevealedDictIds: {},
       showAllDicts: false,
       showAllRules: false,
       showAllAnalogues: false,
@@ -94,20 +96,26 @@
   }
 
   const SHARED_MEMORY_STORAGE = createMemoryStorage();
+  let cachedLocalPersistent = null;
 
   function getSafeStorage(explicitStorage) {
     if (explicitStorage) return { storage: explicitStorage, persistent: true };
-    try {
-      if (typeof localStorage === 'undefined' || localStorage === null) {
-        return { storage: SHARED_MEMORY_STORAGE, persistent: false };
-      }
-      const probeKey = '__lingua_medica_probe__';
-      localStorage.setItem(probeKey, '1');
-      localStorage.removeItem(probeKey);
-      return { storage: localStorage, persistent: true };
-    } catch (e) {
+    if (typeof localStorage === 'undefined' || localStorage === null) {
       return { storage: SHARED_MEMORY_STORAGE, persistent: false };
     }
+    if (cachedLocalPersistent === null) {
+      try {
+        const probeKey = '__lingua_medica_probe__';
+        localStorage.setItem(probeKey, '1');
+        localStorage.removeItem(probeKey);
+        cachedLocalPersistent = true;
+      } catch (e) {
+        cachedLocalPersistent = false;
+      }
+    }
+    return cachedLocalPersistent
+      ? { storage: localStorage, persistent: true }
+      : { storage: SHARED_MEMORY_STORAGE, persistent: false };
   }
 
   function sanitizeStatusMap(obj) {
@@ -227,6 +235,8 @@
       learnHideDict: typeof raw.learnHideDict === 'boolean' ? raw.learnHideDict : def.learnHideDict,
       learnSearch: typeof raw.learnSearch === 'string' ? raw.learnSearch.slice(0, 120) : def.learnSearch,
       learnRevealedIds: sanitizeBoolMap(raw.learnRevealedIds),
+      learnRevealedRuIds: sanitizeBoolMap(raw.learnRevealedRuIds),
+      learnRevealedDictIds: sanitizeBoolMap(raw.learnRevealedDictIds),
       showAllDicts: typeof raw.showAllDicts === 'boolean' ? raw.showAllDicts : def.showAllDicts,
       showAllRules: typeof raw.showAllRules === 'boolean' ? raw.showAllRules : def.showAllRules,
       showAllAnalogues: typeof raw.showAllAnalogues === 'boolean' ? raw.showAllAnalogues : def.showAllAnalogues,
@@ -311,10 +321,13 @@
     const env = getSafeStorage(explicitStorage);
     const clean = sanitizeState(stateObj);
     clean.updatedAt = Date.now();
+    const payload = JSON.stringify(clean);
     try {
-      env.storage.setItem(STORAGE_KEY, JSON.stringify(clean));
+      env.storage.setItem(STORAGE_KEY, payload);
       return { ok: true, persistent: env.persistent, state: clean };
     } catch (e) {
+      // Mirror in session memory fallback so in-tab reloads/reads keep latest state
+      try { SHARED_MEMORY_STORAGE.setItem(STORAGE_KEY, payload); } catch (_) {}
       return { ok: false, persistent: false, state: clean, error: e && e.name ? e.name : 'StorageError' };
     }
   }
@@ -332,13 +345,32 @@
   function importBackup(jsonStr, explicitStorage) {
     const parsed = tryParseJson(jsonStr);
     if (!parsed) return { ok: false, error: 'Некорректный JSON-файл резервной копии.' };
-    const candidate = (parsed.state && typeof parsed.state === 'object') ? parsed.state : parsed;
-    if (!candidate.status && !candidate.starred && !candidate.gaudStanzaStatus && !candidate.tab) {
+    const isWrapped = parsed.platform === 'Lingua Medica' && parsed.state && typeof parsed.state === 'object';
+    const candidate = isWrapped ? parsed.state : parsed;
+    const hasProgressKeys =
+      (candidate.status && typeof candidate.status === 'object') ||
+      (candidate.starred && typeof candidate.starred === 'object') ||
+      (candidate.gaudStanzaStatus && typeof candidate.gaudStanzaStatus === 'object') ||
+      (candidate.reviewLog && typeof candidate.reviewLog === 'object');
+    if (!isWrapped && !hasProgressKeys) {
       return { ok: false, error: 'Файл не содержит данных прогресса Lingua Medica.' };
     }
     const clean = sanitizeState(candidate);
     const saved = saveState(clean, explicitStorage);
+    if (!saved.ok) {
+      return { ok: true, persistent: false, state: saved.state, warning: saved.error || 'StorageError' };
+    }
     return { ok: true, persistent: saved.persistent, state: saved.state };
+  }
+
+  function firstLettersHint(text) {
+    return String(text || '').split(/\s+/).map(w => {
+      const m = w.match(/^([^\p{L}]*)(\p{L})(\p{L}*)([^\p{L}]*)$/u);
+      if (!m) return w;
+      const [, pre, first, rest, post] = m;
+      if (!rest) return pre + first + post;
+      return pre + first + '•'.repeat(Math.min(rest.length, 4)) + post;
+    }).join(' ');
   }
 
   function recordStudyReview(reviewLog, itemId, outcome, nowMs) {
@@ -510,6 +542,7 @@
     saveState,
     exportBackup,
     importBackup,
+    firstLettersHint,
     recordStudyReview,
     isDueForReview,
     createShuffledOrder,

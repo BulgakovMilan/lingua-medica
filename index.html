@@ -78,7 +78,7 @@
             <span class="lm-stat-muted">·</span>
             <span class="lm-stat-muted">II:</span><strong id="stat-sem2">0</strong><span class="lm-stat-muted">/116</span>
           </div>
-          <div class="lm-stat-pill" title="Серия верных ответов">
+          <div class="lm-stat-pill lm-hide-narrow" title="Серия верных ответов">
             <span id="ico-streak-slot"></span>
             <strong id="stat-streak">0</strong>
           </div>
@@ -243,9 +243,9 @@
     <!-- ========================================== -->
     <section id="view-practice" class="hidden" aria-label="Тренажёр запоминания">
       <div class="lm-subtabs" role="tablist">
-        <button id="pmode-cards" type="button" class="lm-subtab is-active" role="tab"></button>
-        <button id="pmode-tiles" type="button" class="lm-subtab" role="tab"></button>
-        <button id="pmode-type" type="button" class="lm-subtab" role="tab"></button>
+        <button id="pmode-cards" type="button" class="lm-subtab is-active" role="tab" aria-selected="true"></button>
+        <button id="pmode-tiles" type="button" class="lm-subtab" role="tab" aria-selected="false"></button>
+        <button id="pmode-type" type="button" class="lm-subtab" role="tab" aria-selected="false"></button>
       </div>
 
       <!-- Submode A: Flashcards -->

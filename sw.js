@@ -1,7 +1,8 @@
-const CACHE_NAME = 'lingua-medica-v1';
+const CACHE_NAME = 'lingua-medica-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
+  './css/design-system.css',
   './manifest.webmanifest',
   './assets/favicon.svg',
   './js/icons.js',
@@ -9,7 +10,8 @@ const CORE_ASSETS = [
   './js/speech.js',
   './js/aphorisms-data.js',
   './js/gaudeamus-data.js',
-  './js/gaudeamus-audio.js'
+  './js/gaudeamus-audio.js',
+  './js/app.js'
 ];
 
 self.addEventListener('install', event => {
@@ -37,9 +39,8 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Lazy cache-first for immutable audio files (216 MP3s + Gaudeamus recordings)
+  // Audio requests: never intercept Range requests (needed for HTML5 seek), cache full 200 responses
   if (url.pathname.includes('/audio/')) {
-    // Do not intercept Range requests into Cache API (Safari/Chrome range seek requires clean network or full cached response)
     if (req.headers.has('range')) return;
     event.respondWith(
       caches.match(req).then(cached => {
@@ -56,7 +57,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Network-first for HTML/JS/CSS so new releases always propagate immediately, with offline cache fallback
+  // Network-first for core app files so updates propagate immediately; HTML fallback ONLY for navigations
   event.respondWith(
     fetch(req)
       .then(resp => {
@@ -66,6 +67,10 @@ self.addEventListener('fetch', event => {
         }
         return resp;
       })
-      .catch(() => caches.match(req).then(c => c || caches.match('./index.html')))
+      .catch(() => caches.match(req).then(cached => {
+        if (cached) return cached;
+        if (req.mode === 'navigate') return caches.match('./index.html');
+        return Response.error();
+      }))
   );
 });
