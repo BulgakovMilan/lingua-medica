@@ -643,7 +643,8 @@
       return {
         activeKind: activeAudioKind,
         isPaused,
-        vocalTrackId: vocalRange ? vocalRange.trackId : null
+        vocalTrackId: vocalRange ? vocalRange.trackId : null,
+        time: activeAudio ? (activeAudio.currentTime || 0) : 0
       };
     }
 

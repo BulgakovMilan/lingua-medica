@@ -2537,7 +2537,7 @@
       const prevSnap = { status: app.status[id], reviewEntry: app.reviewLog[id], starred: !!app.starred[id] };
       const nextSt = app.status[id] === 'mastered' ? null : 'mastered';
       setItemStatus(id, nextSt);
-      applyLearnStatusRemovalOrPatch(id, `[data-toggle-master="${id}"]`, prevSnap, `#${id} отмечено как выученное`);
+      applyLearnStatusRemovalOrPatch(id, `[data-toggle-master="${id}"]`, prevSnap, nextSt ? `#${id} отмечено как выученное` : `#${id} снято с «Выучил»`);
       return;
     }
     const revBtn = e.target.closest('[data-toggle-review]');
@@ -2613,14 +2613,22 @@
   ];
   practiceTabs.forEach((pt, idx) => {
     const el = document.getElementById(pt.id);
-    el.addEventListener('click', () => { app.practiceMode = pt.mode; saveState(); renderPractice(); });
+    const switchPracticeMode = (nextMode) => {
+      if (app.practiceMode !== nextMode) {
+        app.builderSessionDone = false;
+        app.builderSessionGood = 0;
+        app.builderSessionTotal = 0;
+      }
+      app.practiceMode = nextMode;
+      saveState();
+      renderPractice();
+    };
+    el.addEventListener('click', () => switchPracticeMode(pt.mode));
     el.addEventListener('keydown', e => {
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         e.preventDefault();
         const nextIdx = (idx + (e.key === 'ArrowRight' ? 1 : -1) + practiceTabs.length) % practiceTabs.length;
-        app.practiceMode = practiceTabs[nextIdx].mode;
-        saveState();
-        renderPractice();
+        switchPracticeMode(practiceTabs[nextIdx].mode);
         document.getElementById(practiceTabs[nextIdx].id).focus();
       }
     });
