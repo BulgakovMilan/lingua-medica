@@ -1080,7 +1080,7 @@
         <button type="button" data-speak-la="${it.id}" class="lm-card-speak-btn" aria-label="Прослушать латинское произношение #${it.id}" title="Прослушать латынь">
           ${ICO.svg('volume-2', 'lm-ico')}
         </button>
-        <button type="button" data-toggle-pop="${it.id}" class="lm-card-more-btn" aria-expanded="${popOpen}" aria-label="Дополнительные действия для афоризма #${it.id}" title="Медленно, перевод, копировать">
+        <button type="button" data-toggle-pop="${it.id}" class="lm-card-more-btn" aria-haspopup="menu" aria-expanded="${popOpen}" aria-label="Дополнительные действия для афоризма #${it.id}" title="${app.showCardActions ? 'Медленно, перевод, копировать' : 'Медленно, перевод, копировать, отметки'}">
           ${ICO.svg('more-vertical', 'lm-ico')}
         </button>
         ${popOpen ? `
@@ -1142,16 +1142,22 @@
           ${showActions ? `
             <div class="lm-card-head-actions" role="group" aria-label="Отметки для афоризма #${it.id}">
               <button type="button" data-toggle-master="${it.id}" class="lm-head-act ${st === 'mastered' ? 'is-mastered' : ''}" aria-pressed="${st === 'mastered'}" aria-label="Отметить #${it.id} как выученный" title="Выучил">
-                ${ICO.svg(st === 'mastered' ? 'check-circle' : 'check', 'lm-ico')}
-                <span class="lm-head-act-lbl">Выучил</span>
+                <span class="lm-head-act-pill">
+                  ${ICO.svg(st === 'mastered' ? 'check-circle' : 'check', 'lm-ico')}
+                  <span class="lm-head-act-lbl">Выучил</span>
+                </span>
               </button>
               <button type="button" data-toggle-review="${it.id}" class="lm-head-act ${st === 'review' ? 'is-review' : ''}" aria-pressed="${st === 'review'}" aria-label="Отложить #${it.id} на повторение" title="На повтор">
-                ${ICO.svg('rotate-cw', 'lm-ico')}
-                <span class="lm-head-act-lbl">Повтор</span>
+                <span class="lm-head-act-pill">
+                  ${ICO.svg('rotate-cw', 'lm-ico')}
+                  <span class="lm-head-act-lbl">Повтор</span>
+                </span>
               </button>
               <button type="button" data-toggle-star="${it.id}" class="lm-head-act ${starred ? 'is-starred' : ''}" aria-pressed="${starred}" aria-label="Отметить #${it.id} как трудный" title="Трудное">
-                ${ICO.svg(starred ? 'star-filled' : 'star', 'lm-ico')}
-                <span class="lm-head-act-lbl">Трудное</span>
+                <span class="lm-head-act-pill">
+                  ${ICO.svg(starred ? 'star-filled' : 'star', 'lm-ico')}
+                  <span class="lm-head-act-lbl">Трудное</span>
+                </span>
               </button>
             </div>
           ` : ''}
@@ -1192,25 +1198,33 @@
           <div class="lm-card-chips">
             ${it.dict.length ? `
               <button type="button" data-toggle-drawer="dict:${it.id}" aria-expanded="${dictOpen}" class="lm-chip-toggle ${dictOpen ? 'is-open' : ''} ${dictMasked ? 'is-masked' : ''}">
-                ${dictMasked ? ICO.svg('eye-off', 'lm-ico lm-ico-sm') : ''}
-                <span>${dictMasked ? 'Разбор скрыт' : 'Разбор'}</span>
-                <span class="lm-chip-chev" aria-hidden="true"></span>
+                <span class="lm-chip-pill">
+                  ${dictMasked ? ICO.svg('eye-off', 'lm-ico lm-ico-sm') : ''}
+                  <span>${dictMasked ? 'Разбор скрыт' : 'Разбор'}</span>
+                  <span class="lm-chip-chev" aria-hidden="true"></span>
+                </span>
               </button>` : ''}
             ${(it.rules.length && !latinMasked) ? `
               <button type="button" data-toggle-drawer="rules:${it.id}" aria-expanded="${rulesOpen}" class="lm-chip-toggle ${rulesOpen ? 'is-open' : ''}">
-                <span>Правила (${it.rules.length})</span>
-                <span class="lm-chip-chev" aria-hidden="true"></span>
+                <span class="lm-chip-pill">
+                  <span>Правила (${it.rules.length})</span>
+                  <span class="lm-chip-chev" aria-hidden="true"></span>
+                </span>
               </button>` : ''}
             ${(it.analogue && !ruMasked) ? `
               <button type="button" data-toggle-drawer="analogue:${it.id}" aria-expanded="${analogueOpen}" class="lm-chip-toggle ${analogueOpen ? 'is-open' : ''}">
-                <span>Аналог</span>
-                <span class="lm-chip-chev" aria-hidden="true"></span>
+                <span class="lm-chip-pill">
+                  <span>Аналог</span>
+                  <span class="lm-chip-chev" aria-hidden="true"></span>
+                </span>
               </button>` : ''}
             ${it.note ? `
               <button type="button" data-toggle-note="${it.id}" aria-expanded="${noteOpen}" class="lm-chip-toggle lm-chip-note ${noteOpen ? 'is-open' : ''}" aria-label="Учебное примечание к #${it.id}">
-                ${ICO.svg('info', 'lm-ico lm-ico-sm')}
-                <span>Примечание</span>
-                <span class="lm-chip-chev" aria-hidden="true"></span>
+                <span class="lm-chip-pill">
+                  ${ICO.svg('info', 'lm-ico lm-ico-sm')}
+                  <span>Примечание</span>
+                  <span class="lm-chip-chev" aria-hidden="true"></span>
+                </span>
               </button>` : ''}
           </div>
         ` : ''}
@@ -2479,11 +2493,21 @@
     if (e.target === e.currentTarget) closeModal(e.currentTarget);
   });
 
+  function focusFirstLearnControl() {
+    const target = document.querySelector('#learn-container [data-toggle-master]') ||
+      document.querySelector('#learn-container [data-speak-la]') ||
+      document.getElementById('learn-search');
+    if (target && typeof target.focus === 'function') {
+      try { target.focus({ preventScroll: true }); } catch (e) {}
+    }
+  }
+
   document.getElementById('btn-onboard-dismiss').addEventListener('click', () => {
     app.onboardingDismissed = true;
     document.getElementById('onboarding-strip').classList.add('hidden');
     document.documentElement.dataset.hideOnboard = '1';
     saveState();
+    focusFirstLearnControl();
   });
 
   document.querySelectorAll('.lm-nav-tab').forEach(btn => {
@@ -2546,6 +2570,7 @@
     const restoreBtn = e.target.closest('[data-restore-actions]');
     if (restoreBtn) {
       setShowCardActions(true);
+      focusFirstLearnControl();
       return;
     }
     const btn = e.target.closest('[data-clear-chip]');
@@ -2561,7 +2586,10 @@
     }
   });
   document.getElementById('desk-actions-hidden-bar').addEventListener('click', e => {
-    if (e.target.closest('[data-restore-actions]')) setShowCardActions(true);
+    if (e.target.closest('[data-restore-actions]')) {
+      setShowCardActions(true);
+      focusFirstLearnControl();
+    }
   });
 
   // Mobile "Ещё" Popover (View & Print)

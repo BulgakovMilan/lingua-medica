@@ -1256,8 +1256,8 @@ a { color: inherit; text-decoration: none; }
 .lm-onboarding {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 9px 12px;
+  gap: 5px;
+  padding: 8px 12px;
   margin-bottom: 10px;
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -1270,10 +1270,10 @@ a { color: inherit; text-decoration: none; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px 7px;
+  gap: 4px 6px;
 }
 .lm-onboarding-title {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   line-height: 1.3;
   color: var(--ink);
@@ -1288,11 +1288,12 @@ a { color: inherit; text-decoration: none; }
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 1px 7px;
-  border-radius: 99px;
-  font-size: 11.5px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 11px;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1;
   border: 1px solid transparent;
   white-space: nowrap;
 }
@@ -1352,14 +1353,14 @@ a { color: inherit; text-decoration: none; }
   box-shadow: var(--shadow-sm);
   scroll-margin-top: calc(var(--header-h, 112px) + 14px);
   content-visibility: auto;
-  contain-intrinsic-size: auto 236px;
+  contain-intrinsic-size: auto 212px;
   transition: border-color 0.15s;
 }
 .lm-card:nth-child(-n+10) {
   content-visibility: visible;
 }
 @media (min-width: 560px) {
-  .lm-card { contain-intrinsic-size: auto 232px; }
+  .lm-card { contain-intrinsic-size: auto 206px; }
 }
 .lm-card.is-mastered { border-color: var(--ok-border); }
 .lm-card.is-review { border-color: var(--warn-border); }
@@ -1369,7 +1370,7 @@ a { color: inherit; text-decoration: none; }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 .lm-card-meta {
   display: flex;
@@ -1410,73 +1411,97 @@ a { color: inherit; text-decoration: none; }
 .lm-status-tag.is-review { background: var(--warn-soft); color: var(--warn); }
 .lm-status-tag.is-starred { background: var(--gold-soft); color: var(--gold); }
 
-/* Top-Right Compact Marking Actions (4-Tier Responsive Geometry) */
+/* Top-Right Quiet Margin Marks (Transparent 44px Touch Hitbox + Slim 26-28px Visual Pill) */
 .lm-card-head-actions {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 0;
   flex-shrink: 0;
+  margin-right: -2px;
 }
 .lm-head-act {
   position: relative;
   display: inline-flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-width: 54px;
+  min-width: 44px;
   min-height: 44px;
-  padding: 4px 6px;
-  border-radius: 8px;
-  border: 1px solid var(--border-soft);
-  background: var(--surface-alt);
-  color: var(--ink-soft);
-  font-size: 9.5px;
-  font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -0.01em;
+  margin: -9px 0;
+  padding: 9px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
   white-space: nowrap;
+}
+.lm-head-act:focus-visible { outline: none; }
+.lm-head-act-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+  height: 26px;
+  padding: 0 5px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.005em;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 .lm-head-act .lm-ico {
-  width: 14px;
-  height: 14px;
+  width: 11px;
+  height: 11px;
   flex-shrink: 0;
 }
-.lm-head-act:hover {
-  background: var(--surface-hover);
-  border-color: var(--border);
+.lm-head-act:hover .lm-head-act-pill {
+  background: var(--surface-alt);
+  border-color: var(--border-input);
   color: var(--ink);
 }
-.lm-head-act.is-mastered {
+.lm-head-act:focus-visible .lm-head-act-pill {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.lm-head-act.is-mastered .lm-head-act-pill {
   background: var(--ok-soft);
   border-color: var(--ok-border);
   color: var(--ok);
+  font-weight: 600;
 }
-.lm-head-act.is-review {
+.lm-head-act.is-review .lm-head-act-pill {
   background: var(--warn-soft);
   border-color: var(--warn-border);
   color: var(--warn);
+  font-weight: 600;
 }
-.lm-head-act.is-starred {
+.lm-head-act.is-starred .lm-head-act-pill {
   background: var(--gold-soft);
   border-color: var(--gold-border);
   color: var(--gold);
+  font-weight: 600;
 }
 @media (max-width: 359px) {
-  .lm-card-head { gap: 6px; }
+  .lm-card-head { gap: 4px; }
   .lm-card-meta { gap: 4px; }
   .lm-id-tag { padding: 2px 6px; font-size: 11.5px; }
   .lm-sem-tag { padding: 2px 6px; font-size: 11px; }
+  .lm-card-head-actions { margin-right: -8px; }
   .lm-head-act {
-    flex-direction: row;
-    min-width: 44px;
     width: 44px;
-    min-height: 44px;
     height: 44px;
+    margin: -8px 0;
     padding: 0;
   }
-  .lm-head-act .lm-ico { width: 16px; height: 16px; }
+  .lm-head-act-pill {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 7px;
+  }
+  .lm-head-act .lm-ico { width: 13px; height: 13px; }
   .lm-head-act-lbl {
     position: absolute;
     width: 1px;
@@ -1489,29 +1514,46 @@ a { color: inherit; text-decoration: none; }
     border: 0;
   }
 }
+@media (min-width: 390px) and (max-width: 559px) {
+  .lm-head-act-pill {
+    padding: 0 6px;
+    gap: 3px;
+    font-size: 10.5px;
+  }
+  .lm-head-act .lm-ico { width: 11.5px; height: 11.5px; }
+}
 @media (min-width: 560px) {
-  .lm-card-head-actions { gap: 6px; }
+  .lm-card-head-actions { margin-right: -3px; }
   .lm-head-act {
-    flex-direction: row;
-    min-width: auto;
-    min-height: 44px;
-    padding: 0 11px;
-    gap: 5px;
-    border-radius: 9px;
-    font-size: 12.5px;
-    line-height: 1.2;
+    margin: -8px 0;
+    padding: 8px 3px;
+  }
+  .lm-head-act-pill {
+    height: 28px;
+    padding: 0 8px;
+    gap: 4px;
+    border-radius: 7px;
+    font-size: 11.5px;
     letter-spacing: 0;
   }
-  .lm-head-act .lm-ico { width: 15px; height: 15px; }
+  .lm-head-act .lm-ico { width: 12.5px; height: 12.5px; }
 }
 @media (min-width: 1024px) {
+  .lm-card-head-actions { gap: 5px; margin-right: 0; }
   .lm-head-act {
-    min-height: 36px;
-    padding: 0 10px;
-    border-radius: 8px;
-    font-size: 12px;
+    min-width: auto;
+    min-height: 26px;
+    margin: 0;
+    padding: 0;
   }
-  .lm-head-act .lm-ico { width: 14px; height: 14px; }
+  .lm-head-act-pill {
+    height: 26px;
+    padding: 0 8px;
+    gap: 4px;
+    border-radius: 6px;
+    font-size: 11px;
+  }
+  .lm-head-act .lm-ico { width: 12px; height: 12px; }
 }
 
 /* Primary Learning Text */
@@ -1607,50 +1649,74 @@ a { color: inherit; text-decoration: none; }
   .lm-card-speak-btn, .lm-card-more-btn { width: 38px; height: 38px; }
 }
 
-/* Single-Row Compact Disclosure Chips (replaces stacked <details> — AC-2, AC-3) */
+/* Single-Row Quiet Disclosure Chips (44px Transparent Hitbox on <1024px + Slim 28px Visual Pill) */
 .lm-card-chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-intra);
-  margin-top: 10px;
+  gap: 6px;
+  margin-top: 8px;
 }
 .lm-chip-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
-  padding: 6px 12px;
-  border-radius: 9px;
-  background: var(--surface-alt);
-  border: 1px solid transparent;
-  color: var(--ink-soft);
-  font-size: 12.5px;
-  font-weight: 600;
+  margin: -6px 0;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+}
+.lm-chip-toggle:focus-visible { outline: none; }
+.lm-chip-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
-@media (min-width: 1024px) {
-  .lm-chip-toggle { min-height: 36px; padding: 5px 11px; font-size: 12px; }
+@media (min-width: 560px) and (max-width: 1023px) {
+  .lm-chip-pill { padding: 0 10px; font-size: 12px; }
 }
-.lm-chip-toggle:hover {
-  background: var(--surface-hover);
+@media (min-width: 1024px) {
+  .lm-chip-toggle { min-width: auto; min-height: 28px; margin: 0; padding: 0; }
+  .lm-chip-pill { height: 28px; padding: 0 9px; font-size: 11.5px; }
+}
+.lm-chip-toggle:hover .lm-chip-pill {
+  background: var(--surface-alt);
+  border-color: var(--border-input);
   color: var(--ink);
 }
-.lm-chip-toggle.is-open {
+.lm-chip-toggle:focus-visible .lm-chip-pill {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.lm-chip-toggle.is-open .lm-chip-pill {
   background: var(--accent-soft);
   border-color: var(--accent-soft-border);
   color: var(--accent-text);
+  font-weight: 600;
 }
-.lm-chip-toggle.is-masked {
-  border: 1.5px dashed var(--border-input);
+.lm-chip-toggle.is-masked .lm-chip-pill {
+  border: 1px dashed var(--border-input);
   background: transparent;
   color: var(--muted);
 }
 .lm-chip-chev {
-  width: 6px;
-  height: 6px;
-  border-right: 1.8px solid currentColor;
-  border-bottom: 1.8px solid currentColor;
+  width: 5.5px;
+  height: 5.5px;
+  border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
   transform: rotate(45deg);
   transition: transform 0.16s ease;
   margin-top: -2px;
@@ -1801,27 +1867,8 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* ==========================================================================
-   Single-Row Prioritized Card Action Footer (AC-3: Study Progress Dominates!)
+   Action Buttons (Used in Practice Flashcards & Gaudeamus Stanza Mastery)
    ========================================================================== */
-.lm-card-footer {
-  margin-top: var(--sp-group);
-  padding-top: 10px;
-  border-top: 1px solid var(--border-soft);
-}
-
-.lm-card-primary-actions {
-  display: grid;
-  grid-template-columns: 1.15fr 1fr 1fr;
-  gap: var(--sp-intra);
-}
-@media (min-width: 560px) {
-  .lm-card-primary-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-intra);
-  }
-}
-
 .lm-act-btn {
   display: inline-flex;
   align-items: center;
@@ -3435,12 +3482,12 @@ body.has-bottom-bar .lm-audio-dock {
 /* Print (LM-R1-17: clean handout without chrome or floating docks) */
 @media print {
   .lm-header, .lm-sidebar, .lm-bottom-bar, .lm-audio-dock, .lm-resume-dock,
-  .lm-follow-pill, .lm-onboarding, .lm-card-footer, .lm-card-head-actions,
+  .lm-follow-pill, .lm-onboarding, .lm-card-head-actions,
   .lm-actions-restore-bar, .lm-chip-restore, .lm-gaud-alt-bar, .lm-footer, .lm-toast,
   .lm-modal-backdrop, .lm-vocal-player, .lm-gaud-toolbar, .lm-gaud-line-actions,
   .lm-gaud-stanza-actions, .lm-gaud-line-bar,
   .lm-card-audio-actions, .lm-card-chips, .lm-gaud-word-tip,
-  .lm-info-btn, .lm-rehide-btn, .lm-cross-search-banner, .lm-load-more-wrap {
+  .lm-rehide-btn, .lm-cross-search-banner, .lm-load-more-wrap {
     display: none !important;
   }
   .lm-word-btn { text-decoration: none !important; }
