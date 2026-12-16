@@ -33,8 +33,10 @@
         var raw = localStorage.getItem('latin_aphorisms_v2');
         if (raw) {
           var s = JSON.parse(raw);
-          if (s && typeof s === 'object' && s.theme === 'dark') {
-            document.documentElement.dataset.theme = 'dark';
+          if (s && typeof s === 'object') {
+            if (s.theme === 'dark') document.documentElement.dataset.theme = 'dark';
+            var hasMastered = s.status && Object.keys(s.status).some(function (k) { return s.status[k] === 'mastered'; });
+            if (s.onboardingDismissed || hasMastered || s.lastLearnId) document.documentElement.dataset.hideOnboard = '1';
           }
         }
       } catch (e) {}
@@ -125,7 +127,7 @@
           <div id="search-box-wrap" class="lm-search-wrap">
             <label for="learn-search" class="sr-only">Поиск афоризма по латыни, переводу или номеру</label>
             <span id="ico-search-slot" class="lm-search-ico" aria-hidden="true"></span>
-            <input id="learn-search" type="search" placeholder="Поиск / #150" class="lm-search-input" autocomplete="off" />
+            <input id="learn-search" type="search" placeholder="Поиск, #150" class="lm-search-input" autocomplete="off" />
             <button id="learn-search-clear" type="button" class="hidden lm-search-clear" aria-label="Очистить поиск"></button>
           </div>
 
@@ -253,9 +255,9 @@
         <!-- ========================================== -->
         <section id="view-learn" aria-label="Изучение афоризмов">
           <!-- Compact First-Visit Orientation Strip (shown only when mastered=0 & not dismissed) -->
-          <div id="onboarding-strip" class="hidden lm-onboarding" role="region" aria-label="Краткая подсказка">
+          <div id="onboarding-strip" class="lm-onboarding" role="region" aria-label="Краткая подсказка">
             <div class="lm-onboarding-text">
-              <strong>216 афоризмов:</strong> изучайте карточки → закрепляйте в <strong>Тренажёре</strong> → проверяйте себя в <strong>Зачёте</strong>.
+              <strong>216 афоризмов:</strong> Учить → <strong>Тренажёр</strong> → <strong>Зачёт</strong>.
             </div>
             <div class="lm-onboarding-actions">
               <button id="btn-onboard-dismiss" type="button" class="lm-icon-btn" aria-label="Скрыть подсказку"></button>
@@ -317,7 +319,7 @@
                 <div class="lm-fc-audio-row">
                   <button id="fc-speak-la" type="button" class="lm-act-btn lm-act-btn-audio" aria-label="Прослушать произношение на латыни">Латынь</button>
                   <button id="fc-speak-la-slow" type="button" class="lm-act-btn" aria-label="Медленное произношение (0.72×)">Медленно</button>
-                  <button id="fc-speak-ru" type="button" class="lm-act-btn" aria-label="Озвучить русский перевод">Перевод RU</button>
+                  <button id="fc-speak-ru" type="button" class="lm-act-btn" aria-label="Озвучить русский перевод">Перевод</button>
                 </div>
 
                 <!-- Step 3: Self-assessment (Unified terms: Выучил / На повтор) -->

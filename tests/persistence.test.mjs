@@ -261,7 +261,7 @@ test('all JS scripts and inline boot script parse cleanly without syntax errors'
   const jsFiles = [
     'js/icons.js', 'js/state.js', 'js/speech.js',
     'js/aphorisms-data.js', 'js/gaudeamus-data.js',
-    'js/gaudeamus-audio.js', 'js/app.js', 'sw.js'
+    'js/gaudeamus-glossary.js', 'js/gaudeamus-audio.js', 'js/app.js', 'sw.js'
   ];
   for (const rel of jsFiles) {
     const code = fs.readFileSync(path.join(ROOT, rel), 'utf8');

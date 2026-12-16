@@ -297,16 +297,26 @@ test('Zero mixed Cyrillic+Latin homoglyphs across all aphorisms and Gaudeamus', 
 
 test('Gaudeamus word-by-word glossary covers 100% of words across all 7 stanzas with accurate homonyms', () => {
   const gaudDataText = fs.readFileSync(path.join(ROOT, 'js', 'gaudeamus-data.js'), 'utf8');
+  const appJsText = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
   assert.ok(!/в разборе|файле разбора|в пении и разборе|акцент разбора/i.test(gaudDataText), 'gaudeamus-data.js must not contain stale "разбор" wording');
+  assert.ok(appJsText.includes('/\\p{L}[\\p{L}\\p{M}]*/gu'), 'buildInteractiveLatinHtml must use Unicode \\p{L}[\\p{L}\\p{M}]* so NFC ḗ/ṓ never split words');
+  assert.ok(appJsText.includes('\\u1E17') && appJsText.includes('\\u1E53'), 'formatLatinText must normalize precomposed ḗ/ṓ consistently');
 
+  const wordRx = /\p{L}[\p{L}\p{M}]*/gu;
   let totalWords = 0;
   for (const st of GAUDEAMUS) {
     for (const ln of st.lines) {
       const key = `${st.stanza}-${ln.lineNo}`;
-      const words = ln.plain.match(/[A-Za-zÀ-ÿĀ-ɏ]+/g) || [];
       const entries = GAUD_GLOSSARY[key];
       assert.ok(Array.isArray(entries), `Missing glossary array for ${key}`);
-      assert.equal(entries.length, words.length, `Word count mismatch for ${key}`);
+      for (const field of ['plain', 'normativeLatin', 'stressedSlide', 'docxStressed']) {
+        if (!ln[field]) continue;
+        const toks = String(ln[field]).normalize('NFC').match(wordRx) || [];
+        assert.equal(toks.length, entries.length, `Token count mismatch for ${key}.${field}: ${JSON.stringify(toks)}`);
+        for (const t of toks) {
+          assert.ok(!/^[\u1E17\u1E53\u1E16\u1E52]$/.test(t), `Isolated macron+acute char in ${key}.${field}`);
+        }
+      }
       for (const e of entries) {
         assert.ok(e.w && e.ctx && e.dict && e.pos && e.form && e.tr, `Incomplete glossary entry in ${key}: ${JSON.stringify(e)}`);
         totalWords++;

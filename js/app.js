@@ -138,7 +138,10 @@
 
   function formatLatinText(str) {
     const safe = escapeHtml(String(str || '').normalize('NFC'));
-    return safe.replace(/([āēīōūȳĀĒĪŌŪȲ])\u0301/g, '<span class="latin-macron-acute">$1</span>');
+    const preMap = { '\u1E17': 'ē', '\u1E53': 'ō', '\u1E16': 'Ē', '\u1E52': 'Ō' };
+    return safe
+      .replace(/([\u1E17\u1E53\u1E16\u1E52])/g, (_, ch) => `<span class="latin-macron-acute">${preMap[ch]}</span>`)
+      .replace(/([āēīōūȳĀĒĪŌŪȲ])\u0301/g, '<span class="latin-macron-acute">$1</span>');
   }
 
   function getLatinDisplay(item) {
@@ -340,7 +343,8 @@
     const pill = document.getElementById('gaud-follow-pill');
     if (!pill) return;
     const st = speechCtrl.getState();
-    const show = app.tab === 'gaudeamus' && st.activeKind === 'vocal' && !st.isPaused && app.gaudAutoPausedByUser;
+    const sheetBlocking = !!(app.activeWord && window.innerWidth < 768);
+    const show = app.tab === 'gaudeamus' && st.activeKind === 'vocal' && !st.isPaused && app.gaudAutoPausedByUser && !sheetBlocking;
     pill.classList.toggle('hidden', !show);
   }
 
@@ -438,10 +442,18 @@
     } else if (info && !info.active) {
       app.gaudAutoPausedByUser = false;
       setActiveSingingHighlight(null);
-      if (scrub && !app.isScrubbing) scrub.value = '0';
+      const tid = getPreferredVocalTrackId();
+      const tr = GAUD_AUDIO.TRACKS[tid];
+      const dur = (tr && tr.duration) || 186;
+      if (scrub && !app.isScrubbing) {
+        const maxStr = String(Math.ceil(dur));
+        if (scrub.max !== maxStr) scrub.max = maxStr;
+        scrub.value = '0';
+      }
       if (tCur && !app.isScrubbing) { tCur.textContent = '0:00'; lastCurTimeStr = '0:00'; }
+      const durStr = formatTime(dur);
+      if (tDur && durStr !== lastDurTimeStr) { tDur.textContent = durStr; lastDurTimeStr = durStr; }
       if (sub) {
-        const tid = getPreferredVocalTrackId();
         const loopTag = app.gaudLoopLine ? ' · Повтор' : '';
         const idleSub = tid === 'leonhardt1902'
           ? `Вокал 1902 г. (купл. 4–5)${loopTag} · выберите строку или куплет`
@@ -505,7 +517,7 @@
     setHtml('fc-mark-review', `${ICO.svg('rotate-cw', 'lm-ico lm-ico-sm')}<span>На повтор</span>`);
     setHtml('fc-speak-la', `${ICO.svg('volume-2', 'lm-ico lm-ico-sm')}<span>Латынь</span>`);
     setHtml('fc-speak-la-slow', `${ICO.svg('gauge', 'lm-ico lm-ico-sm')}<span>Медленно</span>`);
-    setHtml('fc-speak-ru', `${ICO.svg('languages', 'lm-ico lm-ico-sm')}<span>Перевод RU</span>`);
+    setHtml('fc-speak-ru', `${ICO.svg('languages', 'lm-ico lm-ico-sm')}<span>Перевод</span>`);
     setHtml('fc-prev', `${ICO.svg('arrow-left', 'lm-ico lm-ico-sm')}<span>Назад</span>`);
     setHtml('fc-next', `<span>Дальше</span>${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}`);
     setHtml('b-type-hint', `${ICO.svg('lightbulb', 'lm-ico lm-ico-sm')}<span>Первые буквы</span>`);
@@ -933,6 +945,7 @@
     if (onboardEl) {
       const showOnboard = !app.onboardingDismissed && p.requiredMastered === 0 && !app.lastLearnId;
       onboardEl.classList.toggle('hidden', !showOnboard);
+      document.documentElement.dataset.hideOnboard = showOnboard ? '0' : '1';
     }
 
     const sem1Blocks = [
@@ -1883,11 +1896,12 @@
   }
 
   // Tokenize Latin line into clickable words while keeping ALL punctuation & (bis) outside buttons (+0px height!)
+  // Uses Unicode property escapes \p{L}[\p{L}\p{M}]* so precomposed NFC macron+acute (ḗ U+1E17, ṓ U+1E53) NEVER split words!
   function buildInteractiveLatinHtml(displayLa, stanzaNo, lineNo) {
     const key = `${stanzaNo}-${lineNo}`;
     const entries = GAUD_GLOSSARY[key] || [];
     const normStr = String(displayLa || '').normalize('NFC');
-    const rx = /[A-Za-zÀ-ÿĀ-ɏ\u0300-\u036f]+/g;
+    const rx = /\p{L}[\p{L}\p{M}]*/gu;
     let out = '';
     let lastIdx = 0;
     let wordIdx = 0;
@@ -1903,9 +1917,17 @@
       const wordTitle = (entry && !(app.gaudMode === 'hide-ru' && !app.gaudRevealedLines[key]))
         ? ` title="${escapeHtml(entry.ctx)}"`
         : '';
-      out += `<button type="button" class="lm-word-btn${isSelected ? ' is-selected' : ''}" data-gaud-word="${key}:${wordIdx}"${wordTitle}>${formatLatinText(tok)}</button>`;
+      // Keep immediately attached trailing punctuation (, ; : . ! ?) non-breaking with its word (prevents orphan comma on 320px!)
+      let endIdx = rx.lastIndex;
+      let trail = '';
+      while (endIdx < normStr.length && /[,;:.!?]/.test(normStr[endIdx])) {
+        trail += normStr[endIdx++];
+      }
+      const btnHtml = `<button type="button" class="lm-word-btn${isSelected ? ' is-selected' : ''}" data-gaud-word="${key}:${wordIdx}"${wordTitle}>${formatLatinText(tok)}</button>`;
+      out += trail ? `<span class="lm-word-unit">${btnHtml}${escapeHtml(trail)}</span>` : btnHtml;
       wordIdx++;
-      lastIdx = rx.lastIndex;
+      lastIdx = endIdx;
+      rx.lastIndex = endIdx;
     }
     if (lastIdx < normStr.length) out += escapeHtml(normStr.slice(lastIdx));
     return out;
@@ -1917,6 +1939,7 @@
     const card = document.getElementById('gaud-word-card');
     if (card) card.classList.add('hidden');
     document.querySelectorAll('#gaud-container .lm-word-btn.is-selected').forEach(el => el.classList.remove('is-selected'));
+    updateFollowPill();
     if (returnFocus && prev && prev.anchorEl && document.contains(prev.anchorEl)) {
       try { prev.anchorEl.focus({ preventScroll: true }); } catch (e) {}
     }
@@ -1934,7 +1957,10 @@
     if (!anchor || !document.contains(anchor)) { closeWordCard(false); return; }
     const ar = anchor.getBoundingClientRect();
     const hdr = document.getElementById('app-header');
-    const minTop = (hdr ? hdr.getBoundingClientRect().height : 117) + 8;
+    const vPlayer = document.getElementById('gaud-vocal-player');
+    const hdrBottom = hdr ? hdr.getBoundingClientRect().bottom : 117;
+    const playerBottom = (vPlayer && vPlayer.offsetParent !== null) ? vPlayer.getBoundingClientRect().bottom : 0;
+    const minTop = Math.max(hdrBottom, playerBottom) + 8;
     if (ar.bottom < minTop || ar.top > window.innerHeight - 12) {
       closeWordCard(false);
       return;
@@ -2021,6 +2047,7 @@
     if (posEl) posEl.textContent = `Слово ${wordIdx + 1} из ${entries.length}`;
 
     card.classList.remove('hidden');
+    updateFollowPill();
     positionWordCard();
   }
 
@@ -2058,17 +2085,23 @@
             </div>
           `}
 
-          ${hideRu ? `
-            <button type="button" data-gaud-peek="${key}" aria-expanded="false" class="lm-hidden-trigger" style="margin-top:6px;margin-bottom:0;">
-              <span style="display:inline-flex;align-items:center;gap:6px;">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Показать перевод</span></span>
-              ${ICO.svg('eye', 'lm-ico lm-ico-sm')}
-            </button>
-          ` : `
-            <div class="lm-gaud-line-ru">
-              ${escapeHtml(line.ru)}
-              ${app.gaudMode === 'hide-ru' ? `<div><button type="button" data-gaud-peek="${key}" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть перевод</span></button></div>` : ''}
-            </div>
-          `}
+          <div class="lm-gaud-line-ru-row">
+            ${hideRu ? `
+              <button type="button" data-gaud-peek="${key}" aria-expanded="false" class="lm-hidden-trigger" style="margin:4px 0 0;flex:1 1 auto;">
+                <span style="display:inline-flex;align-items:center;gap:6px;">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Показать перевод</span></span>
+                ${ICO.svg('eye', 'lm-ico lm-ico-sm')}
+              </button>
+            ` : `
+              <div class="lm-gaud-line-ru">
+                ${escapeHtml(line.ru)}
+                ${app.gaudMode === 'hide-ru' ? `<div><button type="button" data-gaud-peek="${key}" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть перевод</span></button></div>` : ''}
+              </div>
+            `}
+            ${hasNote ? `
+              <button type="button" data-gaud-note="${key}" class="lm-gaud-note-btn ${noteOpen ? 'is-open' : ''}" aria-expanded="${noteOpen}" aria-label="Примечание к строке ${st.stanza}.${line.lineNo}" title="Различия нормативного ударения и пения">
+                ${ICO.svg('info', 'lm-ico lm-ico-sm')}
+              </button>` : ''}
+          </div>
 
           ${(hasNote && noteOpen) ? `
             <div class="lm-inline-note">
@@ -2079,10 +2112,6 @@
         </div>
 
         <div class="lm-gaud-line-actions">
-          ${hasNote ? `
-            <button type="button" data-gaud-note="${key}" class="lm-line-ghost-btn ${noteOpen ? 'is-open' : ''}" aria-expanded="${noteOpen}" aria-label="Примечание к строке ${st.stanza}.${line.lineNo}" title="Различия нормативного ударения и пения">
-              ${ICO.svg('info', 'lm-ico')}
-            </button>` : ''}
           <button type="button" data-gaud-read-line="${singKey}" class="lm-line-ghost-btn" aria-label="Прочитать строку ${st.stanza}.${line.lineNo} (нормативная латынь)" title="Прочитать строку">
             ${ICO.svg('volume-2', 'lm-ico')}
           </button>
@@ -2710,12 +2739,13 @@
     }
     const speakSlow = e.target.closest('[data-speak-slow]');
     if (speakSlow) {
+      e.stopPropagation();
       const id = Number(speakSlow.dataset.speakSlow);
       const it = APHORISMS.find(x => x.id === id);
       if (app.openPopoverId) {
         const oldPop = app.openPopoverId;
         app.openPopoverId = null;
-        patchLearnCard(oldPop);
+        patchLearnCard(oldPop, `[data-toggle-pop="${id}"]`);
       }
       if (it) {
         const masked = app.learnHideLatin && !app.learnRevealedIds[it.id];
@@ -3305,7 +3335,9 @@
     const v = Number(scrubber.value) || 0;
     app.isScrubbing = false;
     app.scrubDirty = false;
-    const fallbackTr = GAUD_AUDIO.TRACKS[app.activeVocalTrackId || 'loc1917'];
+    const st = speechCtrl.getState();
+    const tid = st.activeKind === 'vocal' ? (app.activeVocalTrackId || getPreferredVocalTrackId()) : getPreferredVocalTrackId();
+    const fallbackTr = GAUD_AUDIO.TRACKS[tid] || GAUD_AUDIO.TRACKS.loc1917;
     speechCtrl.seekVocal(v, fallbackTr, { suppressGlobalBar: true });
   };
   scrubber.addEventListener('pointerdown', startScrub);
@@ -3840,7 +3872,9 @@
 
   // --- Boot ---
   initStaticIcons();
+  app.activeVocalTrackId = getPreferredVocalTrackId();
   syncControlsFromState();
+  updateVocalPlayerUI({ active: false });
   updateStats();
   setTab(app.tab, false);
   initLearnInfiniteObserver();
