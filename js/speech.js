@@ -68,6 +68,7 @@
     let activeAudio = null;
     let activeAudioKind = null; // 'speech-mp3' | 'vocal' | 'tts' | null
     let vocalRange = null; // { trackId, start, end, loop, stanza, lineNo }
+    const vocalAudioCache = Object.create(null);
 
     function refreshVoices() {
       if (!synth || typeof synth.getVoices !== 'function') {
@@ -345,8 +346,13 @@
         return { ok: false, reason: 'NO_AUDIO_API' };
       }
 
-      const audio = new AudioCtor(trackMeta.src);
-      audio.preload = 'auto';
+      let audio = vocalAudioCache[trackMeta.id];
+      if (!audio || audio._lmSrc !== trackMeta.src) {
+        audio = new AudioCtor(trackMeta.src);
+        audio._lmSrc = trackMeta.src;
+        audio.preload = 'auto';
+        vocalAudioCache[trackMeta.id] = audio;
+      }
       activeAudio = audio;
       activeAudioKind = 'vocal';
       vocalRange = {
@@ -457,6 +463,7 @@
 
       audio.onerror = () => {
         if (myToken !== token) return;
+        delete vocalAudioCache[trackMeta.id];
         activeAudio = null;
         activeAudioKind = null;
         vocalRange = null;

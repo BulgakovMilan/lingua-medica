@@ -33,9 +33,6 @@
           var s = JSON.parse(raw);
           if (s && typeof s === 'object') {
             if (s.theme === 'dark') document.documentElement.dataset.theme = 'dark';
-            if (s.learnHideLatin) document.documentElement.dataset.hideLatin = '1';
-            if (s.learnHideRu) document.documentElement.dataset.hideRu = '1';
-            if (s.learnHideDict) document.documentElement.dataset.hideDict = '1';
           }
         }
       } catch (e) {}

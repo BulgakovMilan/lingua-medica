@@ -1784,8 +1784,16 @@
     saveState();
     renderFlashcard();
   });
-  document.getElementById('fc-speak-la').addEventListener('click', () => { if (app.deck[app.cardIdx]) speechCtrl.playAphorism(app.deck[app.cardIdx], false); });
-  document.getElementById('fc-speak-la-slow').addEventListener('click', () => { if (app.deck[app.cardIdx]) speechCtrl.playAphorism(app.deck[app.cardIdx], true); });
+  document.getElementById('fc-speak-la').addEventListener('click', () => {
+    if (app.deck[app.cardIdx]) {
+      speechCtrl.playAphorism(app.deck[app.cardIdx], false, { maskLabel: app.cardDirection === 'ru-la' && !app.cardFlipped });
+    }
+  });
+  document.getElementById('fc-speak-la-slow').addEventListener('click', () => {
+    if (app.deck[app.cardIdx]) {
+      speechCtrl.playAphorism(app.deck[app.cardIdx], true, { maskLabel: app.cardDirection === 'ru-la' && !app.cardFlipped });
+    }
+  });
   document.getElementById('fc-speak-ru').addEventListener('click', () => { if (app.deck[app.cardIdx]) speechCtrl.speakRu(app.deck[app.cardIdx].ru, `#${app.deck[app.cardIdx].id} · Перевод`); });
   document.getElementById('fc-mark-mastered').addEventListener('click', () => {
     const it = app.deck[app.cardIdx];
@@ -2269,7 +2277,8 @@
       return;
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    const activeTag = document.activeElement && document.activeElement.tagName;
+    if (activeTag && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) return;
     if (!statsModal.classList.contains('hidden') || !settingsModal.classList.contains('hidden') || !fbModal.classList.contains('hidden')) return;
 
     if (app.tab === 'exam' && app.deck.length) {

@@ -132,13 +132,52 @@ test('migrates v2 state to v3, masks Cyrillic in firstLettersHint, and persists 
   assert.deepEqual(loaded.learnRevealedRuIds, { '12': true });
   assert.deepEqual(loaded.learnRevealedDictIds, { '14': true });
 
-  // Cyrillic & Latin masking in firstLettersHint (LA -> RU exam leak guard)
+  // Cyrillic & Latin masking in firstLettersHint (LA -> RU exam leak guard, incl. hyphenated/slashed words)
   assert.equal(LatinState.firstLettersHint('Ab initio'), 'A• i••••');
   assert.equal(LatinState.firstLettersHint('Врач лечит болезни'), 'В••• л•••• б••••');
   assert.equal(LatinState.firstLettersHint('С начала'), 'С н••••');
+  assert.equal(LatinState.firstLettersHint('Из-за жемчуга/бисера'), 'И•-з• ж••••/б••••');
 
   // Reject minimal non-progress objects in importBackup
   assert.equal(LatinState.importBackup('{"tab":"learn"}', mem).ok, false);
+});
+
+test('runtime QuotaExceededError on global localStorage invalidates probe cache and falls back to memory storage', () => {
+  const prevLS = globalThis.localStorage;
+  let shouldThrow = false;
+  const backing = new Map();
+  globalThis.localStorage = {
+    getItem(k) { return backing.has(k) ? backing.get(k) : null; },
+    setItem(k, v) {
+      if (shouldThrow) {
+        const err = new Error('QuotaExceededError');
+        err.name = 'QuotaExceededError';
+        throw err;
+      }
+      backing.set(k, String(v));
+    },
+    removeItem(k) { backing.delete(k); }
+  };
+  try {
+    const initial = LatinState.createDefaultState();
+    initial.status = { '1': 'mastered' };
+    assert.equal(LatinState.saveState(initial).ok, true);
+
+    shouldThrow = true;
+    const updated = LatinState.createDefaultState();
+    updated.status = { '1': 'mastered', '2': 'review' };
+    const failed = LatinState.saveState(updated);
+    assert.equal(failed.ok, false);
+    assert.equal(failed.persistent, false);
+
+    // Subsequent loadState() should read updated fallback instead of stale localStorage
+    const reloaded = LatinState.loadState();
+    assert.equal(reloaded.persistent, false);
+    assert.deepEqual(reloaded.state.status, { '1': 'mastered', '2': 'review' });
+  } finally {
+    if (prevLS === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = prevLS;
+  }
 });
 
 test('dataset has unique IDs 1-216 (100 Sem1 + 116 Sem2), clean NFC and valid dict lines', () => {

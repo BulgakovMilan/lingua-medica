@@ -326,6 +326,7 @@
       env.storage.setItem(STORAGE_KEY, payload);
       return { ok: true, persistent: env.persistent, state: clean };
     } catch (e) {
+      if (!explicitStorage) cachedLocalPersistent = false;
       // Mirror in session memory fallback so in-tab reloads/reads keep latest state
       try { SHARED_MEMORY_STORAGE.setItem(STORAGE_KEY, payload); } catch (_) {}
       return { ok: false, persistent: false, state: clean, error: e && e.name ? e.name : 'StorageError' };
@@ -364,13 +365,10 @@
   }
 
   function firstLettersHint(text) {
-    return String(text || '').split(/\s+/).map(w => {
-      const m = w.match(/^([^\p{L}]*)(\p{L})(\p{L}*)([^\p{L}]*)$/u);
-      if (!m) return w;
-      const [, pre, first, rest, post] = m;
-      if (!rest) return pre + first + post;
-      return pre + first + '•'.repeat(Math.min(rest.length, 4)) + post;
-    }).join(' ');
+    return String(text || '').replace(/\p{L}+/gu, seg => {
+      if (seg.length <= 1) return seg;
+      return seg[0] + '•'.repeat(Math.min(seg.length - 1, 4));
+    });
   }
 
   function recordStudyReview(reviewLog, itemId, outcome, nowMs) {
