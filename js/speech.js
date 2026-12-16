@@ -144,15 +144,13 @@
           if (typeof MediaMetadata !== 'undefined') {
             navigator.mediaSession.metadata = new MediaMetadata({
               title: label,
-              artist: trackMeta.performer || 'Lingua Medica',
-              album: 'Gaudeamus igitur'
+              artist: 'Lingua Medica',
+              album: (opts && opts.album) || 'Медицинская латынь'
             });
           }
           navigator.mediaSession.setActionHandler('play', () => { if (isPaused) togglePause(); });
           navigator.mediaSession.setActionHandler('pause', () => { if (!isPaused) togglePause(); });
-          navigator.mediaSession.setActionHandler('seekto', (d) => {
-            if (d && typeof d.seekTime === 'number') seekVocal(d.seekTime);
-          });
+          navigator.mediaSession.setActionHandler('seekto', null);
         }
       } catch (e) {}
 
@@ -412,7 +410,7 @@
         if (myToken !== token || startedVocal) return;
         startedVocal = true;
         try {
-          if (startSec > 0 && Math.abs((audio.currentTime || 0) - startSec) > 0.15) {
+          if (Math.abs((audio.currentTime || 0) - startSec) > 0.15) {
             audio.currentTime = startSec;
           }
         } catch (e) {}

@@ -10,6 +10,7 @@ const LatinSpeech = require(path.join(ROOT, 'js', 'speech.js'));
 const LatinState = require(path.join(ROOT, 'js', 'state.js'));
 const APHORISMS = require(path.join(ROOT, 'js', 'aphorisms-data.js'));
 const GAUDEAMUS = require(path.join(ROOT, 'js', 'gaudeamus-data.js'));
+const GAUD_AUDIO = require(path.join(ROOT, 'js', 'gaudeamus-audio.js'));
 
 function hexToRgb(hex) {
   const m = /^#([0-9a-f]{6})$/i.exec(hex);
@@ -115,6 +116,75 @@ test('LatinSpeech enforces single-source audio exclusivity (zero overlap between
   failCtrl.playAphorism(APHORISMS[0], false, { maskLabel: true });
   assert.equal(dblSpoken.length, 1, 'Fallback must trigger exactly once even on double error+reject');
   assert.ok(!shownLabel.includes('Ab initio'), 'Masked label must not leak hidden Latin');
+
+  // 7. MediaSession metadata (playAphorism & playGaudeamusVocal), cached vocal restart at start=0, pauseForBackground & seekVocal
+  const prevNav = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const prevMM = globalThis.MediaMetadata;
+  const msHandlers = {};
+  const fakeMediaSession = {
+    metadata: null,
+    setActionHandler(name, fn) { msHandlers[name] = fn; }
+  };
+  Object.defineProperty(globalThis, 'navigator', {
+    value: { mediaSession: fakeMediaSession },
+    configurable: true
+  });
+  globalThis.MediaMetadata = class { constructor(init) { Object.assign(this, init); } };
+  try {
+    const audioPool = [];
+    class TrackableAudio {
+      constructor(src) {
+        this.src = src;
+        this.currentTime = 0;
+        this.duration = 186;
+        this.readyState = 4;
+        this.paused = true;
+        audioPool.push(this);
+      }
+      play() { this.paused = false; return Promise.resolve(); }
+      pause() { this.paused = true; }
+      load() {}
+    }
+    const msCtrl = LatinSpeech.createController({
+      AudioCtor: TrackableAudio,
+      synth: { getVoices: () => [], cancel() {}, speak() {} },
+      UtteranceCtor: FakeUtt
+    });
+    // playAphorism sets MediaMetadata without ReferenceError
+    msCtrl.playAphorism(APHORISMS[0], false);
+    assert.ok(fakeMediaSession.metadata, 'MediaSession metadata must be populated for aphorisms');
+    assert.equal(fakeMediaSession.metadata.album, 'Медицинская латынь');
+    assert.equal(msHandlers.seekto, null);
+
+    // Cached vocal restart at start=0 resets currentTime from 50.08 back to 0
+    msCtrl.playGaudeamusVocal(GAUD_AUDIO.TRACKS.loc1917, { start: 50.08, end: 88.92, stanza: 2, suppressGlobalBar: true });
+    const vocalAudio = audioPool[audioPool.length - 1];
+    assert.equal(vocalAudio.currentTime, 50.08);
+    assert.equal(fakeMediaSession.metadata.album, 'Gaudeamus igitur');
+
+    // pauseForBackground pauses vocal preserving timestamp
+    assert.equal(msCtrl.pauseForBackground(), 'paused_vocal');
+    assert.equal(vocalAudio.paused, true);
+    assert.equal(vocalAudio.currentTime, 50.08);
+
+    // stop() then restart at start=0 must reset currentTime back to 0!
+    msCtrl.stop();
+    msCtrl.playGaudeamusVocal(GAUD_AUDIO.TRACKS.loc1917, { start: 0, end: null, suppressGlobalBar: true });
+    assert.equal(vocalAudio.currentTime, 0, 'Restarting cached vocal at start=0 must reset currentTime to 0');
+
+    // seekVocal works both while playing and from idle with fallbackTrackMeta
+    assert.equal(msCtrl.seekVocal(42), true);
+    assert.equal(vocalAudio.currentTime, 42);
+    msCtrl.stop();
+    const idleSeek = msCtrl.seekVocal(25, GAUD_AUDIO.TRACKS.loc1917, { suppressGlobalBar: true });
+    assert.equal(idleSeek.ok, true);
+    assert.equal(vocalAudio.currentTime, 25);
+  } finally {
+    if (prevNav) Object.defineProperty(globalThis, 'navigator', prevNav);
+    else delete globalThis.navigator;
+    if (prevMM === undefined) delete globalThis.MediaMetadata;
+    else globalThis.MediaMetadata = prevMM;
+  }
 });
 
 test('Lingua Medica brand, navigation order, SVG-only UI (zero emoji), typography and WCAG AA contrast', () => {

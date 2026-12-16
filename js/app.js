@@ -72,6 +72,9 @@
     examSessionTotal: 0,
     practiceSessionDone: false,
     practiceSessionTotal: 0,
+    builderSessionDone: false,
+    builderSessionGood: 0,
+    builderSessionTotal: 0,
     cardFlipped: false,
     builderBank: [],
     builderSelected: [],
@@ -86,6 +89,7 @@
     activeVocalTrackId: 'loc1917',
     gaudAutoPausedByUser: false,
     isScrubbing: false,
+    scrubDirty: false,
     programmaticScrollUntil: 0,
     mobileFiltersOpen: false,
     mobileMoreOpen: false,
@@ -125,6 +129,11 @@
     return safe.replace(/([АЕЁИОУЫЭЮЯ])\u0301/g, '<span class="stressed-vowel">$1</span>');
   }
 
+  function formatLatinText(str) {
+    const safe = escapeHtml(String(str || '').normalize('NFC'));
+    return safe.replace(/([āēīōūȳĀĒĪŌŪȲ])\u0301/g, '<span class="latin-macron-acute">$1</span>');
+  }
+
   function getLatinDisplay(item) {
     return app.showStress ? item.latin : item.plain;
   }
@@ -149,13 +158,53 @@
   }
 
   let toastTimer = null;
-  function showToast(msg) {
+  let toastActionHandler = null;
+  function hideToast() {
+    clearTimeout(toastTimer);
+    toastActionHandler = null;
     const el = document.getElementById('toast');
+    const actBtn = document.getElementById('toast-action');
+    if (el) el.classList.remove('is-visible');
+    if (actBtn) actBtn.classList.add('hidden');
+  }
+
+  function showToast(msg, opts) {
+    const el = document.getElementById('toast');
+    const msgEl = document.getElementById('toast-msg');
+    const actBtn = document.getElementById('toast-action');
     if (!el) return;
-    el.textContent = msg;
+    if (msgEl) msgEl.textContent = msg;
+    else el.textContent = msg;
+
+    toastActionHandler = null;
+    if (actBtn) {
+      if (opts && opts.actionLabel && typeof opts.onAction === 'function') {
+        actBtn.textContent = opts.actionLabel;
+        actBtn.classList.remove('hidden');
+        toastActionHandler = opts.onAction;
+      } else {
+        actBtn.classList.add('hidden');
+        actBtn.textContent = '';
+      }
+    }
+
     el.classList.add('is-visible');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('is-visible'), 2200);
+    const dur = (opts && opts.durationMs) ? opts.durationMs : (toastActionHandler ? 4800 : 2200);
+    toastTimer = setTimeout(() => {
+      el.classList.remove('is-visible');
+      toastActionHandler = null;
+      if (actBtn) actBtn.classList.add('hidden');
+    }, dur);
+  }
+
+  function setBackgroundInert(isInert) {
+    const ids = ['app-header', 'top', 'floating-learn-bar', 'tts-player-bar', 'resume-bar', 'gaud-follow-pill'];
+    ids.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      try { el.inert = isInert; } catch (e) {}
+    });
   }
 
   // --- Accessible Modal Manager (inert + focus trap + focus return — LM-R1-07) ---
@@ -166,16 +215,6 @@
     return Array.from(container.querySelectorAll(
       'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
     )).filter(el => el.offsetParent !== null);
-  }
-
-  function setBackgroundInert(isInert) {
-    const hdr = document.getElementById('app-header');
-    const main = document.getElementById('top');
-    const bbar = document.getElementById('floating-learn-bar');
-    [hdr, main, bbar].forEach(el => {
-      if (!el) return;
-      try { el.inert = isInert; } catch (e) {}
-    });
   }
 
   function openModal(modalEl, triggerEl) {
@@ -210,6 +249,7 @@
   const speechCtrl = LatinSpeech.createController({
     getRate: () => app.audioRate,
     onShowBar: (label) => {
+      hideResumeBar();
       const bar = document.getElementById('tts-player-bar');
       const lbl = document.getElementById('tts-now-playing');
       if (lbl) lbl.textContent = label || 'Воспроизведение…';
@@ -370,6 +410,15 @@
     } else if (info && !info.active) {
       app.gaudAutoPausedByUser = false;
       setActiveSingingHighlight(null);
+      if (scrub && !app.isScrubbing) scrub.value = '0';
+      if (tCur && !app.isScrubbing) { tCur.textContent = '0:00'; lastCurTimeStr = '0:00'; }
+      if (sub) {
+        const tid = app.activeVocalTrackId || 'loc1917';
+        const idleSub = tid === 'leonhardt1902'
+          ? 'Запись 1902 г. (куплеты 4–5) · выберите строку или куплет'
+          : 'Запись 1917 г. (куплеты 1–3, 7) · выберите строку или куплет';
+        if (idleSub !== lastSubText) { sub.textContent = idleSub; lastSubText = idleSub; }
+      }
       updateFollowPill();
     }
   }
@@ -409,7 +458,8 @@
 
     setHtml('btn-order-ordered', `${ICO.svg('list-ordered', 'lm-ico lm-ico-sm')}<span>По порядку</span>`);
     setHtml('btn-order-shuffled', `${ICO.svg('shuffle', 'lm-ico lm-ico-sm')}<span>Вразнобой</span>`);
-    setHtml('btn-order-reshuffle', `${ICO.svg('refresh-cw', 'lm-ico lm-ico-sm')}`);
+    setHtml('btn-order-reshuffle', `${ICO.svg('refresh-cw', 'lm-ico lm-ico-sm')}<span>Перемешать заново</span>`);
+    setHtml('exam-jump-go', ICO.svg('arrow-right', 'lm-ico lm-ico-sm'));
 
     setHtml('btn-print-list', `${ICO.svg('printer', 'lm-ico lm-ico-sm')}<span>Печать списка</span>`);
     setHtml('mob-print-list', `${ICO.svg('printer', 'lm-ico lm-ico-sm')}<span>Печать списка</span>`);
@@ -482,18 +532,18 @@
       Object.keys(app.learnRevealedRuIds).length +
       Object.keys(app.learnRevealedDictIds).length;
 
-    // 1. Mobile bottom bar (< 1024px) — unambiguous ON/OFF labels
-    const syncMobBtn = (id, hiddenFlag, labelShow, labelHidden) => {
+    // 1. Mobile bottom bar (< 1024px) — crisp 2-line state, ZERO text clipping even at 320px!
+    const syncMobBtn = (id, hiddenFlag, labelBase, stateShown, stateHidden) => {
       const btn = document.getElementById(id);
       if (!btn) return;
       btn.classList.toggle('is-active', !!hiddenFlag);
       btn.setAttribute('aria-pressed', String(!!hiddenFlag));
-      btn.setAttribute('aria-label', hiddenFlag ? `${labelHidden} — нажмите, чтобы показать` : `Скрыть: ${labelShow}`);
-      btn.innerHTML = `${ICO.svg(hiddenFlag ? 'eye-off' : 'eye', 'lm-ico lm-ico-sm')}<span>${hiddenFlag ? labelHidden : labelShow}</span>`;
+      btn.setAttribute('aria-label', hiddenFlag ? `${labelBase}: ${stateHidden} — нажмите, чтобы показать` : `${labelBase}: ${stateShown} — нажмите, чтобы скрыть`);
+      btn.innerHTML = `<span class="lm-bb-top">${ICO.svg(hiddenFlag ? 'eye-off' : 'eye', 'lm-ico lm-ico-sm')}<span>${labelBase}</span></span><span class="lm-bb-state">${hiddenFlag ? stateHidden : stateShown}</span>`;
     };
-    syncMobBtn('bar-toggle-latin', app.learnHideLatin, 'Латынь', 'Латынь скрыта');
-    syncMobBtn('bar-toggle-ru', app.learnHideRu, 'Перевод', 'Перевод скрыт');
-    syncMobBtn('bar-toggle-dict', app.learnHideDict, 'Разбор', 'Разбор скрыт');
+    syncMobBtn('bar-toggle-latin', app.learnHideLatin, 'Латынь', 'видна', 'скрыта');
+    syncMobBtn('bar-toggle-ru', app.learnHideRu, 'Перевод', 'виден', 'скрыт');
+    syncMobBtn('bar-toggle-dict', app.learnHideDict, 'Разбор', 'виден', 'скрыт');
 
     const resetMob = document.getElementById('bar-reset-peeks');
     if (resetMob) {
@@ -600,7 +650,10 @@
     syncMobCheck('mob-toggle-analogues', app.showAllAnalogues, 'Русские аналоги', false);
 
     const searchEl = document.getElementById('learn-search');
-    if (searchEl && searchEl.value !== app.learnSearch) searchEl.value = app.learnSearch;
+    if (searchEl) {
+      if (searchEl.value !== app.learnSearch) searchEl.value = app.learnSearch;
+      searchEl.classList.toggle('has-value', !!app.learnSearch);
+    }
     const clrEl = document.getElementById('learn-search-clear');
     if (clrEl) clrEl.classList.toggle('hidden', !app.learnSearch);
 
@@ -624,9 +677,21 @@
     if (sizeWrap) sizeWrap.classList.toggle('hidden', app.tab === 'learn');
     setVal('select-session-size', app.sessionSize);
 
-    // Search box only shown in Learn tab (keeps Practice/Exam compact!)
+    // Search box only shown in Learn tab; compact order+count strip shown in Practice/Exam on <1024px!
     const searchWrap = document.getElementById('search-box-wrap');
     if (searchWrap) searchWrap.classList.toggle('hidden', app.tab !== 'learn');
+    const mobStudyStrip = document.getElementById('mobile-study-strip');
+    if (mobStudyStrip) mobStudyStrip.classList.toggle('hidden', app.tab === 'learn');
+    const mobOrderBtn = document.getElementById('btn-mobile-order-quick');
+    const mobOrderIco = document.getElementById('ico-mob-order-slot');
+    const mobOrderLbl = document.getElementById('mob-order-label');
+    if (mobOrderBtn) {
+      const isShuf = app.orderMode === 'shuffled';
+      mobOrderBtn.classList.toggle('has-active', isShuf);
+      mobOrderBtn.setAttribute('aria-pressed', String(isShuf));
+      if (mobOrderIco) mobOrderIco.innerHTML = ICO.svg(isShuf ? 'shuffle' : 'list-ordered', 'lm-ico lm-ico-sm');
+      if (mobOrderLbl) mobOrderLbl.textContent = isShuf ? 'Вразнобой' : 'По порядку';
+    }
     const mobMoreWrap = document.getElementById('mobile-more-wrap');
     if (mobMoreWrap) mobMoreWrap.classList.toggle('hidden', app.tab !== 'learn');
     const deskHide = document.getElementById('desktop-hide-controls');
@@ -704,10 +769,13 @@
     app.drillingErrors = false;
     app.examSessionDone = false;
     app.practiceSessionDone = false;
+    app.builderSessionDone = false;
     if (!preservePosition) {
       app.examSessionGood = 0;
       app.examSessionTotal = 0;
       app.practiceSessionTotal = 0;
+      app.builderSessionGood = 0;
+      app.builderSessionTotal = 0;
     }
 
     const ordered = getOrderedAphorisms();
@@ -730,9 +798,17 @@
     }
     app.examRevealed = false;
     app.cardFlipped = false;
-    const deckCountEl = document.getElementById('deck-count');
-    if (deckCountEl) deckCountEl.textContent = `${ordered.length} фраз`;
+    updateDeckCountLabel(ordered.length);
     renderCurrentTab();
+  }
+
+  function updateDeckCountLabel(count) {
+    const n = typeof count === 'number' ? count : getOrderedAphorisms().length;
+    const text = `${n} фраз`;
+    const deckCountEl = document.getElementById('deck-count');
+    if (deckCountEl) deckCountEl.textContent = text;
+    const mobCountEl = document.getElementById('mob-deck-count');
+    if (mobCountEl) mobCountEl.textContent = text;
   }
 
   function setOrderMode(mode) {
@@ -864,6 +940,11 @@
 
     const gaudMastered = GAUDEAMUS.filter(st => app.gaudStanzaStatus[st.stanza] === 'mastered').length;
     setText('gaud-progress-badge', `${gaudMastered}/7`);
+    if (app.tab === 'learn') {
+      updateDeckCountLabel(app.learnItems ? app.learnItems.length : getOrderedAphorisms().length);
+    } else {
+      updateDeckCountLabel(getOrderedAphorisms().length);
+    }
   }
 
   function setItemStatus(id, nextStatus) {
@@ -950,7 +1031,7 @@
           </button>
         ` : `
           <div class="lm-latin-box">
-            <div class="lm-latin-text">${escapeHtml(getLatinDisplay(it))}</div>
+            <div class="lm-latin-text">${formatLatinText(getLatinDisplay(it))}</div>
             <div class="tr-line">[${formatTranscription(it.tr)}]</div>
             ${hideLatin ? `<button type="button" data-peek-latin="${it.id}" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть латынь</span></button>` : ''}
           </div>
@@ -1130,8 +1211,7 @@
       }
     }
 
-    const deckCountEl = document.getElementById('deck-count');
-    if (deckCountEl) deckCountEl.textContent = `${filtered.length} фраз`;
+    updateDeckCountLabel(filtered.length);
 
     if (jumpNotice) {
       if (jumpedItem) {
@@ -1140,7 +1220,7 @@
       } else if (crossMatchesCount > 0) {
         jumpNotice.innerHTML = `
           <span>В других блоках или семестре найдено ещё <strong>${crossMatchesCount}</strong> совп.</span>
-          <button type="button" id="btn-widen-search" class="lm-btn lm-btn-primary" style="min-height:36px;">Показать все совпадения</button>
+          <button type="button" id="btn-widen-search" class="lm-btn lm-btn-primary">Показать все совпадения</button>
         `;
         jumpNotice.classList.remove('hidden');
       } else {
@@ -1185,7 +1265,9 @@
     bTiles.setAttribute('aria-selected', String(tilesActive));
     bType.setAttribute('aria-selected', String(typeActive));
     document.getElementById('sub-cards').classList.toggle('hidden', !cardsActive);
-    document.getElementById('sub-builder').classList.toggle('hidden', cardsActive);
+    const subBuilder = document.getElementById('sub-builder');
+    subBuilder.classList.toggle('hidden', cardsActive);
+    if (!cardsActive) subBuilder.setAttribute('aria-labelledby', tilesActive ? 'pmode-tiles' : 'pmode-type');
     if (cardsActive) renderFlashcard();
     else renderBuilder();
   }
@@ -1278,7 +1360,7 @@
     if (showingLatin) {
       sideLabel.textContent = 'Латинское выражение';
       mainEl.className = 'lm-stage-latin';
-      mainEl.textContent = getLatinDisplay(item);
+      mainEl.innerHTML = formatLatinText(getLatinDisplay(item));
       subEl.textContent = item.abbr ? `Сокращение: ${item.abbr}` : '';
       trEl.innerHTML = '[' + formatTranscription(item.tr) + ']';
       trEl.classList.remove('hidden');
@@ -1298,12 +1380,53 @@
       : '<li style="color:var(--muted);">Словарные формы не указаны</li>';
   }
 
+  function renderBuilderSummary() {
+    const sum = document.getElementById('builder-summary');
+    const card = document.getElementById('builder-card');
+    if (!sum || !card) return;
+    card.classList.add('hidden');
+    sum.classList.remove('hidden');
+    const total = Math.max(1, app.builderSessionTotal || app.deck.length);
+    const pct = Math.round((app.builderSessionGood / total) * 100);
+    sum.innerHTML = `
+      <h3 style="font-size:1.15rem;font-weight:700;">Круг практики завершён</h3>
+      <p style="font-size:13px;color:var(--muted);margin-top:4px;">Вы прошли всю выбранную колоду в режиме «${app.practiceMode === 'tiles' ? 'Собрать' : 'Написать'}».</p>
+      <div class="lm-summary-metrics">
+        <div class="lm-stat-card"><div class="lm-stat-val">${app.deck.length}</div><div class="lm-stat-lbl">Карточек</div></div>
+        <div class="lm-stat-card"><div class="lm-stat-val" style="color:var(--ok);">${app.builderSessionGood}</div><div class="lm-stat-lbl">Верно</div></div>
+        <div class="lm-stat-card"><div class="lm-stat-val" style="color:var(--accent-text);">${pct}%</div><div class="lm-stat-lbl">Точность</div></div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px;">
+        <button type="button" id="btn-b-restart" class="lm-btn lm-btn-primary">Новый круг</button>
+        <button type="button" id="btn-b-shuffle-restart" class="lm-btn lm-btn-surface">Перемешать и повторить</button>
+        <button type="button" id="btn-b-to-exam" class="lm-btn lm-btn-ink">Перейти к зачёту</button>
+      </div>
+    `;
+    document.getElementById('btn-b-restart').addEventListener('click', () => {
+      app.builderSessionDone = false;
+      app.builderSessionGood = 0;
+      app.builderSessionTotal = 0;
+      app.builderIdx = 0;
+      app.builderItemId = app.deck[0] ? app.deck[0].id : null;
+      renderBuilder();
+    });
+    document.getElementById('btn-b-shuffle-restart').addEventListener('click', () => reshuffleOrder());
+    document.getElementById('btn-b-to-exam').addEventListener('click', () => setTab('exam', true));
+  }
+
   function renderBuilder() {
     const card = document.getElementById('builder-card');
     const empty = document.getElementById('b-empty');
+    const sum = document.getElementById('builder-summary');
+    if (sum) sum.classList.add('hidden');
     if (!app.deck.length) {
       card.classList.add('hidden');
       empty.classList.remove('hidden');
+      return;
+    }
+    if (app.builderSessionDone) {
+      empty.classList.add('hidden');
+      renderBuilderSummary();
       return;
     }
     card.classList.remove('hidden');
@@ -1367,12 +1490,14 @@
 
   function showBuilderFeedback(isCorrect, userText, item) {
     app.builderChecked = true;
+    app.builderSessionTotal++;
     const box = document.getElementById('b-feedback');
     const titleEl = document.getElementById('b-fb-title');
     const diffEl = document.getElementById('b-fb-diff');
     box.classList.remove('hidden');
 
     if (isCorrect) {
+      app.builderSessionGood++;
       app.streak++;
       setItemStatus(item.id, 'mastered');
       box.style.background = 'var(--ok-soft)';
@@ -1398,7 +1523,7 @@
           ).join(' ')
         : '';
     }
-    document.getElementById('b-fb-correct').textContent = getLatinDisplay(item);
+    document.getElementById('b-fb-correct').innerHTML = formatLatinText(getLatinDisplay(item));
     document.getElementById('b-fb-tr').innerHTML = '[' + formatTranscription(item.tr) + ']';
   }
 
@@ -1465,7 +1590,7 @@
     if (app.examDir === 'laru') {
       kicker.textContent = 'Назовите перевод на русском';
       mainEl.className = 'lm-stage-latin';
-      mainEl.textContent = getLatinDisplay(item);
+      mainEl.innerHTML = formatLatinText(getLatinDisplay(item));
       anEl.classList.add('hidden');
       return;
     }
@@ -1509,7 +1634,7 @@
       ${wrongItems.length ? `
         <div class="lm-summary-errors">
           <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;">Выражения с затруднениями:</div>
-          ${wrongItems.map(it => `<div style="padding:4px 0;border-bottom:1px solid var(--border-soft);font-size:13px;"><strong>#${it.id}</strong> <span class="font-latin" style="font-weight:600;">${escapeHtml(it.latin)}</span> — ${escapeHtml(it.ru)}</div>`).join('')}
+          ${wrongItems.map(it => `<div style="padding:4px 0;border-bottom:1px solid var(--border-soft);font-size:13px;"><strong>#${it.id}</strong> <span class="font-latin" style="font-weight:600;">${formatLatinText(it.latin)}</span> — ${escapeHtml(it.ru)}</div>`).join('')}
         </div>` : ''}
       <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px;">
         ${wrongItems.length ? `<button type="button" id="btn-sum-drill" class="lm-btn lm-btn-warn">Повторить ошибки (${wrongItems.length})</button>` : ''}
@@ -1595,7 +1720,7 @@
     const nextBtn = document.getElementById('exam-next');
     if (nextBtn) nextBtn.innerHTML = `<span>Дальше</span>${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}`;
 
-    document.getElementById('exam-latin').textContent = getLatinDisplay(item);
+    document.getElementById('exam-latin').innerHTML = formatLatinText(getLatinDisplay(item));
     const abbrEl = document.getElementById('exam-abbr');
     if (item.abbr) {
       abbrEl.textContent = item.abbr;
@@ -1682,7 +1807,7 @@
           <table class="lm-table">
             <thead><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
             <tbody>
-              ${rows.map(r => `<tr>${r.map((cell, ci) => `<td class="${ci < r.length - 1 ? 'font-latin' : ''}">${escapeHtml(cell)}</td>`).join('')}</tr>`).join('')}
+              ${rows.map(r => `<tr>${r.map((cell, ci) => `<td class="${ci < r.length - 1 ? 'font-latin' : ''}">${ci < r.length - 1 ? formatLatinText(cell) : escapeHtml(cell)}</td>`).join('')}</tr>`).join('')}
             </tbody>
           </table>
         </div>
@@ -1718,7 +1843,7 @@
           ` : `
             <div>
               <div class="font-latin" style="font-size:1.12rem;font-weight:600;line-height:1.35;color:var(--ink);">
-                ${escapeHtml(displayLa)}${bisText ? `<span style="font-family:var(--font-ui);font-size:11.5px;font-weight:700;color:var(--accent-text);">${bisText}</span>` : ''}
+                ${formatLatinText(displayLa)}${bisText ? `<span style="font-family:var(--font-ui);font-size:11.5px;font-weight:700;color:var(--accent-text);">${bisText}</span>` : ''}
               </div>
               <div class="tr-line" style="font-size:12.5px;">[${formatTranscription(displayTr)}]</div>
               ${app.gaudMode === 'train-la' ? `<button type="button" data-gaud-peek="${key}" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть строку</span></button>` : ''}
@@ -1739,9 +1864,9 @@
 
           ${(hasNote && noteOpen) ? `
             <div class="lm-inline-note">
-              ${line.singingNote ? `<div>${escapeHtml(line.singingNote)}</div>` : ''}
-              ${(st.stanza === 3 && line.lineNo === 2 && line.docxStressed) ? `<div style="margin-top:4px;">В учебном конспекте курса: <span class="font-latin" style="font-weight:600;">${escapeHtml(line.docxStressed)}</span></div>` : ''}
-              ${(st.stanza === 4 && line.lineNo === 4 && line.docxStressed) ? `<div style="margin-top:4px;">В учебном конспекте курса: <span class="font-latin" style="font-weight:600;">${escapeHtml(line.docxStressed)}</span></div>` : ''}
+              ${line.singingNote ? `<div>${formatLatinText(line.singingNote)}</div>` : ''}
+              ${(st.stanza === 3 && line.lineNo === 2 && line.docxStressed) ? `<div style="margin-top:4px;">В учебном конспекте курса: <span class="font-latin" style="font-weight:600;">${formatLatinText(line.docxStressed)}</span></div>` : ''}
+              ${(st.stanza === 4 && line.lineNo === 4 && line.docxStressed) ? `<div style="margin-top:4px;">В учебном конспекте курса: <span class="font-latin" style="font-weight:600;">${formatLatinText(line.docxStressed)}</span></div>` : ''}
             </div>` : ''}
         </div>
 
@@ -1799,19 +1924,19 @@
 
       return `
         <article data-stanza="${st.stanza}" class="lm-card ${mastered ? 'is-mastered' : ''}">
-          <div class="lm-card-head" style="flex-wrap:wrap;">
+          <div class="lm-gaud-stanza-head">
             <div class="lm-card-meta">
               <span class="lm-id-tag">Куплет ${st.stanza}</span>
               ${trackBadge}
             </div>
-            <div class="lm-seg-group">
+            <div class="lm-gaud-stanza-actions">
               <button type="button" data-gaud-read-stanza="${st.stanza}" class="lm-btn lm-btn-surface" title="Прочитать весь куплет (нормативная латынь)">
                 ${ICO.svg('volume-2', 'lm-ico lm-ico-sm')}<span>Прочитать</span>
               </button>
               <button type="button" data-gaud-sing-stanza="${st.stanza}" ${audioSt.vocalAvailable ? '' : 'disabled'}
                 class="lm-btn ${audioSt.vocalAvailable ? 'lm-btn-primary' : 'lm-btn-surface'}"
                 title="${audioSt.vocalAvailable ? 'Вокальное исполнение куплета' : escapeHtml(audioSt.unavailableReason || 'Вокальная запись недоступна')}">
-                ${ICO.svg('music', 'lm-ico lm-ico-sm')}<span>${audioSt.vocalAvailable ? 'Как поётся' : 'Вокал недоступен'}</span>
+                ${ICO.svg('music', 'lm-ico lm-ico-sm')}<span>${audioSt.vocalAvailable ? 'Как поётся' : 'Без вокала'}</span>
               </button>
               <button type="button" data-gaud-master="${st.stanza}" class="lm-act-btn ${mastered ? 'is-mastered' : ''}" aria-pressed="${mastered}">
                 ${ICO.svg(mastered ? 'check-circle' : 'check', 'lm-ico lm-ico-sm')}<span>Выучил</span>
@@ -1868,7 +1993,7 @@
             ${examples.map(ex => `
               <button type="button" data-phon-play="${ex.id}" class="lm-phon-ex" aria-label="Прослушать #${ex.id} ${escapeHtml(ex.plain)}">
                 <div style="min-width:0;overflow:hidden;">
-                  <div class="font-latin" style="font-size:14.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">#${ex.id} · ${escapeHtml(ex.latin)}</div>
+                  <div class="font-latin" style="font-size:14.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">#${ex.id} · ${formatLatinText(ex.latin)}</div>
                   <div class="tr-line" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">[${formatTranscription(ex.tr)}]</div>
                 </div>
                 <span class="lm-icon-btn" style="min-width:36px;min-height:36px;pointer-events:none;">${ICO.svg('volume-2', 'lm-ico lm-ico-sm')}</span>
@@ -1961,7 +2086,10 @@
 
   function setTab(newTab, persist) {
     if (persist !== false && app.tab === 'learn' && newTab !== 'learn') captureLearnPosition();
-    if (persist !== false) hideResumeBar();
+    if (persist !== false) {
+      hideResumeBar();
+      hideToast();
+    }
     if (app.tab === 'exam' && newTab !== 'exam') stopExamTimer();
     app.tab = newTab;
 
@@ -2055,11 +2183,25 @@
   });
   document.getElementById('block-bars').addEventListener('click', e => {
     const btn = e.target.closest('[data-block-click]');
-    if (btn) applyRange(btn.dataset.blockClick, true);
+    if (btn) {
+      const key = btn.dataset.blockClick;
+      applyRange(app.range === key ? 'all' : key, true);
+    }
   });
   document.getElementById('btn-order-ordered').addEventListener('click', () => setOrderMode('ordered'));
   document.getElementById('btn-order-shuffled').addEventListener('click', () => setOrderMode('shuffled'));
   document.getElementById('btn-order-reshuffle').addEventListener('click', reshuffleOrder);
+  document.getElementById('btn-mobile-order-quick').addEventListener('click', () => {
+    setOrderMode(app.orderMode === 'shuffled' ? 'ordered' : 'shuffled');
+  });
+  document.getElementById('toast-action').addEventListener('click', () => {
+    const fn = toastActionHandler;
+    toastActionHandler = null;
+    clearTimeout(toastTimer);
+    document.getElementById('toast').classList.remove('is-visible');
+    document.getElementById('toast-action').classList.add('hidden');
+    if (typeof fn === 'function') fn();
+  });
   document.getElementById('select-session-size').addEventListener('change', e => {
     app.sessionSize = Number(e.target.value) || 0;
     syncControlsFromState();
@@ -2070,6 +2212,7 @@
   // Mobile Filter Drawer & Active Chips
   document.getElementById('btn-toggle-mobile-filters').addEventListener('click', () => {
     app.mobileFiltersOpen = !app.mobileFiltersOpen;
+    if (app.mobileFiltersOpen) hideResumeBar();
     const body = document.getElementById('filter-details-body');
     const btn = document.getElementById('btn-toggle-mobile-filters');
     body.classList.toggle('is-collapsed-mobile', !app.mobileFiltersOpen);
@@ -2130,10 +2273,23 @@
     handlePrint();
   });
 
-  // Debounced Search (150ms render, 400ms storage save — LM-R1-02)
+  // Debounced Search (150ms render, 400ms storage save — LM-R1-02) + 100%-width focus expand on narrow phones
   let searchDebounceTimer = null;
-  document.getElementById('learn-search').addEventListener('input', e => {
+  const searchInputEl = document.getElementById('learn-search');
+  const quickRowEl = document.getElementById('quick-row');
+  searchInputEl.addEventListener('focus', () => {
+    if (quickRowEl) quickRowEl.classList.add('is-searching');
+  });
+  searchInputEl.addEventListener('blur', () => {
+    setTimeout(() => {
+      if (quickRowEl && document.activeElement !== searchInputEl && document.activeElement !== document.getElementById('learn-search-clear')) {
+        quickRowEl.classList.remove('is-searching');
+      }
+    }, 120);
+  });
+  searchInputEl.addEventListener('input', e => {
     app.learnSearch = e.target.value;
+    searchInputEl.classList.toggle('has-value', !!app.learnSearch);
     document.getElementById('learn-search-clear').classList.toggle('hidden', !app.learnSearch);
     clearTimeout(searchDebounceTimer);
     searchDebounceTimer = setTimeout(() => {
@@ -2143,12 +2299,12 @@
   });
   document.getElementById('learn-search-clear').addEventListener('click', () => {
     app.learnSearch = '';
-    const inp = document.getElementById('learn-search');
-    inp.value = '';
+    searchInputEl.value = '';
+    searchInputEl.classList.remove('has-value');
     document.getElementById('learn-search-clear').classList.add('hidden');
     saveState();
     renderLearn();
-    inp.focus();
+    searchInputEl.focus();
   });
 
   // Cross-scope search widen button
@@ -2205,15 +2361,94 @@
     if (app.tab === 'learn') renderLearn();
   });
 
+  let printRestoreHide = null;
+  function restoreAfterPrint() {
+    if (!printRestoreHide) return;
+    app.learnHideLatin = printRestoreHide.la;
+    app.learnHideRu = printRestoreHide.ru;
+    printRestoreHide = null;
+    syncVisibilityControls();
+    if (app.tab === 'learn') {
+      document.querySelectorAll('#learn-container article[data-item-id]').forEach(el => {
+        patchLearnCard(Number(el.dataset.itemId));
+      });
+    }
+  }
+  window.addEventListener('afterprint', restoreAfterPrint);
+
   function handlePrint() {
-    // Ensure all currently filtered items are in DOM before printing (LM-R1-17)
+    // Ensure full unmasked handout when printing Learn list (LM-R2-11)
+    if (app.tab === 'learn' && (app.learnHideLatin || app.learnHideRu)) {
+      printRestoreHide = { la: app.learnHideLatin, ru: app.learnHideRu };
+      app.learnHideLatin = false;
+      app.learnHideRu = false;
+      document.querySelectorAll('#learn-container article[data-item-id]').forEach(el => {
+        patchLearnCard(Number(el.dataset.itemId));
+      });
+    }
     while (app.learnRenderedCount < app.learnItems.length) appendNextLearnChunk();
     window.print();
+    setTimeout(restoreAfterPrint, 1200);
   }
   document.getElementById('btn-print-list').addEventListener('click', handlePrint);
   document.getElementById('btn-load-more').addEventListener('click', appendNextLearnChunk);
 
-  // Learn Container Delegation — 100% Targeted Card Patching! (LM-R1-02)
+  function itemStillMatchesLearnStatusFilter(id) {
+    if (!['unmastered', 'due', 'review', 'starred'].includes(app.range)) return true;
+    const it = APHORISMS.find(x => x.id === id);
+    if (!it) return false;
+    return LatinState.filterAphorisms([it], {
+      semester: app.semester,
+      range: app.range,
+      status: app.status,
+      starred: app.starred,
+      reviewLog: app.reviewLog
+    }).length > 0;
+  }
+
+  function applyLearnStatusRemovalOrPatch(id, focusSelector, prevSnap, toastMsg) {
+    if (itemStillMatchesLearnStatusFilter(id)) {
+      patchLearnCard(id, focusSelector);
+      return;
+    }
+    const idx = app.learnItems.findIndex(x => x.id === id);
+    const existing = document.querySelector(`#learn-container article[data-item-id="${id}"]`);
+    const nextArt = existing && (existing.nextElementSibling || existing.previousElementSibling);
+    if (idx !== -1) {
+      app.learnItems.splice(idx, 1);
+      if (idx < app.learnRenderedCount) app.learnRenderedCount = Math.max(0, app.learnRenderedCount - 1);
+    }
+    if (existing) existing.remove();
+    if (app.learnRenderedCount < Math.min(LEARN_CHUNK_SIZE, app.learnItems.length)) {
+      appendNextLearnChunk();
+    }
+    if (!app.learnItems.length) {
+      renderLearn();
+      const resetBtn = document.querySelector('#learn-container [data-empty-reset]');
+      if (resetBtn) try { resetBtn.focus({ preventScroll: true }); } catch (e) {}
+    } else if (nextArt) {
+      const nextBtn = nextArt.querySelector('[data-toggle-master]') || nextArt.querySelector('button');
+      if (nextBtn) try { nextBtn.focus({ preventScroll: true }); } catch (e) {}
+    }
+    updateDeckCountLabel(app.learnItems.length);
+    showToast(toastMsg, {
+      actionLabel: 'Отменить',
+      durationMs: 5000,
+      onAction: () => {
+        if (prevSnap.status !== undefined) app.status[id] = prevSnap.status;
+        else delete app.status[id];
+        if (prevSnap.reviewEntry !== undefined) app.reviewLog[id] = prevSnap.reviewEntry;
+        else delete app.reviewLog[id];
+        if (prevSnap.starred) app.starred[id] = true;
+        else delete app.starred[id];
+        saveState();
+        updateStats();
+        renderLearn();
+      }
+    });
+  }
+
+  // Learn Container Delegation — 100% Targeted Card Patching! (LM-R1-02, LM-R2-04)
   document.getElementById('learn-container').addEventListener('click', e => {
     const emptyReset = e.target.closest('[data-empty-reset]');
     if (emptyReset) {
@@ -2222,7 +2457,13 @@
     }
     const speakLa = e.target.closest('[data-speak-la]');
     if (speakLa) {
-      const it = APHORISMS.find(x => x.id === Number(speakLa.dataset.speakLa));
+      const id = Number(speakLa.dataset.speakLa);
+      if (app.openPopoverId) {
+        const oldPop = app.openPopoverId;
+        app.openPopoverId = null;
+        patchLearnCard(oldPop);
+      }
+      const it = APHORISMS.find(x => x.id === id);
       if (it) {
         const masked = app.learnHideLatin && !app.learnRevealedIds[it.id];
         speechCtrl.playAphorism(it, false, { maskLabel: masked });
@@ -2246,6 +2487,7 @@
     }
     const speakRu = e.target.closest('[data-speak-ru]');
     if (speakRu) {
+      e.stopPropagation();
       const id = Number(speakRu.dataset.speakRu);
       const it = APHORISMS.find(x => x.id === id);
       app.openPopoverId = null;
@@ -2255,6 +2497,7 @@
     }
     const copyBtn = e.target.closest('[data-copy-item]');
     if (copyBtn) {
+      e.stopPropagation();
       const id = Number(copyBtn.dataset.copyItem);
       const it = APHORISMS.find(x => x.id === id);
       app.openPopoverId = null;
@@ -2272,6 +2515,7 @@
     }
     const popBtn = e.target.closest('[data-toggle-pop]');
     if (popBtn) {
+      e.stopPropagation();
       const id = Number(popBtn.dataset.togglePop);
       const prevPop = app.openPopoverId;
       app.openPopoverId = prevPop === id ? null : id;
@@ -2290,24 +2534,30 @@
     const masterBtn = e.target.closest('[data-toggle-master]');
     if (masterBtn) {
       const id = Number(masterBtn.dataset.toggleMaster);
-      setItemStatus(id, app.status[id] === 'mastered' ? null : 'mastered');
-      patchLearnCard(id, `[data-toggle-master="${id}"]`);
+      const prevSnap = { status: app.status[id], reviewEntry: app.reviewLog[id], starred: !!app.starred[id] };
+      const nextSt = app.status[id] === 'mastered' ? null : 'mastered';
+      setItemStatus(id, nextSt);
+      applyLearnStatusRemovalOrPatch(id, `[data-toggle-master="${id}"]`, prevSnap, `#${id} отмечено как выученное`);
       return;
     }
     const revBtn = e.target.closest('[data-toggle-review]');
     if (revBtn) {
       const id = Number(revBtn.dataset.toggleReview);
-      setItemStatus(id, app.status[id] === 'review' ? null : 'review');
-      patchLearnCard(id, `[data-toggle-review="${id}"]`);
+      const prevSnap = { status: app.status[id], reviewEntry: app.reviewLog[id], starred: !!app.starred[id] };
+      const nextSt = app.status[id] === 'review' ? null : 'review';
+      setItemStatus(id, nextSt);
+      applyLearnStatusRemovalOrPatch(id, `[data-toggle-review="${id}"]`, prevSnap, nextSt ? `#${id} отложено на повтор` : `#${id} снято с повтора`);
       return;
     }
     const starBtn = e.target.closest('[data-toggle-star]');
     if (starBtn) {
       const id = Number(starBtn.dataset.toggleStar);
-      if (app.starred[id]) delete app.starred[id];
-      else app.starred[id] = true;
+      const prevSnap = { status: app.status[id], reviewEntry: app.reviewLog[id], starred: !!app.starred[id] };
+      const nextStar = !app.starred[id];
+      if (nextStar) app.starred[id] = true;
+      else delete app.starred[id];
       saveState();
-      patchLearnCard(id, `[data-toggle-star="${id}"]`);
+      applyLearnStatusRemovalOrPatch(id, `[data-toggle-star="${id}"]`, prevSnap, nextStar ? `#${id} добавлено в трудные` : `#${id} убрано из трудных`);
       return;
     }
     const peekLa = e.target.closest('[data-peek-latin]');
@@ -2343,14 +2593,14 @@
     }
   });
 
-  // Close open popovers on outside click (targeted patch, zero full rebuild!)
+  // Close open popovers on outside click (ignores detached nodes from in-place card patching!)
   document.addEventListener('click', e => {
-    if (app.openPopoverId && !e.target.closest('.lm-card-audio-actions')) {
+    if (app.openPopoverId && e.target && e.target.isConnected && !e.target.closest('.lm-card-audio-actions')) {
       const id = app.openPopoverId;
       app.openPopoverId = null;
       if (app.tab === 'learn') patchLearnCard(id);
     }
-    if (app.mobileMoreOpen && !e.target.closest('#mobile-more-wrap')) {
+    if (app.mobileMoreOpen && e.target && e.target.isConnected && !e.target.closest('#mobile-more-wrap')) {
       closeMobileMore();
     }
   });
@@ -2513,6 +2763,11 @@
   document.getElementById('b-speak-correct').addEventListener('click', () => { if (app.deck[app.builderIdx]) speechCtrl.playAphorism(app.deck[app.builderIdx], false); });
   const advanceBuilder = (delta) => {
     if (!app.deck.length) return;
+    if (delta > 0 && app.builderIdx + 1 >= app.deck.length) {
+      app.builderSessionDone = true;
+      renderBuilder();
+      return;
+    }
     app.builderIdx = (app.builderIdx + delta + app.deck.length) % app.deck.length;
     app.builderItemId = app.deck[app.builderIdx].id;
     saveState();
@@ -2522,11 +2777,10 @@
   document.getElementById('b-skip').addEventListener('click', () => advanceBuilder(1));
   document.getElementById('b-prev').addEventListener('click', () => advanceBuilder(-1));
 
-  // Exam listeners (including Teacher quick-jump #id)
-  document.getElementById('exam-jump-id').addEventListener('keydown', e => {
-    if (e.key !== 'Enter') return;
-    e.preventDefault();
-    const num = Number(e.target.value);
+  // Exam listeners (including Teacher quick-jump #id with both Enter and explicit Go button!)
+  function jumpToExamNumber() {
+    const inp = document.getElementById('exam-jump-id');
+    const num = Number(inp.value);
     if (!Number.isInteger(num) || num < 1 || num > APHORISMS.length) {
       showToast(`Введите номер от 1 до ${APHORISMS.length}`);
       return;
@@ -2545,18 +2799,34 @@
       app.examSessionDone = false;
       app.examIdx = idx;
       app.examItemId = num;
-      e.target.value = '';
+      inp.value = '';
       saveState();
       renderExam();
       showToast(`Открыт афоризм #${num}`);
     }
+  }
+  document.getElementById('exam-jump-id').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    jumpToExamNumber();
   });
+  document.getElementById('exam-jump-go').addEventListener('click', jumpToExamNumber);
 
-  document.getElementById('exam-toggle-opts').addEventListener('click', e => {
+  function syncExamOptsExpanded() {
     const drawer = document.getElementById('exam-opts-drawer');
-    const isOpen = drawer.classList.toggle('hidden') === false;
-    e.currentTarget.setAttribute('aria-expanded', String(isOpen));
+    const btn = document.getElementById('exam-toggle-opts');
+    if (!drawer || !btn) return;
+    const isDesktop = window.innerWidth >= 1024;
+    const isOpen = isDesktop ? !drawer.classList.contains('is-collapsed-desktop') : !drawer.classList.contains('is-collapsed-mobile');
+    btn.setAttribute('aria-expanded', String(isOpen));
+  }
+  document.getElementById('exam-toggle-opts').addEventListener('click', () => {
+    const drawer = document.getElementById('exam-opts-drawer');
+    if (window.innerWidth >= 1024) drawer.classList.toggle('is-collapsed-desktop');
+    else drawer.classList.toggle('is-collapsed-mobile');
+    syncExamOptsExpanded();
   });
+  window.addEventListener('resize', syncExamOptsExpanded, { passive: true });
   document.getElementById('exam-dir-rula').addEventListener('click', () => { app.examDir = 'rula'; syncControlsFromState(); saveState(); renderExam(); });
   document.getElementById('exam-dir-laru').addEventListener('click', () => { app.examDir = 'laru'; syncControlsFromState(); saveState(); renderExam(); });
   const applyStressToggle = (checked) => {
@@ -2569,7 +2839,7 @@
       renderFlashcard();
     } else if (app.tab === 'exam' && app.deck[app.examIdx]) {
       if (app.examDir === 'laru') updateExamPrompt(app.deck[app.examIdx]);
-      if (app.examRevealed) document.getElementById('exam-latin').textContent = getLatinDisplay(app.deck[app.examIdx]);
+      if (app.examRevealed) document.getElementById('exam-latin').innerHTML = formatLatinText(getLatinDisplay(app.deck[app.examIdx]));
     }
   };
   document.getElementById('opt-show-stress').addEventListener('change', e => applyStressToggle(e.target.checked));
@@ -2704,12 +2974,24 @@
   document.getElementById('gaud-track-1917').addEventListener('click', () => startVocalTrack('loc1917', { start: 0, end: null }));
   document.getElementById('gaud-track-1902').addEventListener('click', () => startVocalTrack('leonhardt1902', { start: 0, end: null }));
 
-  // Scrubber state-machine: input previews time without fighting timeupdate; change commits seek!
+  // Scrubber state-machine (ENG-P1-3): preview on input, single commit on change, guaranteed release on cancel/blur/window pointerup!
   const scrubber = document.getElementById('gaud-scrubber');
-  const startScrub = () => { app.isScrubbing = true; };
+  const startScrub = () => { app.isScrubbing = true; app.scrubDirty = false; };
+  const releaseScrub = () => {
+    if (!app.isScrubbing) return;
+    app.isScrubbing = false;
+    if (!app.scrubDirty) {
+      const st = speechCtrl.getState();
+      if (st.activeKind === 'vocal') {
+        const tCur = document.getElementById('gaud-time-cur');
+        if (tCur) { tCur.textContent = formatTime(st.time || 0); lastCurTimeStr = tCur.textContent; }
+      }
+    }
+  };
   const commitScrub = () => {
     const v = Number(scrubber.value) || 0;
     app.isScrubbing = false;
+    app.scrubDirty = false;
     const fallbackTr = GAUD_AUDIO.TRACKS[app.activeVocalTrackId || 'loc1917'];
     speechCtrl.seekVocal(v, fallbackTr, { suppressGlobalBar: true });
   };
@@ -2717,11 +2999,16 @@
   scrubber.addEventListener('touchstart', startScrub, { passive: true });
   scrubber.addEventListener('input', e => {
     app.isScrubbing = true;
+    app.scrubDirty = true;
     const v = Number(e.target.value) || 0;
-    document.getElementById('gaud-time-cur').textContent = formatTime(v);
+    const tCur = document.getElementById('gaud-time-cur');
+    if (tCur) { tCur.textContent = formatTime(v); lastCurTimeStr = tCur.textContent; }
   });
   scrubber.addEventListener('change', commitScrub);
-  scrubber.addEventListener('pointerup', () => { if (app.isScrubbing) commitScrub(); });
+  scrubber.addEventListener('pointercancel', releaseScrub);
+  scrubber.addEventListener('touchcancel', releaseScrub);
+  scrubber.addEventListener('blur', releaseScrub);
+  window.addEventListener('pointerup', releaseScrub, { passive: true });
 
   document.getElementById('gaud-loop-toggle').addEventListener('click', () => {
     app.gaudLoopLine = !app.gaudLoopLine;
@@ -3113,7 +3400,7 @@
     }
   });
 
-  // Resume Dock (wired ONCE, zero-CLS, never fails on active filters — LM-R1-09)
+  // Resume Dock (wired ONCE, zero-CLS, exact 2-phase settle jump — LM-R2-03)
   let resumeTargetId = null;
   document.getElementById('btn-resume-go').addEventListener('click', () => {
     hideResumeBar();
@@ -3128,10 +3415,18 @@
     const el = document.querySelector(`#learn-container article[data-item-id="${targetId}"]`);
     if (el) {
       const hdr = document.getElementById('app-header');
-      const offset = (hdr ? hdr.getBoundingClientRect().height : 104) + 14;
-      const top = Math.max(0, window.scrollY + el.getBoundingClientRect().top - offset);
-      const dist = Math.abs(top - window.scrollY);
-      window.scrollTo({ top, behavior: dist > 1600 ? 'auto' : 'smooth' });
+      const offset = (hdr ? Math.round(hdr.getBoundingClientRect().height) : 112) + 14;
+      // Pass 1: jump near target so content-visibility:auto materializes exact heights above
+      el.scrollIntoView({ block: 'start', behavior: 'auto' });
+      // Pass 2: double-rAF exact correction to top === headerH + 14px
+      requestAnimationFrame(() => {
+        const delta1 = Math.round(el.getBoundingClientRect().top - offset);
+        if (Math.abs(delta1) > 2) window.scrollBy(0, delta1);
+        requestAnimationFrame(() => {
+          const delta2 = Math.round(el.getBoundingClientRect().top - offset);
+          if (Math.abs(delta2) > 2) window.scrollBy(0, delta2);
+        });
+      });
     }
   });
   document.getElementById('btn-resume-dismiss').addEventListener('click', hideResumeBar);
@@ -3140,6 +3435,8 @@
     if (!app.lastLearnId || app.lastLearnId <= 1 || app.tab !== 'learn') return;
     const it = APHORISMS.find(x => x.id === app.lastLearnId);
     if (!it) return;
+    const firstId = app.learnItems && app.learnItems[0] ? app.learnItems[0].id : null;
+    if (firstId === it.id && (app.scrollY || 0) <= 40) return;
     resumeTargetId = it.id;
     const bar = document.getElementById('resume-bar');
     const txt = document.getElementById('resume-text');
@@ -3165,6 +3462,7 @@
   setTab(app.tab, false);
   initLearnInfiniteObserver();
   syncHeaderHeightVar();
+  syncExamOptsExpanded();
   maybeShowResumeBar();
   requestAnimationFrame(() => {
     syncHeaderHeightVar();

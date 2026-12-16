@@ -25,10 +25,11 @@
   <meta name="twitter:description" content="216 афоризмов, тренажёр, зачёт, правила чтения и гимн Gaudeamus с вокальным исполнением." />
   <meta name="twitter:image" content="https://bulgakovmilan.github.io/lingua-medica/assets/og-card.png" />
 
-  <!-- Pre-paint theme boot (prevents flicker on reload) -->
+  <!-- Pre-paint theme & scroll-restoration boot (prevents flicker & reload CLS) -->
   <script>
     (function () {
       try {
+        if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
         var raw = localStorage.getItem('latin_aphorisms_v2');
         if (raw) {
           var s = JSON.parse(raw);
@@ -118,19 +119,27 @@
           <button type="button" data-sem="sem2" class="lm-sem-btn" aria-pressed="false">II (101–216)</button>
         </div>
 
-        <!-- Row 2: Search + Mobile Quick Triggers (Filters & More) -->
-        <div class="lm-quick-row">
+        <!-- Row 2: Search (Learn) or Quick Order Strip (Practice/Exam) + Mobile Triggers -->
+        <div id="quick-row" class="lm-quick-row">
           <div id="search-box-wrap" class="lm-search-wrap">
             <label for="learn-search" class="sr-only">Поиск афоризма по латыни, переводу или номеру</label>
             <span id="ico-search-slot" class="lm-search-ico" aria-hidden="true"></span>
-            <input id="learn-search" type="search" placeholder="Поиск или #150" class="lm-search-input" autocomplete="off" />
+            <input id="learn-search" type="search" placeholder="Поиск / #150" class="lm-search-input" autocomplete="off" />
             <button id="learn-search-clear" type="button" class="hidden lm-search-clear" aria-label="Очистить поиск"></button>
+          </div>
+
+          <div id="mobile-study-strip" class="hidden lm-mobile-study-strip">
+            <button id="btn-mobile-order-quick" type="button" class="lm-filter-toggle-btn" aria-pressed="false" aria-label="Переключить порядок карточек: по порядку или вразнобой">
+              <span id="ico-mob-order-slot" aria-hidden="true"></span>
+              <span id="mob-order-label">По порядку</span>
+            </button>
+            <span id="mob-deck-count" class="lm-count-badge">216 фраз</span>
           </div>
 
           <div class="lm-mobile-quick-btns">
             <button id="btn-toggle-mobile-filters" type="button" class="lm-filter-toggle-btn" aria-expanded="false" aria-controls="filter-details-body" aria-label="Открыть фильтры, порядок и блоки">
               <span id="ico-filter-slot" aria-hidden="true"></span>
-              <span>Фильтры</span>
+              <span class="lm-filter-label">Фильтры</span>
               <span id="mobile-filter-badge" class="hidden lm-badge-count">0</span>
             </button>
 
@@ -160,7 +169,7 @@
             <div class="lm-order-bar" id="order-controls" role="group" aria-label="Порядок карточек">
               <button type="button" id="btn-order-ordered" class="lm-order-btn is-active" aria-pressed="true">По порядку</button>
               <button type="button" id="btn-order-shuffled" class="lm-order-btn" aria-pressed="false">Вразнобой</button>
-              <button type="button" id="btn-order-reshuffle" class="lm-order-btn" aria-label="Перемешать заново" title="Сформировать новый случайный порядок"></button>
+              <button type="button" id="btn-order-reshuffle" class="lm-order-btn lm-order-reshuffle" aria-label="Перемешать заново" title="Сформировать новый случайный порядок">Перемешать</button>
             </div>
           </div>
 
@@ -386,6 +395,8 @@
               </div>
             </div>
 
+            <div id="builder-summary" class="hidden lm-summary-card"></div>
+
             <div id="b-empty" class="hidden lm-panel" style="text-align:center;padding:28px;">
               <p style="font-weight:700;margin-bottom:6px;">Нет доступных выражений</p>
               <button id="b-reset-filter" type="button" class="lm-btn lm-btn-primary">Сбросить фильтры</button>
@@ -414,15 +425,18 @@
                 <span id="exam-status-badge" class="hidden lm-status-tag"></span>
               </div>
               <div class="lm-seg-group">
-                <label for="exam-jump-id" class="sr-only">Перейти к номеру афоризма</label>
-                <input id="exam-jump-id" type="number" min="1" max="216" inputmode="numeric" placeholder="#1–216" class="lm-exam-jump-input" title="Быстрый переход к билету по номеру (Enter)" />
+                <div class="lm-jump-group">
+                  <label for="exam-jump-id" class="sr-only">Перейти к номеру афоризма</label>
+                  <input id="exam-jump-id" type="number" min="1" max="216" inputmode="numeric" placeholder="#1–216" class="lm-exam-jump-input" title="Быстрый переход к билету по номеру" />
+                  <button id="exam-jump-go" type="button" class="lm-icon-btn lm-jump-go-btn" aria-label="Перейти к указанному номеру афоризма" title="Перейти"></button>
+                </div>
                 <button id="exam-drill-errors" type="button" class="hidden lm-btn lm-btn-warn"></button>
                 <button id="exam-toggle-opts" type="button" class="lm-btn lm-btn-surface" aria-expanded="false" aria-controls="exam-opts-drawer">Опции</button>
                 <button id="exam-star" type="button" class="lm-icon-btn" aria-pressed="false" aria-label="Отметить как трудную" title="Трудное"></button>
               </div>
             </div>
 
-            <div id="exam-opts-drawer" class="hidden" style="padding:10px 14px;background:var(--surface-alt);border-bottom:1px solid var(--border-soft);display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:12.5px;">
+            <div id="exam-opts-drawer" class="lm-exam-opts is-collapsed-mobile">
               <div class="lm-seg-group" role="group" aria-label="Направление зачёта">
                 <button id="exam-dir-rula" type="button" class="lm-seg is-active" aria-pressed="true">RU → LA</button>
                 <button id="exam-dir-laru" type="button" class="lm-seg" aria-pressed="false">LA → RU</button>
@@ -432,13 +446,13 @@
                 <span>Показывать ударения</span>
               </label>
               <label for="opt-prompt-mode" class="sr-only">Формат вопроса</label>
-              <select id="opt-prompt-mode" class="lm-select" style="width:auto;min-height:40px;padding:5px 8px;font-size:12.5px;">
+              <select id="opt-prompt-mode" class="lm-select lm-select-compact">
                 <option value="both">Перевод + аналог</option>
                 <option value="ru">Только перевод</option>
                 <option value="analogue">Только аналог</option>
               </select>
               <label for="opt-timer" class="sr-only">Таймер на ответ</label>
-              <select id="opt-timer" class="lm-select" style="width:auto;min-height:40px;padding:5px 8px;font-size:12.5px;">
+              <select id="opt-timer" class="lm-select lm-select-compact">
                 <option value="0">Без таймера</option>
                 <option value="7">Таймер 7 сек</option>
                 <option value="12">Таймер 12 сек</option>
@@ -536,32 +550,32 @@
         </section>
 
         <!-- ========================================== -->
-        <!-- TAB 4: GAUDEAMUS (STICKY ZERO-JANK PLAYER) -->
+        <!-- TAB 4: GAUDEAMUS (SLIM STICKY ZERO-JANK)   -->
         <!-- ========================================== -->
         <section id="view-gaudeamus" class="hidden" aria-label="Студенческий гимн Gaudeamus">
-          <!-- Sticky Compact Vocal Audio Player -->
+          <!-- Slim Sticky Vocal Audio Player (<= 68px!) -->
           <div id="gaud-vocal-player" class="lm-vocal-player">
-            <div class="lm-vocal-top">
-              <div class="lm-vocal-controls">
-                <button id="gaud-player-play" type="button" class="lm-play-circle" data-icon-state="play" aria-label="Воспроизвести вокальную запись"></button>
-                <button id="gaud-player-stop" type="button" class="lm-icon-btn" aria-label="Остановить воспроизведение" title="Стоп"></button>
-                <div style="min-width:0;flex:1;">
-                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                    <h2 class="font-latin" style="font-size:1.05rem;font-weight:700;color:var(--ink);">Gaudeamus igitur</h2>
-                    <span id="gaud-progress-badge" class="lm-count-badge">0/7</span>
-                  </div>
-                  <div id="gaud-player-subtitle" class="lm-vocal-subtitle">Запись 1917 г. (куплеты 1–3, 7) · выберите строку или куплет</div>
+            <div class="lm-vocal-slim-row">
+              <button id="gaud-player-play" type="button" class="lm-play-circle" data-icon-state="play" aria-label="Воспроизвести вокальную запись"></button>
+              <button id="gaud-player-stop" type="button" class="lm-icon-btn" aria-label="Остановить воспроизведение" title="Стоп"></button>
+              <div class="lm-vocal-meta-col">
+                <div id="gaud-player-subtitle" class="lm-vocal-subtitle">Запись 1917 г. (куплеты 1–3, 7) · выберите строку или куплет</div>
+                <div class="lm-scrubber-row">
+                  <span id="gaud-time-cur">0:00</span>
+                  <input id="gaud-scrubber" type="range" min="0" max="186" step="0.1" value="0" class="lm-range-input" aria-label="Позиция воспроизведения гимна" />
+                  <span id="gaud-time-dur">3:06</span>
                 </div>
               </div>
             </div>
+          </div>
 
-            <div class="lm-scrubber-row">
-              <span id="gaud-time-cur">0:00</span>
-              <input id="gaud-scrubber" type="range" min="0" max="186" step="0.1" value="0" class="lm-range-input" aria-label="Позиция воспроизведения гимна" />
-              <span id="gaud-time-dur">3:06</span>
-            </div>
-
-            <div class="lm-vocal-tracks-row">
+          <!-- Scrollable Gaudeamus Controls (Tracks, Toggles, Text Mode & Stanzas — Immediately Visible!) -->
+          <div class="lm-panel lm-gaud-controls">
+            <div class="lm-gaud-title-row">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <h2 class="font-latin" style="font-size:1.1rem;font-weight:700;color:var(--ink);">Gaudeamus igitur</h2>
+                <span id="gaud-progress-badge" class="lm-count-badge">0/7</span>
+              </div>
               <div class="lm-vocal-toggles">
                 <button id="gaud-loop-toggle" type="button" class="lm-toggle-pill" aria-pressed="false" title="Зациклить выбранную строку или куплет">
                   <span class="lm-toggle-dot" aria-hidden="true"></span>
@@ -572,21 +586,13 @@
                   <span id="gaud-autoscroll-label">Следить: вкл</span>
                 </button>
               </div>
-              <details class="lm-details" style="border:none;padding:0;">
-                <summary style="min-height:36px;font-size:12px;">Записи и лицензии</summary>
-                <div style="padding-top:6px;display:flex;flex-direction:column;gap:8px;">
-                  <div class="lm-seg-group" role="group" aria-label="Выбор архивной записи">
-                    <button id="gaud-track-1917" type="button" class="lm-track-btn is-active" aria-pressed="true">1917 г. (купл. 1–3, 7)</button>
-                    <button id="gaud-track-1902" type="button" class="lm-track-btn" aria-pressed="false">1902 г. (купл. 4–5)</button>
-                  </div>
-                  <div id="gaud-license-info" class="lm-details-body" style="padding:0;font-size:12.5px;display:flex;flex-direction:column;gap:6px;"></div>
-                </div>
-              </details>
             </div>
-          </div>
 
-          <!-- Compact Gaudeamus Study Controls -->
-          <div class="lm-panel lm-gaud-controls">
+            <div class="lm-gaud-tracks-strip" role="group" aria-label="Выбор архивной вокальной записи">
+              <button id="gaud-track-1917" type="button" class="lm-track-btn is-active" aria-pressed="true">Вокал 1917 г. (купл. 1–3, 7)</button>
+              <button id="gaud-track-1902" type="button" class="lm-track-btn" aria-pressed="false">Вокал 1902 г. (купл. 4–5)</button>
+            </div>
+
             <div class="lm-gaud-mode-grid" id="gaud-mode-pills" role="group" aria-label="Режим отображения текста">
               <button type="button" data-gaud-mode="read" class="lm-seg is-active" aria-pressed="true">Весь текст</button>
               <button type="button" data-gaud-mode="hide-ru" class="lm-seg" aria-pressed="false">Без перевода</button>
@@ -605,11 +611,11 @@
             </div>
 
             <div class="lm-seg-group" style="gap:12px;">
-              <label class="lm-check-label" style="min-height:36px;">
+              <label class="lm-check-label">
                 <input id="gaud-show-stress" type="checkbox" checked />
                 <span>Ударения</span>
               </label>
-              <label class="lm-check-label" style="min-height:36px;" title="Сравнение с вокально-ритмическими акцентами из конспекта курса">
+              <label class="lm-check-label" title="Сравнение с вокально-ритмическими акцентами из конспекта курса">
                 <input id="gaud-show-docx-accents" type="checkbox" />
                 <span>Вокальные акценты</span>
               </label>
@@ -617,6 +623,14 @@
           </div>
 
           <div id="gaud-container" class="lm-cards-list"></div>
+
+          <!-- Archival Sources & Licenses Disclosure (Clean footer below Stanza 7) -->
+          <div class="lm-panel" style="margin-top:12px;">
+            <details id="gaud-license-details" class="lm-details" style="border-top:none;padding-top:0;">
+              <summary>Источники и лицензии вокальных записей</summary>
+              <div id="gaud-license-info" class="lm-details-body" style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;"></div>
+            </details>
+          </div>
         </section>
 
         <!-- ========================================== -->
@@ -818,8 +832,11 @@
     </div>
   </div>
 
-  <!-- Toast -->
-  <div id="toast" class="lm-toast" role="status" aria-live="polite"></div>
+  <!-- Toast (Top Safe Zone — never collides with bottom docks!) -->
+  <div id="toast" class="lm-toast" role="status" aria-live="polite">
+    <span id="toast-msg"></span>
+    <button id="toast-action" type="button" class="hidden lm-toast-action"></button>
+  </div>
 
   <script src="./js/app.js"></script>
 </body>

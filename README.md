@@ -18,7 +18,7 @@
 - **Вокал *Gaudeamus igitur* (куплеты 1, 2, 3, 7):** `audio/gaudeamus-1917.mp3` — Arthur Herschmann (баритон) & King's Orchestra, 15.02.1917, Library of Congress National Jukebox / Internet Archive (`loc-jukebox-21451-gaudeamus-igitur`). Лицензия: **Public Domain Mark 1.0**.
 - **Вокал *Gaudeamus igitur* (куплеты 4, 5):** `audio/gaudeamus-1902-s45.mp3` — Robert Leonhardt (баритон и фортепиано), 1902, Internet Archive (`irvinggilmore06`). Лицензия: **Public Domain Mark 1.0**.
 - **Куплет 6 (*Vivat et res publica*):** свободной вокальной записи в проверенных открытых архивах без ограничений доступа не найдено; в интерфейсе честно указана недоступность вокального фрагмента и доступно нормативное чтение.
-- **Нормативное чтение афоризмов и строк гимна:** `audio/la/*.mp3` и `audio/gaud-read/*.mp3` — локально синтезированы моделью Silero TTS v5 RU (MIT) с явной простановкой ударений.
+- **Нормативное чтение афоризмов и строк гимна:** `audio/la/*.mp3` и `audio/gaud-read/*.mp3` — локально синтезированы спокойным мужским академическим голосом (`eugene`, Silero TTS v5 RU, MIT) с явной простановкой ударений и студийной обработкой.
 
 ## Проверка локально
 
