@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lingua-medica-v10';
+const CACHE_NAME = 'lingua-medica-v11';
 const CORE_ASSETS = [
   './',
   './index.html',

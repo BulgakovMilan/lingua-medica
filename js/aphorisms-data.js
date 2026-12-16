@@ -30,7 +30,7 @@
     "latin": "Absḗnte aegrṓto",
     "plain": "Absente aegroto",
     "abbr": "",
-    "ru": "В отсутствии больного",
+    "ru": "В отсутствие больного",
     "analogue": "",
     "dict": [
       "Aegrṓtus, i m больной;",
@@ -49,7 +49,7 @@
     "plain": "Abyssus abyssum invocat",
     "abbr": "",
     "ru": "Бездна бездну призывает",
-    "analogue": "одно бедствие влечет за собой другое бедствие",
+    "analogue": "Одно бедствие влечёт за собой другое бедствие",
     "dict": [
       "Abȳ́ssus, i f бездна;",
       "invóco, āvi, ātum, āre призывать"
@@ -63,8 +63,8 @@
     "latin": "Ad Kalḗndas Gráecas",
     "plain": "Ad Kalendas Graecas",
     "abbr": "",
-    "ru": "до греческих календ",
-    "analogue": "Когда рак на горе свистнет/ после дождика в четверг",
+    "ru": "До греческих календ",
+    "analogue": "Когда рак на горе свистнет / после дождика в четверг",
     "dict": [
       "Kalḗndae, ārum f календы;",
       "Gráecus, a um греческий;",
@@ -82,7 +82,7 @@
     "plain": "Aliena vitia in oculis habemus, tergo nostra sunt.",
     "abbr": "",
     "ru": "Чужие пороки у нас на глазах, а свои за спиной",
-    "analogue": "В чужом глазу соринку увидит, а в своем бревна не замечает",
+    "analogue": "В чужом глазу соринку увидит, а в своём бревна не замечает",
     "dict": [
       "Aliḗnus, a um чужой;",
       "Vítĭum, i n порок;",
@@ -121,7 +121,7 @@
     "plain": "Alma mater",
     "abbr": "",
     "ru": "Кормящая мать",
-    "analogue": "старинное название учебных заведений/ университетов",
+    "analogue": "Старинное название учебных заведений / университетов",
     "dict": [
       "Álmus, a, um кормящий;",
       "Máter, mátris f, мать"
@@ -137,8 +137,8 @@
     "latin": "Amī́cus cértus in re incḗrta cérnĭtur",
     "plain": "Amicus certus in re incerta cernitur",
     "abbr": "",
-    "ru": "Верный друг познается в неверном деле",
-    "analogue": "Друг познается в беде",
+    "ru": "Верный друг познаётся в неверном деле",
+    "analogue": "Друг познаётся в беде",
     "dict": [
       "Amī́cus, i m друг;",
       "Cértus, a, um верный;",
@@ -176,7 +176,7 @@
     "latin": "Ánno ánte Chrístum =AAC",
     "plain": "Anno ante Christum",
     "abbr": "AAC",
-    "ru": "Лет до рождества Христова",
+    "ru": "Лет до Рождества Христова",
     "analogue": "Лет до нашей эры",
     "dict": [
       "Ánnus, i m год;",
@@ -194,7 +194,7 @@
     "latin": "Ánno Dómĭni = AD",
     "plain": "Anno Domini",
     "abbr": "AD",
-    "ru": "в Год Господа",
+    "ru": "В год Господа",
     "analogue": "Нашей эры",
     "dict": [
       "ánnus, i m год;",
@@ -209,7 +209,7 @@
     "latin": "Ánte Chrístum = AC",
     "plain": "Ante Christum",
     "abbr": "AC",
-    "ru": "До рождества Христова",
+    "ru": "До Рождества Христова",
     "analogue": "До нашей эры",
     "dict": [
       "Chrístus, i m Христос;",
@@ -241,7 +241,7 @@
     "latin": "Áqua et pánis, víta cánis",
     "plain": "Aqua et panis, vita canis",
     "abbr": "",
-    "ru": "Вода и хлеб- жизнь собаки",
+    "ru": "Вода и хлеб — жизнь собаки",
     "analogue": "",
     "dict": [
       "Áqua, ae f вода;",
@@ -260,7 +260,7 @@
     "latin": "Aquī́la non cáptat múscas",
     "plain": "Aquila non captat muscas",
     "abbr": "",
-    "ru": "Орел не ловит мух",
+    "ru": "Орёл не ловит мух",
     "analogue": "",
     "dict": [
       "aquī́la, ae f орел;",
@@ -388,7 +388,7 @@
     "latin": "Aurṓra músis amī́ca",
     "plain": "Aurora musis amica",
     "abbr": "",
-    "ru": "Аврора-подруга муз",
+    "ru": "Аврора — подруга муз",
     "analogue": "Утро вечера мудренее",
     "dict": [
       "Aurṓra, ae f Аврора;",
@@ -407,7 +407,7 @@
     "latin": "Bárba créscit, cáput néscit",
     "plain": "Barba crescit, caput nescit",
     "abbr": "",
-    "ru": "Борода растет, голова не знает",
+    "ru": "Борода растёт, голова не знает",
     "analogue": "На голове густо, в голове пусто",
     "dict": [
       "bárba, ae f Борода;",
@@ -426,7 +426,7 @@
     "latin": "Béne dignóscĭtur – béne curā́tur",
     "plain": "Bene dignoscitur – bene curatur",
     "abbr": "",
-    "ru": "Хорошо распознается- хорошо вылечивается",
+    "ru": "Хорошо распознаётся — хорошо вылечивается",
     "analogue": "",
     "dict": [
       "dignṓsco, (g)nōvi, (g)nōtum, ere распознавать, узнавать;",
@@ -443,7 +443,7 @@
     "latin": "Bónum inítĭum – dimídĭum fácti",
     "plain": "Bonum initium – dimidium facti",
     "abbr": "",
-    "ru": "Хорошее начало - половина дела",
+    "ru": "Хорошее начало — половина дела",
     "analogue": "",
     "dict": [
       "bónus, a, um хороший;",
@@ -567,7 +567,7 @@
     "latin": "Clávus clávo péllĭtur",
     "plain": "Clavus clavo pellitur",
     "abbr": "",
-    "ru": "Гвоздь гвоздем выбивается",
+    "ru": "Гвоздь гвоздём выбивается",
     "analogue": "Клин клином вышибают",
     "dict": [
       "clávus, i m гвоздь;",
@@ -582,7 +582,7 @@
     "latin": "Cógĭto, érgo sum",
     "plain": "Cogito, ergo sum",
     "abbr": "",
-    "ru": "Мыслю, следовательно существую",
+    "ru": "Мыслю, следовательно, существую",
     "analogue": "",
     "dict": [
       "cógĭto, āvi, ātum, āre мыслить, размышлять;",
@@ -617,8 +617,8 @@
     "latin": "Consciéntĭa mílle téstes",
     "plain": "Conscientia mille testes",
     "abbr": "",
-    "ru": "Совесть - тысяча свидетелей",
-    "analogue": "Совесть без зубов, а грызет",
+    "ru": "Совесть — тысяча свидетелей",
+    "analogue": "Совесть без зубов, а грызёт",
     "dict": [
       "consciéntĭa, ae f совесть;",
       "téstis, is m свидетель;",
@@ -651,7 +651,7 @@
     "latin": "Consuetū́do est áltĕra natū́ra",
     "plain": "Consuetudo est altera natura",
     "abbr": "",
-    "ru": "Привычка - вторая природа",
+    "ru": "Привычка — вторая природа",
     "analogue": "",
     "dict": [
       "consuetū́do, inis f привычка;",
@@ -776,7 +776,7 @@
     "plain": "De lingua stulta veniunt incommoda multa",
     "abbr": "",
     "ru": "Из-за глупого языка бывает много неприятностей",
-    "analogue": "Язык мой - враг мой",
+    "analogue": "Язык мой — враг мой",
     "dict": [
       "língua, ae f язык;",
       "stúltus, a, um глупый;",
@@ -797,7 +797,7 @@
     "latin": "De mórtŭis áut béne, áut níhil",
     "plain": "De mortuis aut bene, aut nihil",
     "abbr": "",
-    "ru": "О мертвых или хорошо, или ничего",
+    "ru": "О мёртвых или хорошо, или ничего",
     "analogue": "",
     "dict": [
       "mórtŭus, i m мертвец;",
@@ -862,7 +862,7 @@
     "latin": "Diagnṓsis bóna – curátĭo bóna",
     "plain": "Diagnosis bona – curatio bona",
     "abbr": "",
-    "ru": "Хороший диагноз - хорошее лечение",
+    "ru": "Хороший диагноз — хорошее лечение",
     "analogue": "",
     "dict": [
       "diagnṓsis, is f диагноз;",
@@ -913,7 +913,7 @@
     "latin": "Divī́num ópus est sedā́re dolṓrem",
     "plain": "Divinum opus est sedare dolorem",
     "abbr": "",
-    "ru": "божественное дело – успокаивать боль",
+    "ru": "Божественное дело — успокаивать боль",
     "analogue": "",
     "dict": [
       "divī́nus, a, um божественный;",
@@ -931,7 +931,7 @@
     "latin": "Díxi et ánĭmam levā́vi",
     "plain": "Dixi et animam levavi",
     "abbr": "",
-    "ru": "сказал и облегчил душу",
+    "ru": "Сказал и облегчил душу",
     "analogue": "",
     "dict": [
       "dīco, dīxi, dictum, ere говорить, сказать, произносить;",
@@ -949,8 +949,8 @@
     "latin": "Dóctor honṓris cáusa",
     "plain": "Doctor honoris causa",
     "abbr": "",
-    "ru": "доктор ради почёта",
-    "analogue": "почетный доктор (наук)",
+    "ru": "Доктор ради почёта",
+    "analogue": "Почётный доктор (наук)",
     "dict": [
       "doctor, ōris m учитель;",
       "honor, ōris m почет;",
@@ -969,8 +969,8 @@
     "latin": "Doctrī́na est frúctus dúlcis radī́cis amā́rae",
     "plain": "Doctrina est fructus dulcis radicis amarae",
     "abbr": "",
-    "ru": "учение есть сладкий плод горького корня",
-    "analogue": "корень учения горек, но плоды его сладки",
+    "ru": "Учение есть сладкий плод горького корня",
+    "analogue": "Корень учения горек, но плоды его сладки",
     "dict": [
       "doctrī́na, ae f учение;",
       "fructus, us m плод, результат;",
@@ -991,7 +991,7 @@
     "latin": "Doctrī́na múltĭplex, vérĭtas úna",
     "plain": "Doctrina multiplex, veritas una",
     "abbr": "",
-    "ru": "учений много - истина одна",
+    "ru": "Учений много — истина одна",
     "analogue": "",
     "dict": [
       "doctrī́na, ae f учение;",
@@ -1011,7 +1011,7 @@
     "latin": "Dúra lex, sed lex",
     "plain": "Dura lex, sed lex",
     "abbr": "",
-    "ru": "закон суров, но это закон",
+    "ru": "Закон суров, но это закон",
     "analogue": "",
     "dict": [
       "lex, legis f закон;",
@@ -1028,7 +1028,7 @@
     "latin": "Dúra necéssĭtas",
     "plain": "Dura necessitas",
     "abbr": "",
-    "ru": "жестокая необходимость",
+    "ru": "Жестокая необходимость",
     "analogue": "",
     "dict": [
       "necéssĭtas, ātis f необходимость;",
@@ -1045,7 +1045,7 @@
     "latin": "Elephántum ex músca fácis",
     "plain": "Elephantum ex musca facis",
     "abbr": "",
-    "ru": "делаешь из мухи слона",
+    "ru": "Делаешь из мухи слона",
     "analogue": "",
     "dict": [
       "elephántum, i m слон;",
@@ -1067,7 +1067,7 @@
     "latin": "Errā́re humā́num est",
     "plain": "Errare humanum est",
     "abbr": "",
-    "ru": "человеку свойственно ошибаться",
+    "ru": "Человеку свойственно ошибаться",
     "analogue": "",
     "dict": [
       "erro, āvi, ātum, āre заблуждаться, ошибаться;",
@@ -1085,7 +1085,7 @@
     "latin": "Et cétĕra (etc.)",
     "plain": "Et cetera",
     "abbr": "etc.",
-    "ru": "и так далее",
+    "ru": "И так далее",
     "analogue": "",
     "dict": [
       "cétĕrus, a, um прочий"
@@ -1101,7 +1101,7 @@
     "latin": "Ex ánĭmo",
     "plain": "Ex animo",
     "abbr": "",
-    "ru": "от души",
+    "ru": "От души",
     "analogue": "",
     "dict": [
       "ánĭmus, i m душа;",
@@ -1118,7 +1118,7 @@
     "latin": "Ex líbris",
     "plain": "Ex libris",
     "abbr": "",
-    "ru": "из книг",
+    "ru": "Из книг",
     "analogue": "",
     "dict": [
       "liber, bri m книга;",
@@ -1135,7 +1135,7 @@
     "latin": "Ex níhĭlo níhil fit",
     "plain": "Ex nihilo nihil fit",
     "abbr": "",
-    "ru": "из ничего не происходит ничего",
+    "ru": "Из ничего не происходит ничего",
     "analogue": "",
     "dict": [
       "níhĭlum (стяж. nīlum), ī n [nihil] ничто;",
@@ -1156,7 +1156,7 @@
     "latin": "Ex témpŏre",
     "plain": "Ex tempore",
     "abbr": "",
-    "ru": "в то время",
+    "ru": "В то время",
     "analogue": "",
     "dict": [
       "témpus, ōris n время;",
@@ -1174,8 +1174,8 @@
     "latin": "Exémpli cáusa (e.c.)",
     "plain": "Exempli causa",
     "abbr": "e.c.",
-    "ru": "ради (для) примера",
-    "analogue": "например",
+    "ru": "Ради (для) примера",
+    "analogue": "Например",
     "dict": [
       "Cáusa (cum Gen.) по причине, для, ради, из-за;",
       "exémplum, i n пример"
@@ -1193,8 +1193,8 @@
     "latin": "Exémpli grátĭa (e.g.)",
     "plain": "Exempli gratia",
     "abbr": "e.g.",
-    "ru": "ради (для) примера",
-    "analogue": "например",
+    "ru": "Ради (для) примера",
+    "analogue": "Например",
     "dict": [
       "grátĭa ради, для (cum Gen.)",
       "exémplum, i n пример"
@@ -1211,7 +1211,7 @@
     "latin": "Éxĭtus letā́lis",
     "plain": "Exitus letalis",
     "abbr": "",
-    "ru": "летальный исход",
+    "ru": "Летальный исход",
     "analogue": "",
     "dict": [
       "éxĭtus, us m исход;",
@@ -1228,7 +1228,7 @@
     "latin": "Fac símĭle",
     "plain": "Fac simile",
     "abbr": "",
-    "ru": "делай подобное",
+    "ru": "Делай подобное",
     "analogue": "",
     "dict": [
       "fácĭo, feci, factum, ere делать;",
@@ -1244,7 +1244,7 @@
     "plain": "Facies Hippocratica",
     "abbr": "",
     "ru": "Гиппократово лицо",
-    "analogue": "лик умирающего",
+    "analogue": "Лик умирающего",
     "dict": [
       "fácĭes, ēi f лицо;",
       "Hippocrátĭcus, a, um Гиппократово"
@@ -1261,7 +1261,7 @@
     "latin": "Félix, qui, quod ámat, deféndere fórtĭter áudet",
     "plain": "Felix, qui, quod amat, defendere fortiter audet",
     "abbr": "",
-    "ru": "счастлив тот, кто смело берет под свою защиту то, что любит",
+    "ru": "Счастлив тот, кто смело берёт под свою защиту то, что любит",
     "analogue": "",
     "dict": [
       "felix, īcis счастливый;",
@@ -1283,8 +1283,8 @@
     "latin": "Fínis corṓnat ópus",
     "plain": "Finis coronat opus",
     "abbr": "",
-    "ru": "конец венчает дело",
-    "analogue": "конец – делу венец",
+    "ru": "Конец венчает дело",
+    "analogue": "Конец — делу венец",
     "dict": [
       "finis, is m конец;",
       "corṓno, āvi, ātum, āre увенчивать;",
@@ -1299,7 +1299,7 @@
     "latin": "Fólĭo vérso (f.v.)",
     "plain": "Folio verso",
     "abbr": "f.v.",
-    "ru": "на обороте листа",
+    "ru": "На обороте листа",
     "analogue": "",
     "dict": [
       "fólĭum, i n листок;",
@@ -1314,8 +1314,8 @@
     "latin": "Gravíssĭmum est impérĭum consuetúdĭnis",
     "plain": "Gravissimum est imperium consuetudinis",
     "abbr": "",
-    "ru": "власть привычки очень тяжела",
-    "analogue": "горбатого только могила исправит",
+    "ru": "Власть привычки очень тяжела",
+    "analogue": "Горбатого только могила исправит",
     "dict": [
       "gravíssĭmus, a, um наитяжелейший;",
       "sum, fui, esse быть, существовать;",
@@ -1333,8 +1333,8 @@
     "latin": "Gútta cávat lápĭdem non vi, sed sáepe cadéndo",
     "plain": "Gutta cavat lapidem non vi, sed saepe cadendo",
     "abbr": "",
-    "ru": "капля долбит камень не силой, а частым падением",
-    "analogue": "вода камень точит",
+    "ru": "Капля долбит камень не силой, а частым падением",
+    "analogue": "Вода камень точит",
     "dict": [
       "gutta, ae f капля;",
       "cavo, āvi, ātum, āre выдалбливать",
@@ -1354,7 +1354,7 @@
     "latin": "Hábent súa fáta libélli",
     "plain": "Habent sua fata libelli",
     "abbr": "",
-    "ru": "книги имеют свою судьбу",
+    "ru": "Книги имеют свою судьбу",
     "analogue": "",
     "dict": [
       "hábĕo, ui, itum, ēre иметь;",
@@ -1393,7 +1393,7 @@
     "plain": "Homo proponit, sed deus disponit",
     "abbr": "",
     "ru": "Человек предполагает, а Бог располагает",
-    "analogue": "Восходит к Фоме Кемпийскому, источником для которого послужила Библия, Притчи Соломоновы. \"Сердце человека располагает его путь, но от Господа зависит направить стопы его\"",
+    "analogue": "Восходит к Фоме Кемпийскому, источником для которого послужила Библия, Притчи Соломоновы: «Сердце человека располагает его путь, но от Господа зависит направить стопы его»",
     "dict": [
       "hómo, hómĭnis m человек;",
       "propṓno, pósŭī, pósĭtum, ere представлять, воображать;",
@@ -1469,8 +1469,8 @@
     "latin": "Hygiḗna est amī́ca valetúdĭnis",
     "plain": "Hygiena est amica valetudinis",
     "abbr": "",
-    "ru": "Гигиена – подруга здоровья",
-    "analogue": "Чистота - залог здоровья",
+    "ru": "Гигиена — подруга здоровья",
+    "analogue": "Чистота — залог здоровья",
     "dict": [
       "hygiḗna, ae f гигиена;",
       "sum, fui, -, esse быть, существовать;",
@@ -1544,7 +1544,7 @@
     "plain": "Imago animi vultus est",
     "abbr": "",
     "ru": "Лицо есть изображение души",
-    "analogue": "Глаза - зеркало души",
+    "analogue": "Глаза — зеркало души",
     "dict": [
       "imā́go, imágĭnis f образ, изображение;",
       "vúltus, ūs m глаза;",
@@ -1562,7 +1562,7 @@
     "latin": "In fólĭo",
     "plain": "In folio",
     "abbr": "",
-    "ru": "В листе; Фолиант (Формат издания, при котором размер страницы равен ½ бумажного листа)",
+    "ru": "В листе; фолиант (формат издания, при котором размер страницы равен ½ бумажного листа)",
     "analogue": "",
     "dict": [
       "fólĭum, ī n лист;",
@@ -1614,8 +1614,8 @@
     "latin": "In vestiméntis non est sapiéntĭa méntis",
     "plain": "In vestimentis non est sapientia mentis",
     "abbr": "",
-    "ru": "Мудрость ума заключается не в одеждах.",
-    "analogue": "Встречают по одежке, провожают по уму",
+    "ru": "Мудрость ума заключается не в одеждах",
+    "analogue": "Встречают по одёжке, провожают по уму",
     "dict": [
       "vestiméntum, i n одежда, платье;",
       "sum, fui, -, ésse быть;",
@@ -1736,7 +1736,7 @@
     "latin": "Jus géntĭum",
     "plain": "Jus gentium",
     "abbr": "",
-    "ru": "1.Право народов 2.Международное право",
+    "ru": "1. Право народов; 2. Международное право",
     "analogue": "",
     "dict": [
       "géns, géntis f род, племя, народ;",
@@ -1773,7 +1773,7 @@
     "latin": "Lápsus línguae",
     "plain": "Lapsus linguae",
     "abbr": "",
-    "ru": "Ошибка языка (Оговорка)",
+    "ru": "Ошибка языка (оговорка)",
     "analogue": "",
     "dict": [
       "lápsus, us m ошибка, ложный шаг;",
@@ -1840,7 +1840,7 @@
     "latin": "Léo ex úngue, árbor e frúctu cognṓscĭtur",
     "plain": "Leo ex ungue, arbor e fructu cognoscitur",
     "abbr": "",
-    "ru": "Лев познается по когтям, а дерево по плоду",
+    "ru": "Лев познаётся по когтям, а дерево по плоду",
     "analogue": "",
     "dict": [
       "leo, leōnis m лев;",
@@ -1934,7 +1934,7 @@
     "latin": "Mála gallī́na – málum óvum",
     "plain": "Mala gallina – malum ovum",
     "abbr": "",
-    "ru": "Плохая курица - плохое яйцо",
+    "ru": "Плохая курица — плохое яйцо",
     "analogue": "Яблоко от яблони недалеко падает",
     "dict": [
       "malus, a, um злой, плохой, дурной;",
@@ -1950,8 +1950,8 @@
     "latin": "Mála hérba cíto créscit",
     "plain": "Mala herba cito crescit",
     "abbr": "",
-    "ru": "Сорная трава быстро растет",
-    "analogue": "Худое споро не сживешь скоро",
+    "ru": "Сорная трава быстро растёт",
+    "analogue": "Худое споро не сживёшь скоро",
     "dict": [
       "málus, a, um злой, плохой, дурной;",
       "herba, ae f трава;",
@@ -1991,8 +1991,8 @@
     "latin": "Margarī́tas ánte pórcos",
     "plain": "Margaritas ante porcos",
     "abbr": "",
-    "ru": "(Метать) жемчуг/бисер перед свиньями",
-    "analogue": "Метать жемчуг/бисер перед свиньями",
+    "ru": "(Метать) жемчуг / бисер перед свиньями",
+    "analogue": "Метать жемчуг / бисер перед свиньями",
     "dict": [
       "margarīta, ae f жемчужина;",
       "ante перед (cum Acc.);",
@@ -2099,7 +2099,7 @@
     "latin": "Médĭcus énim philósŏphus est déo aequā́lis",
     "plain": "Medicus enim philosophus est deo aequalis",
     "abbr": "",
-    "ru": "Врач - это философ, равный Богу",
+    "ru": "Врач — это философ, равный Богу",
     "analogue": "",
     "dict": [
       "aequālis, e равный;",
@@ -2122,8 +2122,8 @@
     "latin": "Mel in óre, vérba láctis, fel in córde, fraus in fáctis",
     "plain": "Mel in ore, verba lactis, fel in corde, fraus in factis",
     "abbr": "",
-    "ru": "Мед во рту, молоко на словах, желчь в сердце, обман на деле",
-    "analogue": "Мягко стелит, жестко спать",
+    "ru": "Мёд во рту, молоко на словах, желчь в сердце, обман на деле",
+    "analogue": "Мягко стелет, жёстко спать",
     "dict": [
       "os, oris n рот;",
       "mel, mellis n мед ;",
@@ -2147,8 +2147,8 @@
     "latin": "Mens sána in córpŏre sáno bónum mágnum est",
     "plain": "Mens sana in corpore sano bonum magnum est",
     "abbr": "",
-    "ru": "В здоровом теле здоровый дух - великое благо",
-    "analogue": "В здоровом теле - здоровый дух",
+    "ru": "В здоровом теле здоровый дух — великое благо",
+    "analogue": "В здоровом теле — здоровый дух",
     "dict": [
       "corpus, corpŏris n тело;",
       "mens, mentis f ум, мышление, рассудок;",
@@ -2186,8 +2186,8 @@
     "latin": "Múltum vínum bíbĕre non díu vívĕre",
     "plain": "Multum vinum bibere non diu vivere",
     "abbr": "",
-    "ru": "Много вина пить - недолго жить",
-    "analogue": "Кто много пьет, долго не живет",
+    "ru": "Много вина пить — недолго жить",
+    "analogue": "Кто много пьёт, долго не живёт",
     "dict": [
       "multum много;",
       "vinum, i, n вино;",
@@ -2313,7 +2313,7 @@
     "latin": "Níhil sémper súo státu mánet",
     "plain": "Nihil semper suo statu manet",
     "abbr": "",
-    "ru": "Ничто не остается всегда в одном состоянии",
+    "ru": "Ничто не остаётся всегда в одном состоянии",
     "analogue": "",
     "dict": [
       "státus, us m состояние;",
@@ -2349,7 +2349,7 @@
     "latin": "Nil desperā́ndum",
     "plain": "Nil desperandum",
     "abbr": "",
-    "ru": "Ни в чем не должно отчаиваться",
+    "ru": "Ни в чём не должно отчаиваться",
     "analogue": "",
     "dict": [
       "despḗro, desperā́vi, desperā́tum, desperā́re не иметь надежды, отчаиваться"
@@ -2381,7 +2381,7 @@
     "latin": "Nómĭna sunt odiṓsa",
     "plain": "Nomina sunt odiosa",
     "abbr": "",
-    "ru": "Имена ненавистны; Имена называть не будем",
+    "ru": "Имена ненавистны; имена называть не будем",
     "analogue": "",
     "dict": [
       "nómen, inis n имя;",
@@ -2434,7 +2434,7 @@
     "latin": "Non prógrĕdi est régrĕdi",
     "plain": "Non progredi est regredi",
     "abbr": "",
-    "ru": "Не идти вперед – значит идти назад",
+    "ru": "Не идти вперёд — значит идти назад",
     "analogue": "",
     "dict": [
       "progrédĭor, progréssus sum, prógrĕdi идти вперёд;",
@@ -2470,7 +2470,7 @@
     "latin": "Nóta béne (NB)",
     "plain": "Nota bene",
     "abbr": "NB",
-    "ru": "Возьми на заметку!; Обрати внимание! Буквально: Заметь хорошо!",
+    "ru": "Возьми на заметку! Обрати внимание! (букв.: заметь хорошо!)",
     "analogue": "",
     "dict": [
       "nóta, ae f знак, (от)метка, пометка"
@@ -2500,7 +2500,7 @@
     "latin": "Núlla díes síne línĕa",
     "plain": "Nulla dies sine linea",
     "abbr": "",
-    "ru": "Ни дня без штриха; Ни дня без строчки",
+    "ru": "Ни дня без штриха; ни дня без строчки",
     "analogue": "",
     "dict": [
       "núllus, a, um никакой;",
@@ -2538,7 +2538,7 @@
     "latin": "O témpŏra! O móres!",
     "plain": "O tempora! O mores!",
     "abbr": "",
-    "ru": "О, времена! О, нравы!",
+    "ru": "О времена! О нравы!",
     "analogue": "",
     "dict": [
       "témpus, ŏris n время;",
@@ -2553,7 +2553,7 @@
     "latin": "Ómne nímĭum nócet",
     "plain": "Omne nimium nocet",
     "abbr": "",
-    "ru": "Все излишество вредно",
+    "ru": "Всё излишество вредно",
     "analogue": "",
     "dict": [
       "ómnis, e весь, всякий;",
@@ -2589,7 +2589,7 @@
     "latin": "Ómne vívum ex céllŭla",
     "plain": "Omne vivum ex cellula",
     "abbr": "",
-    "ru": "Все живое из клетки",
+    "ru": "Всё живое из клетки",
     "analogue": "",
     "dict": [
       "ómnis, e весь, всякий;",
@@ -2609,7 +2609,7 @@
     "latin": "Ómnia méa, mécum pórto",
     "plain": "Omnia mea, mecum porto",
     "abbr": "",
-    "ru": "Все свое ношу с собой",
+    "ru": "Всё своё ношу с собой",
     "analogue": "",
     "dict": [
       "ómnis, e весь, всякий;",
@@ -2625,7 +2625,7 @@
     "latin": "Ómnia praeclā́ra rára",
     "plain": "Omnia praeclara rara",
     "abbr": "",
-    "ru": "Все прекрасное [встречается] редко",
+    "ru": "Всё прекрасное [встречается] редко",
     "analogue": "",
     "dict": [
       "ómnis, e весь, всякий;",
@@ -2643,7 +2643,7 @@
     "latin": "Ómnĭum ártĭum medicī́na nobilíssĭma est",
     "plain": "Omnium artium medicina nobilissima est",
     "abbr": "",
-    "ru": "Медицина – благороднейшая из всех наук",
+    "ru": "Медицина — благороднейшая из всех наук",
     "analogue": "",
     "dict": [
       "ómnis, e весь, всякий;",
@@ -2685,7 +2685,7 @@
     "latin": "Óptĭmum medicamḗntum quíes est",
     "plain": "Optimum medicamentum quies est",
     "abbr": "",
-    "ru": "Лучшее лекарство – покой",
+    "ru": "Лучшее лекарство — покой",
     "analogue": "",
     "dict": [
       "óptĭmus a, um наилучший;",
@@ -2804,7 +2804,7 @@
     "latin": "Per áspĕra ad ástra",
     "plain": "Per aspera ad astra",
     "abbr": "",
-    "ru": "Через тернии к звездам",
+    "ru": "Через тернии к звёздам",
     "analogue": "",
     "dict": [
       "áspĕrum i n шероховатость;",
@@ -2881,7 +2881,7 @@
     "latin": "Pigrítĭa máter vitiṓrum",
     "plain": "Pigritia mater vitiorum",
     "abbr": "",
-    "ru": "Праздность – мать пороков",
+    "ru": "Праздность — мать пороков",
     "analogue": "",
     "dict": [
       "pigrítĭa, ae f вялость, лень;",
@@ -3153,7 +3153,7 @@
     "latin": "Quod érat demonstrā́ndum (QED)",
     "plain": "Quod erat demonstrandum",
     "abbr": "QED",
-    "ru": "что и требовалось доказать",
+    "ru": "Что и требовалось доказать",
     "analogue": "",
     "dict": [
       "demṓnstro, āvi, ātum, āre показывать, доказывать, объяснять;",
@@ -3170,7 +3170,7 @@
     "latin": "Quod lícet Jóvi, non lícet bóvi",
     "plain": "Quod licet Jovi, non licet bovi",
     "abbr": "",
-    "ru": "что дозволено Юпитеру, не дозволено быку",
+    "ru": "Что дозволено Юпитеру, не дозволено быку",
     "analogue": "",
     "dict": [
       "Júppĭter, Jóvis m Юпитер;",
@@ -3190,7 +3190,7 @@
     "latin": "Quot cápĭta, tot sénsus",
     "plain": "Quot capita, tot sensus",
     "abbr": "",
-    "ru": "сколько голов, столько умов",
+    "ru": "Сколько голов, столько умов",
     "analogue": "На вкус и цвет товарища нет",
     "dict": [
       "cáput, ĭtis n голова;",
@@ -3207,7 +3207,7 @@
     "latin": "Repetítĭo est máter studiṓrum",
     "plain": "Repetitio est mater studiorum",
     "abbr": "",
-    "ru": "повторение - мать учения",
+    "ru": "Повторение — мать учения",
     "analogue": "",
     "dict": [
       "repetítĭo, ōnis f повторение;",
@@ -3225,7 +3225,7 @@
     "latin": "Restitútĭo ad íntĕgrum",
     "plain": "Restitutio ad integrum",
     "abbr": "",
-    "ru": "восстановление до исходного состояния",
+    "ru": "Восстановление до исходного состояния",
     "analogue": "",
     "dict": [
       "restitútĭo, ṓnis f восстановление;",
@@ -3243,8 +3243,8 @@
     "latin": "Rísu inḗpto res inéptĭor núlla est",
     "plain": "Risu inepto res ineptior nulla est",
     "abbr": "",
-    "ru": "нет ничего глупее глупого смеха",
-    "analogue": "смех без причины – признак «дурачины»",
+    "ru": "Нет ничего глупее глупого смеха",
+    "analogue": "Смех без причины — признак «дурачины»",
     "dict": [
       "rísus, us m смех;",
       "inḗptus, a, um глупый;",
@@ -3263,7 +3263,7 @@
     "latin": "Sálus pópŭli – suprḗma lex",
     "plain": "Salus populi – suprema lex",
     "abbr": "",
-    "ru": "благо народа высшим законом",
+    "ru": "Благо народа — высший закон",
     "analogue": "",
     "dict": [
       "sálus, ū́tis f благо;",
@@ -3283,7 +3283,7 @@
     "latin": "Sciéntĭa poténtĭa est",
     "plain": "Scientia potentia est",
     "abbr": "",
-    "ru": "знание - сила",
+    "ru": "Знание — сила",
     "analogue": "",
     "dict": [
       "sciéntĭa, ae f знание;",
@@ -3301,8 +3301,8 @@
     "latin": "Séro veniéntĭbus óssa",
     "plain": "Sero venientibus ossa",
     "abbr": "",
-    "ru": "Поздно приходящим – кости",
-    "analogue": "опоздаешь — воду хлебаешь",
+    "ru": "Поздно приходящим — кости",
+    "analogue": "Опоздаешь — воду хлебаешь",
     "dict": [
       "os, óssis n кость;",
       "venio, vēni, ventum, īre приходить"
@@ -3316,7 +3316,7 @@
     "latin": "Si juvā́tur, natū́ra laudā́tur, si non juvā́tur, médĭcus accusā́tur",
     "plain": "Si juvatur, natura laudatur, si non juvatur, medicus accusatur",
     "abbr": "",
-    "ru": "если помогает, хвалят природу, если не помогает, обвиняют врача",
+    "ru": "Если помогает, хвалят природу, если не помогает, обвиняют врача",
     "analogue": "",
     "dict": [
       "natū́ra, ae f природа;",
@@ -3339,8 +3339,8 @@
     "latin": "Si vívis Rómae Romā́no vívĭto móre",
     "plain": "Si vivis Romae Romano vivito more",
     "abbr": "",
-    "ru": "если живешь в Риме, живи по римским обычаям",
-    "analogue": "в чужой монастырь со своим уставом не ходят",
+    "ru": "Если живёшь в Риме, живи по римским обычаям",
+    "analogue": "В чужой монастырь со своим уставом не ходят",
     "dict": [
       "Róma, ae f Рим;",
       "Romā́nus, a, um римский;",
@@ -3358,7 +3358,7 @@
     "latin": "Si vox est, cánta!",
     "plain": "Si vox est, canta!",
     "abbr": "",
-    "ru": "если есть голос, пой",
+    "ru": "Если есть голос, пой",
     "analogue": "",
     "dict": [
       "vox, vócis f голос;",
@@ -3375,7 +3375,7 @@
     "latin": "Simílĭa simílĭbus curā́ntur",
     "plain": "Similia similibus curantur",
     "abbr": "",
-    "ru": "подобное излечивается подобным",
+    "ru": "Подобное излечивается подобным",
     "analogue": "",
     "dict": [
       "símĭlis, e похожий;",
@@ -3390,7 +3390,7 @@
     "latin": "Síne cúra",
     "plain": "Sine cura",
     "abbr": "",
-    "ru": "без заботы",
+    "ru": "Без заботы",
     "analogue": "",
     "dict": [
       "cúra, ae f забота;",
@@ -3405,7 +3405,7 @@
     "latin": "Síne íra et stúdĭo",
     "plain": "Sine ira et studio",
     "abbr": "",
-    "ru": "без гнева и пристрастия",
+    "ru": "Без гнева и пристрастия",
     "analogue": "",
     "dict": [
       "íra, ae f гнев;",
@@ -3421,8 +3421,8 @@
     "latin": "Stans péde in úno",
     "plain": "Stans pede in uno",
     "abbr": "",
-    "ru": "стоя на одной ноге",
-    "analogue": "поспешишь – людей насмешишь",
+    "ru": "Стоя на одной ноге",
+    "analogue": "Поспешишь — людей насмешишь",
     "dict": [
       "pes, pédis m нога;",
       "sto, stetī, statum, āre стоять;",
@@ -3438,7 +3438,7 @@
     "latin": "Státus commū́nis",
     "plain": "Status communis",
     "abbr": "",
-    "ru": "общее состояние",
+    "ru": "Общее состояние",
     "analogue": "",
     "dict": [
       "státus, us m состояние;",
@@ -3453,7 +3453,7 @@
     "latin": "Súa spónte",
     "plain": "Sua sponte",
     "abbr": "",
-    "ru": "по собственной воле",
+    "ru": "По собственной воле",
     "analogue": "",
     "dict": [
       "súus, a, um свой"
@@ -3467,7 +3467,7 @@
     "latin": "Tábŭla rása",
     "plain": "Tabula rasa",
     "abbr": "",
-    "ru": "чистая доска",
+    "ru": "Чистая доска",
     "analogue": "",
     "dict": [
       "tábŭla, ae f доска;",
@@ -3484,7 +3484,7 @@
     "latin": "Témpŏra mutā́ntur et nos mutā́mur in íllis",
     "plain": "Tempora mutantur et nos mutamur in illis",
     "abbr": "",
-    "ru": "времена меняются, и мы меняемся с ними (в них)",
+    "ru": "Времена меняются, и мы меняемся с ними (в них)",
     "analogue": "",
     "dict": [
       "témpus, ŏris n время;",
@@ -3499,7 +3499,7 @@
     "latin": "Térra incógnĭta",
     "plain": "Terra incognita",
     "abbr": "",
-    "ru": "неизвестная земля",
+    "ru": "Неизвестная земля",
     "analogue": "",
     "dict": [
       "térra, ae f земля;",
@@ -3514,11 +3514,11 @@
     "latin": "Térra marī́que",
     "plain": "Terra marique",
     "abbr": "",
-    "ru": "на суше и на море",
+    "ru": "На суше и на море",
     "analogue": "",
     "dict": [
       "térra, ae f земля;",
-      "máre, is n море;"
+      "máre, is n море"
     ],
     "tr": "тЕ́рра марИ́кве",
     "rules": [
@@ -3533,7 +3533,7 @@
     "latin": "Tértĭum non dátur",
     "plain": "Tertium non datur",
     "abbr": "",
-    "ru": "третьего не дано",
+    "ru": "Третьего не дано",
     "analogue": "",
     "dict": [
       "tértĭus, a, um третий;",
@@ -3550,7 +3550,7 @@
     "latin": "Úbi pus – íbi evácŭa",
     "plain": "Ubi pus – ibi evacua",
     "abbr": "",
-    "ru": "где гной, там очищай",
+    "ru": "Где гной, там очищай",
     "analogue": "",
     "dict": [
       "pus, púris n гной"
@@ -3564,7 +3564,7 @@
     "latin": "Úbi pus – íbi incísĭo",
     "plain": "Ubi pus – ibi incisio",
     "abbr": "",
-    "ru": "где гной, там разрез",
+    "ru": "Где гной, там разрез",
     "analogue": "",
     "dict": [
       "pus, púris n гной;",
@@ -3649,7 +3649,7 @@
     "latin": "Úsus est óptĭmus magíster",
     "plain": "Usus est optimus magister",
     "abbr": "",
-    "ru": "Опыт – лучший учитель",
+    "ru": "Опыт — лучший учитель",
     "analogue": "",
     "dict": [
       "usus, us m опыт;",
@@ -3668,7 +3668,7 @@
     "latin": "Ut désint víres, támen est laudā́nda volúntas",
     "plain": "Ut desint vires, tamen est laudanda voluntas",
     "abbr": "",
-    "ru": "Пусть недостало сил – похвалы достойно усердье",
+    "ru": "Пусть недостало сил — похвалы достойно усердье",
     "analogue": "Желание сделать достойно похвалы",
     "dict": [
       "vis, is f сила;",
@@ -3688,7 +3688,7 @@
     "latin": "Vérĭtas – témpŏris fílĭa",
     "plain": "Veritas – temporis filia",
     "abbr": "",
-    "ru": "Истина – дочь времени",
+    "ru": "Истина — дочь времени",
     "analogue": "",
     "dict": [
       "témpus, ŏris, n время;",
@@ -3707,7 +3707,7 @@
     "ru": "В обратном порядке",
     "analogue": "Наоборот",
     "dict": [
-      "vicis, f Перемена, следование;",
+      "vicis, f перемена, следование",
       "verto, vertí, ĕre, изменять, поворачивать"
     ],
     "tr": "вИ́це вЕ́рса",
@@ -3721,7 +3721,7 @@
     "latin": "Vis medicā́trix natū́rae",
     "plain": "Vis medicatrix naturae",
     "abbr": "",
-    "ru": "целебная сила природы",
+    "ru": "Целебная сила природы",
     "analogue": "",
     "dict": [
       "vis, is f сила;",
@@ -3740,7 +3740,7 @@
     "latin": "Vis vitā́lis",
     "plain": "Vis vitalis",
     "abbr": "",
-    "ru": "жизненная сила",
+    "ru": "Жизненная сила",
     "analogue": "",
     "dict": [
       "vis, is f сила",
@@ -3772,7 +3772,7 @@
     "latin": "Víta síne libertā́te níhil est",
     "plain": "Vita sine libertate nihil est",
     "abbr": "",
-    "ru": "жизнь без свободы - ничто",
+    "ru": "Жизнь без свободы — ничто",
     "analogue": "",
     "dict": [
       "víta, ae f жизнь;",
@@ -3791,8 +3791,8 @@
     "latin": "Vox pópŭli – vox déi",
     "plain": "Vox populi – vox dei",
     "abbr": "",
-    "ru": "голос народа — голос Бога",
-    "analogue": "глас народа — глас Божий",
+    "ru": "Голос народа — голос Бога",
+    "analogue": "Глас народа — глас Божий",
     "dict": [
       "vox, vócis f голос;",
       "pópŭlus, i m народ;",
@@ -3809,7 +3809,7 @@
     "latin": "Vúlpes pílum mútat, non móres",
     "plain": "Vulpes pilum mutat, non mores",
     "abbr": "",
-    "ru": "лиса меняет шкуру, но не нрав",
+    "ru": "Лиса меняет шкуру, но не нрав",
     "analogue": "",
     "dict": [
       "vúlpes, is f лиса;",
@@ -3829,7 +3829,7 @@
     "latin": "Zóna nivā́lis",
     "plain": "Zona nivalis",
     "abbr": "",
-    "ru": "холодный пояс",
+    "ru": "Холодный пояс",
     "analogue": "",
     "dict": [
       "zóna, ae f пояс;",
@@ -3844,7 +3844,7 @@
     "latin": "Zóna perū́sta",
     "plain": "Zona perusta",
     "abbr": "",
-    "ru": "жаркий пояс",
+    "ru": "Жаркий пояс",
     "analogue": "",
     "dict": [
       "zóna, ae f пояс;",

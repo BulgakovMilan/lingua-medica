@@ -87,6 +87,7 @@
       gaudWordTipSeen: false,
       onboardingDismissed: false,
       hideBarTipDismissed: false,
+      sidebarCollapsed: false,
       updatedAt: null
     };
   }
@@ -237,7 +238,7 @@
       examDir: VALID_CARD_DIRS.has(raw.examDir) ? raw.examDir : def.examDir,
       learnHideLatin: typeof raw.learnHideLatin === 'boolean' ? raw.learnHideLatin : def.learnHideLatin,
       learnHideRu: typeof raw.learnHideRu === 'boolean' ? raw.learnHideRu : def.learnHideRu,
-      learnHideDict: typeof raw.learnHideDict === 'boolean' ? raw.learnHideDict : def.learnHideDict,
+      learnHideDict: false,
       learnSearch: typeof raw.learnSearch === 'string' ? raw.learnSearch.slice(0, 120) : def.learnSearch,
       learnRevealedIds: sanitizeBoolMap(raw.learnRevealedIds),
       learnRevealedRuIds: sanitizeBoolMap(raw.learnRevealedRuIds),
@@ -266,6 +267,7 @@
       gaudWordTipSeen: typeof raw.gaudWordTipSeen === 'boolean' ? raw.gaudWordTipSeen : def.gaudWordTipSeen,
       onboardingDismissed: typeof raw.onboardingDismissed === 'boolean' ? raw.onboardingDismissed : def.onboardingDismissed,
       hideBarTipDismissed: typeof raw.hideBarTipDismissed === 'boolean' ? raw.hideBarTipDismissed : def.hideBarTipDismissed,
+      sidebarCollapsed: typeof raw.sidebarCollapsed === 'boolean' ? raw.sidebarCollapsed : def.sidebarCollapsed,
       updatedAt: typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? raw.updatedAt : null
     };
   }

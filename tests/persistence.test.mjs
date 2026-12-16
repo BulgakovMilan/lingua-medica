@@ -56,6 +56,7 @@ test('persists hide modes, shuffle order, disclosure settings, spaced repetition
   base.gaudTrackMode = 'caltech2024';
   base.gaudWordTipSeen = true;
   base.hideBarTipDismissed = true;
+  base.sidebarCollapsed = true;
   base.gaudStanzaStatus = { '1': 'mastered', '4': 'mastered' };
   base.reviewLog = LatinState.recordStudyReview({}, 15, 'review', 1000);
   base.reviewLog = LatinState.recordStudyReview(base.reviewLog, 1, 'mastered', 1000);
@@ -79,6 +80,7 @@ test('persists hide modes, shuffle order, disclosure settings, spaced repetition
   assert.equal(reloaded.gaudTrackMode, 'caltech2024');
   assert.equal(reloaded.gaudWordTipSeen, true);
   assert.equal(reloaded.hideBarTipDismissed, true);
+  assert.equal(reloaded.sidebarCollapsed, true);
 
   // Deterministic ordering across filters without duplicates
   const sem2 = LatinState.filterAphorisms(APHORISMS, { semester: 'sem2', range: 'all' });
@@ -102,6 +104,7 @@ test('persists hide modes, shuffle order, disclosure settings, spaced repetition
   assert.equal(imp.state.orderMode, 'shuffled');
   assert.equal(imp.state.showCardActions, false);
   assert.equal(imp.state.hideBarTipDismissed, true);
+  assert.equal(imp.state.sidebarCollapsed, true);
   assert.equal(LatinState.importBackup('{bad json', mem2).ok, false);
   assert.equal(LatinState.importBackup('{"hello":"world"}', mem2).ok, false);
 });
@@ -140,6 +143,9 @@ test('migrates v2 state to v3, masks Cyrillic in firstLettersHint, and persists 
   assert.equal(loaded.orderMode, 'shuffled');
   assert.equal(loaded.audioRate, 0.72);
   assert.equal(loaded.showCardActions, true);
+  assert.equal(loaded.hideBarTipDismissed, false);
+  assert.equal(loaded.sidebarCollapsed, false);
+  assert.equal(LatinState.sanitizeState({ learnHideDict: true }).learnHideDict, false, 'Removed global Hide Analysis toggle must always sanitize to false');
   assert.deepEqual(loaded.learnRevealedRuIds, { '12': true });
   assert.deepEqual(loaded.learnRevealedDictIds, { '14': true });
 

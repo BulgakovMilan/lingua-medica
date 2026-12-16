@@ -7,7 +7,7 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const AUDIO_VER = 'v4';
+  const AUDIO_VER = 'v5';
 
   function formatId3(id) {
     return String(id).padStart(3, '0');
@@ -37,10 +37,10 @@
 
   /**
    * Unified single-source audio engine for Lingua Medica:
-   * - Plays studio pre-rendered medical Latin MP3s (Silero v3_1 RU warm male voice 'aidar'
-   *   with explicit '+' stress and warm mastering) for all 216 aphorisms and 35 Gaudeamus lines.
-   * - Plays real Public Domain archival vocal recordings for Gaudeamus with exact
-   *   [start, end] range playback, looping, seeking, and live line tracking.
+   * - Plays studio pre-rendered 48 kHz medical Latin MP3s (Silero v5 RU calm male voice 'eugene'
+   *   with explicit '+' stress, -2.0 dBTP headroom and fade-in/out mastering) for all 216 aphorisms and 35 Gaudeamus lines.
+   * - Plays real open-licensed vocal recordings for Gaudeamus with exact
+   *   [start, end] range playback, precision boundary stop guard, looping, seeking, and live line tracking.
    * - Uses system ru-RU speechSynthesis ONLY for Russian translations and as an honest
    *   offline fallback (never falling back to en-*, de-*, or it-* voices).
    * - Strictly guarantees zero audio overlap: starting any source stops all others.
@@ -69,8 +69,138 @@
     let lastReplayFn = null;
     let activeAudio = null;
     let activeAudioKind = null; // 'speech-mp3' | 'vocal' | 'tts' | null
-    let vocalRange = null; // { trackId, start, end, loop, stanza, lineNo }
+    let vocalRange = null; // { trackId, trackMeta, start, end, loop, stanza, lineNo }
+    let vocalGuardTimer = null;
+    let vocalGuardRaf = null;
+    let preloadedNextAudio = null;
     const vocalAudioCache = Object.create(null);
+
+    function applyAudioRate(audio, rate) {
+      const clamped = Math.max(0.5, Math.min(1.5, Number(rate) || 1.0));
+      try {
+        audio.defaultPlaybackRate = clamped;
+        audio.playbackRate = clamped;
+        if ('preservesPitch' in audio) audio.preservesPitch = true;
+        if ('webkitPreservesPitch' in audio) audio.webkitPreservesPitch = true;
+        if ('mozPreservesPitch' in audio) audio.mozPreservesPitch = true;
+      } catch (e) {}
+    }
+
+    function clearVocalGuard() {
+      if (vocalGuardTimer !== null) {
+        clearTimeout(vocalGuardTimer);
+        vocalGuardTimer = null;
+      }
+      if (vocalGuardRaf !== null) {
+        try {
+          if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(vocalGuardRaf);
+        } catch (e) {}
+        vocalGuardRaf = null;
+      }
+    }
+
+    function clearPreloadedNext() {
+      if (preloadedNextAudio) {
+        try {
+          preloadedNextAudio.onended = null;
+          preloadedNextAudio.onerror = null;
+          preloadedNextAudio.pause();
+        } catch (e) {}
+        preloadedNextAudio = null;
+      }
+    }
+
+    function finishOrLoopVocalBoundary(audio, myToken) {
+      if (myToken !== token || !vocalRange || audio !== activeAudio) {
+        clearVocalGuard();
+        return true;
+      }
+      if (vocalRange.end === null) return false;
+      const t = audio.currentTime || 0;
+      if (t < vocalRange.end - 0.012) return false;
+
+      if (vocalRange.loop) {
+        clearVocalGuard();
+        if (vocalRange.end - vocalRange.start <= 0.05) {
+          try { audio.pause(); } catch (e) {}
+          activeAudio = null;
+          activeAudioKind = null;
+          vocalRange = null;
+          isPaused = false;
+          onHideBar();
+          return true;
+        }
+        try { audio.currentTime = vocalRange.start; } catch (e) {}
+        const tm = vocalRange.trackMeta;
+        onVocalUpdate({
+          active: true,
+          playing: !audio.paused,
+          trackId: vocalRange.trackId,
+          time: vocalRange.start,
+          duration: audio.duration || (tm && tm.duration) || 0,
+          rangeStart: vocalRange.start,
+          rangeEnd: vocalRange.end,
+          stanza: vocalRange.stanza,
+          lineNo: vocalRange.lineNo
+        });
+        // Always schedule next guard asynchronously so failed/async currentTime seek never recurses synchronously!
+        const loopDelay = Math.max(60, Math.min(110, ((vocalRange.end - vocalRange.start) * 1000) - 90));
+        vocalGuardTimer = setTimeout(() => {
+          vocalGuardTimer = null;
+          if (myToken === token && vocalRange && audio === activeAudio && !audio.paused) {
+            scheduleVocalGuard(audio, myToken);
+          }
+        }, loopDelay);
+        return true;
+      }
+
+      clearVocalGuard();
+      try { audio.pause(); } catch (e) {}
+      const finishedRange = vocalRange;
+      const tm = finishedRange.trackMeta;
+      activeAudio = null;
+      activeAudioKind = null;
+      vocalRange = null;
+      isPaused = false;
+      onHideBar();
+      onVocalUpdate({
+        active: false,
+        playing: false,
+        trackId: finishedRange.trackId,
+        time: finishedRange.end !== null ? finishedRange.end : t,
+        duration: audio.duration || (tm && tm.duration) || 0,
+        stanza: finishedRange.stanza,
+        lineNo: null
+      });
+      return true;
+    }
+
+    function scheduleVocalGuard(audio, myToken) {
+      clearVocalGuard();
+      if (myToken !== token || !vocalRange || vocalRange.end === null || audio !== activeAudio || audio.paused) {
+        return;
+      }
+      const remainingMs = (vocalRange.end - (audio.currentTime || 0)) * 1000;
+      if (remainingMs <= 12) {
+        finishOrLoopVocalBoundary(audio, myToken);
+        return;
+      }
+      const tick = () => {
+        vocalGuardTimer = null;
+        vocalGuardRaf = null;
+        if (myToken !== token || !vocalRange || audio !== activeAudio || audio.paused) return;
+        if (!finishOrLoopVocalBoundary(audio, myToken)) {
+          scheduleVocalGuard(audio, myToken);
+        }
+      };
+      if (remainingMs > 140) {
+        vocalGuardTimer = setTimeout(tick, Math.min(remainingMs - 90, 110));
+      } else if (typeof requestAnimationFrame === 'function' && (typeof document === 'undefined' || !document.hidden)) {
+        vocalGuardRaf = requestAnimationFrame(tick);
+      } else {
+        vocalGuardTimer = setTimeout(tick, 12);
+      }
+    }
 
     function refreshVoices() {
       if (!synth || typeof synth.getVoices !== 'function') {
@@ -82,6 +212,8 @@
     }
 
     function stopAllAudioOnly() {
+      clearVocalGuard();
+      clearPreloadedNext();
       if (activeAudio) {
         try {
           activeAudio.onended = null;
@@ -128,10 +260,7 @@
 
       const audio = new AudioCtor(src);
       audio.preload = 'auto';
-      try {
-        audio.playbackRate = Math.max(0.5, Math.min(1.5, Number(rate) || 1.0));
-        if ('preservesPitch' in audio) audio.preservesPitch = true;
-      } catch (e) {}
+      applyAudioRate(audio, rate);
 
       activeAudio = audio;
       activeAudioKind = 'speech-mp3';
@@ -215,27 +344,46 @@
       }
 
       let idx = 0;
+      const preloadStep = (nextIdx) => {
+        clearPreloadedNext();
+        if (nextIdx >= list.length || myToken !== token) return;
+        try {
+          const nextEl = new AudioCtor(list[nextIdx].src);
+          nextEl.preload = 'auto';
+          applyAudioRate(nextEl, rate);
+          if (typeof nextEl.load === 'function') nextEl.load();
+          preloadedNextAudio = nextEl;
+        } catch (e) {}
+      };
       const playNext = () => {
         if (myToken !== token) return;
         if (idx >= list.length) {
+          clearPreloadedNext();
           activeAudio = null;
           activeAudioKind = null;
           onHideBar();
           if (opts && typeof opts.onStep === 'function') opts.onStep(null);
           return;
         }
-        const step = list[idx++];
-        const audio = new AudioCtor(step.src);
-        try {
-          audio.playbackRate = Math.max(0.5, Math.min(1.5, Number(rate) || 1.0));
-          if ('preservesPitch' in audio) audio.preservesPitch = true;
-        } catch (e) {}
+        const curIdx = idx++;
+        const step = list[curIdx];
+        let audio;
+        if (preloadedNextAudio && preloadedNextAudio.src && String(preloadedNextAudio.src).endsWith(step.src.replace(/^\.\//, ''))) {
+          audio = preloadedNextAudio;
+          preloadedNextAudio = null;
+        } else {
+          clearPreloadedNext();
+          audio = new AudioCtor(step.src);
+          audio.preload = 'auto';
+        }
+        applyAudioRate(audio, rate);
         activeAudio = audio;
         activeAudioKind = 'speech-mp3';
         isPaused = false;
         onShowBar(step.label || baseLabel);
         onPauseState(false);
         if (opts && typeof opts.onStep === 'function') opts.onStep(step);
+        preloadStep(idx);
 
         audio.onended = () => {
           if (myToken !== token) return;
@@ -243,6 +391,7 @@
         };
         audio.onerror = () => {
           if (myToken !== token) return;
+          clearPreloadedNext();
           activeAudio = null;
           activeAudioKind = null;
           onHideBar();
@@ -254,6 +403,7 @@
           if (p && typeof p.catch === 'function') {
             p.catch(() => {
               if (myToken !== token) return;
+              clearPreloadedNext();
               activeAudio = null;
               activeAudioKind = null;
               onHideBar();
@@ -261,9 +411,11 @@
             });
           }
         } catch (e) {
+          clearPreloadedNext();
           activeAudio = null;
           activeAudioKind = null;
           onHideBar();
+          if (opts && typeof opts.onStep === 'function') opts.onStep(null);
         }
       };
 
@@ -378,6 +530,7 @@
       activeAudioKind = 'vocal';
       vocalRange = {
         trackId: trackMeta.id,
+        trackMeta,
         start: startSec,
         end: endSec,
         loop,
@@ -412,15 +565,21 @@
         if (myToken !== token || startedVocal) return;
         startedVocal = true;
         try {
-          if (Math.abs((audio.currentTime || 0) - startSec) > 0.15) {
+          if (Math.abs((audio.currentTime || 0) - startSec) > 0.02) {
             audio.currentTime = startSec;
           }
         } catch (e) {}
         try {
           const p = audio.play();
-          if (p && typeof p.catch === 'function') {
-            p.catch(() => {
+          scheduleVocalGuard(audio, myToken);
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              if (myToken === token && activeAudio === audio && vocalRange && !audio.paused) {
+                scheduleVocalGuard(audio, myToken);
+              }
+            }).catch(() => {
               if (myToken !== token) return;
+              clearVocalGuard();
               onNotice('Нажмите «Воспроизвести» ещё раз, если браузер ограничил автозапуск.');
             });
           }
@@ -448,28 +607,10 @@
 
       audio.ontimeupdate = () => {
         if (myToken !== token || !vocalRange) return;
+        if (finishOrLoopVocalBoundary(audio, myToken)) return;
         const t = audio.currentTime || 0;
-        if (vocalRange.end !== null && t >= vocalRange.end) {
-          if (vocalRange.loop) {
-            try { audio.currentTime = vocalRange.start; } catch (e) {}
-            return;
-          }
-          audio.pause();
-          activeAudio = null;
-          activeAudioKind = null;
-          const finishedStanza = vocalRange.stanza;
-          vocalRange = null;
-          onHideBar();
-          onVocalUpdate({
-            active: false,
-            playing: false,
-            trackId: trackMeta.id,
-            time: endSec || t,
-            duration: audio.duration || trackMeta.duration || 0,
-            stanza: finishedStanza,
-            lineNo: null
-          });
-          return;
+        if (vocalRange.end !== null && !audio.paused && vocalGuardTimer === null && vocalGuardRaf === null) {
+          scheduleVocalGuard(audio, myToken);
         }
         onVocalUpdate({
           active: true,
@@ -486,10 +627,12 @@
 
       audio.onended = () => {
         if (myToken !== token) return;
+        clearVocalGuard();
         if (vocalRange && vocalRange.loop) {
           try {
             audio.currentTime = vocalRange.start;
             const rp = audio.play();
+            scheduleVocalGuard(audio, myToken);
             if (rp && typeof rp.catch === 'function') rp.catch(() => {});
             return;
           } catch (e) {}
@@ -503,6 +646,7 @@
 
       audio.onerror = () => {
         if (myToken !== token) return;
+        clearVocalGuard();
         delete vocalAudioCache[trackMeta.id];
         activeAudio = null;
         activeAudioKind = null;
@@ -541,10 +685,13 @@
         if (vocalRange && vocalRange.end !== null && (clamped < vocalRange.start || clamped > vocalRange.end)) {
           vocalRange.start = 0;
           vocalRange.end = null;
+          clearVocalGuard();
           if (vocalRange.loop) {
             vocalRange.loop = false;
             onLoopReset();
           }
+        } else if (vocalRange && vocalRange.end !== null && !activeAudio.paused) {
+          scheduleVocalGuard(activeAudio, token);
         }
         if (vocalRange) {
           onVocalUpdate({
@@ -567,6 +714,7 @@
 
     function pauseForBackground() {
       if (activeAudio && activeAudioKind === 'vocal') {
+        clearVocalGuard();
         if (!activeAudio.paused) {
           try { activeAudio.pause(); } catch (e) {}
           isPaused = true;
@@ -598,12 +746,45 @@
     function togglePause() {
       if (activeAudio && (activeAudioKind === 'speech-mp3' || activeAudioKind === 'vocal')) {
         if (activeAudio.paused) {
-          try {
-            const p = activeAudio.play();
-            if (p && typeof p.catch === 'function') p.catch(() => {});
-          } catch (e) {}
+          const resumeToken = token;
+          const resumedAudio = activeAudio;
           isPaused = false;
+          try {
+            const p = resumedAudio.play();
+            if (activeAudioKind === 'vocal' && vocalRange && vocalRange.end !== null) {
+              scheduleVocalGuard(resumedAudio, resumeToken);
+            }
+            if (p && typeof p.then === 'function') {
+              p.then(() => {
+                if (resumeToken === token && activeAudio === resumedAudio && activeAudioKind === 'vocal' && vocalRange && vocalRange.end !== null && !resumedAudio.paused) {
+                  scheduleVocalGuard(resumedAudio, resumeToken);
+                }
+              }).catch(() => {
+                if (resumeToken !== token || activeAudio !== resumedAudio) return;
+                clearVocalGuard();
+                isPaused = true;
+                onPauseState(true);
+                if (activeAudioKind === 'vocal' && vocalRange) {
+                  onVocalUpdate({
+                    active: true,
+                    playing: false,
+                    trackId: vocalRange.trackId,
+                    time: resumedAudio.currentTime || 0,
+                    duration: resumedAudio.duration || 0,
+                    rangeStart: vocalRange.start,
+                    rangeEnd: vocalRange.end,
+                    stanza: vocalRange.stanza,
+                    lineNo: vocalRange.lineNo
+                  });
+                }
+              });
+            }
+          } catch (e) {
+            clearVocalGuard();
+            isPaused = true;
+          }
         } else {
+          clearVocalGuard();
           try { activeAudio.pause(); } catch (e) {}
           isPaused = true;
         }

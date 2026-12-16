@@ -67,7 +67,7 @@ test('LatinSpeech enforces single-source audio exclusivity (zero overlap between
   // 1. Play aphorism MP3
   const r1 = ctrl.playAphorism(APHORISMS[0], false);
   assert.equal(r1.ok, true);
-  assert.equal(createdAudios[0].src, './audio/la/001.mp3?v4');
+  assert.equal(createdAudios[0].src, './audio/la/001.mp3?v5');
   assert.equal(createdAudios[0].paused, false);
 
   // 2. Starting vocal Gaudeamus MUST pause previous aphorism MP3 immediately
@@ -209,10 +209,19 @@ test('Lingua Medica brand, navigation order, SVG-only UI (zero emoji), typograph
   const navTabs = [...html.matchAll(/data-tab="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(navTabs, ['learn', 'practice', 'exam', 'gaudeamus', 'phonetics']);
 
-  // Zero emoji in functional UI (index.html and js/app.js)
+  // Zero emoji and zero emoji-prone triangle arrows (◀/▶) in functional UI
   const emojiRx = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
   assert.ok(!emojiRx.test(html), 'index.html must contain zero UI emoji');
   assert.ok(!emojiRx.test(appJs), 'js/app.js must contain zero UI emoji');
+  assert.ok(!/[\u25C0\u25B6]/.test(html), 'index.html must use crisp ←/→ instead of emoji-prone ◀/▶');
+  assert.ok(!/[\u25C0\u25B6]/.test(appJs), 'js/app.js must use crisp ←/→ instead of emoji-prone ◀/▶');
+  assert.ok(!/[\u25C0\u25B6]/.test(css), 'design-system.css must not use emoji-prone ◀/▶');
+
+  // Accessible flashcard nesting: #fc-surface has NO role="button", #fc-flip-zone HAS role="button"
+  const fcSurfaceTag = /<div[^>]*id="fc-surface"[^>]*>/.exec(html);
+  const fcFlipTag = /<div[^>]*id="fc-flip-zone"[^>]*>/.exec(html);
+  assert.ok(fcSurfaceTag && !/role="button"/.test(fcSurfaceTag[0]), '#fc-surface must not wrap interactive buttons in role="button"');
+  assert.ok(fcFlipTag && /role="button"/.test(fcFlipTag[0]), '#fc-flip-zone must carry role="button" for keyboard flip');
 
   // Clean diacritic typography (Noto Sans + Noto Serif + CSS-anchored Cyrillic stress)
   assert.match(html, /family=Noto\+Sans/);
@@ -235,11 +244,16 @@ test('Lingua Medica brand, navigation order, SVG-only UI (zero emoji), typograph
   assert.ok(contrastRatio('#FFFFFF', '#7F1D2C') >= 4.5, 'White on light accent');
   assert.ok(contrastRatio('#6E511E', '#FAF3E6') >= 4.5, 'Gold rating text on gold-soft');
   assert.ok(contrastRatio('#7A4408', '#FDF5E8') >= 4.5, 'Warn rating text on warn-soft');
+  assert.ok(contrastRatio('#7F1D2C', '#F9EBEE') >= 4.5, 'Exam again text on accent-soft (light)');
+  assert.ok(contrastRatio('#1D6442', '#EBF7F1') >= 4.5, 'Exam good text on ok-soft (light)');
   assert.ok(contrastRatio('#7A7367', '#FFFFFF') >= 3.0, 'Light input border >= 3:1');
   assert.ok(contrastRatio('#F3F0E9', '#111318') >= 4.5, 'Dark ink on bg');
   assert.ok(contrastRatio('#F3F0E9', '#1A1D24') >= 4.5, 'Dark ink on surface');
   assert.ok(contrastRatio('#A39D93', '#1A1D24') >= 4.5, 'Dark muted on surface');
   assert.ok(contrastRatio('#F28B9B', '#1A1D24') >= 4.5, 'Dark accent text on surface');
+  assert.ok(contrastRatio('#F28B9B', '#2C1820') >= 4.5, 'Exam again text on accent-soft (dark)');
+  assert.ok(contrastRatio('#F6B966', '#2B2012') >= 4.5, 'Exam hard text on warn-soft (dark)');
+  assert.ok(contrastRatio('#5FD397', '#13281E') >= 4.5, 'Exam good text on ok-soft (dark)');
   assert.ok(contrastRatio('#FFFFFF', '#A92D41') >= 4.5, 'White on dark accent');
   assert.ok(contrastRatio('#FFFFFF', '#922436') >= 4.5, 'White on dark accent hover');
   assert.ok(contrastRatio('#6D7584', '#1A1D24') >= 3.0, 'Dark input border >= 3:1');
@@ -401,4 +415,174 @@ test('Gaudeamus multi-track architecture enforces explicit track choice without 
   assert.match(favicon, /<path\b/);
   assert.match(html, /class="lm-medallion"/);
   assert.ok(!/class="lm-crest"/.test(html), 'Old placeholder div.lm-crest must be replaced by vector medallion');
+
+  // Collapsible desktop/tablet sidebar, removed redundant Hide Analysis button, and symmetric one-handed re-hide bar
+  assert.match(html, /id="btn-sidebar-collapse"/);
+  assert.match(html, /id="btn-sidebar-expand"/);
+  assert.ok(!/id="bar-toggle-dict"/.test(html), 'Redundant global mobile Hide Analysis button must be removed');
+  assert.ok(!/id="desk-hide-dict"/.test(html), 'Redundant global desktop Hide Analysis button must be removed');
+  const css = fs.readFileSync(path.join(ROOT, 'css', 'design-system.css'), 'utf8');
+  assert.match(css, /\.lm-rehide-bar\s*\{/);
+  // Trainer & Exam swipeable stage, Undo buttons, and compact above-the-fold grading
+  assert.match(html, /id="fc-undo-btn"/);
+  assert.match(html, /id="exam-undo-btn"/);
+  assert.match(html, /id="fc-swipe-left-badge"/);
+  assert.match(html, /id="exam-swipe-left-badge"/);
+  assert.match(css, /\.lm-fc-primary-dock\s*\{/);
+
+  // Verify all 80 Gaudeamus segments across all 3 tracks are strictly ordered and non-overlapping
+  let totalSegments = 0;
+  for (const tid of GAUD_AUDIO.TRACK_ORDER) {
+    const tr = GAUD_AUDIO.TRACKS[tid];
+    for (const [sn, entry] of Object.entries(tr.timeline)) {
+      assert.equal(entry.segments.length, 8, `${tid} stanza ${sn} must have 8 segments`);
+      let prevEnd = entry.start;
+      for (const seg of entry.segments) {
+        assert.ok(seg.start >= prevEnd - 0.001, `${tid} S${sn} segment overlap: ${seg.start} < ${prevEnd}`);
+        assert.ok(seg.end > seg.start + 1.5, `${tid} S${sn} segment too short: ${seg.start}-${seg.end}`);
+        assert.ok(seg.end <= entry.end + 0.001, `${tid} S${sn} segment exceeds stanza end`);
+        prevEnd = seg.end;
+        totalSegments++;
+      }
+    }
+  }
+  assert.equal(totalSegments, 80, 'Expected 80 audited Gaudeamus segments across 3 recordings');
+});
+
+test('LatinSpeech stops bounded Gaudeamus vocal lines precisely via boundary guard without waiting for ontimeupdate', async () => {
+  const created = [];
+  class TimedFakeAudio {
+    constructor(src) {
+      this.src = src;
+      this.paused = true;
+      this.currentTime = 0;
+      this.duration = 120;
+      this.readyState = 4;
+      this.defaultPlaybackRate = 1;
+      this.playbackRate = 1;
+      this.preservesPitch = false;
+      this.webkitPreservesPitch = false;
+      created.push(this);
+    }
+    play() { this.paused = false; return Promise.resolve(); }
+    pause() { this.paused = true; }
+    load() {}
+  }
+
+  const updates = [];
+  const ctrl = LatinSpeech.createController({
+    AudioCtor: TimedFakeAudio,
+    synth: { getVoices: () => [], cancel() {}, speak() {} },
+    UtteranceCtor: class {},
+    onVocalUpdate: (u) => updates.push(u)
+  });
+
+  // Start bounded 90ms clip (simulating end of line right ahead!)
+  ctrl.playGaudeamusVocal(GAUD_AUDIO.TRACKS.leonhardt1902, {
+    start: 88.99,
+    end: 93.20,
+    stanza: 5,
+    lineNo: 3,
+    loop: false,
+    suppressGlobalBar: true
+  });
+  const aud = created[0];
+  assert.equal(aud.paused, false);
+  assert.equal(aud.currentTime, 88.99);
+
+  // Advance audio clock to 93.195 WITHOUT firing ontimeupdate; precision guard must pause automatically!
+  aud.currentTime = 93.195;
+  await new Promise(r => setTimeout(r, 150));
+  assert.equal(aud.paused, true, 'Precision boundary guard must stop line clip without waiting for slow ontimeupdate');
+  assert.equal(updates[updates.length - 1].active, false);
+
+  // Also verify playMp3Sequence preloads next clip and sets defaultPlaybackRate + pitch preservation
+  const seqRes = ctrl.playMp3Sequence([
+    { src: './audio/gaud-read/s1-l1.mp3', label: '1.1' },
+    { src: './audio/gaud-read/s1-l2.mp3', label: '1.2' }
+  ], { rate: 0.72 });
+  assert.equal(seqRes.ok, true);
+  assert.ok(created.length >= 3, 'playMp3Sequence must preload next line while playing current line');
+  assert.equal(created[1].defaultPlaybackRate, 0.72);
+  assert.equal(created[1].playbackRate, 0.72);
+  assert.equal(created[1].preservesPitch, true);
+  assert.equal(created[1].webkitPreservesPitch, true);
+  ctrl.stop();
+});
+
+test('LatinSpeech loop vocal guard never stack-overflows when currentTime seek throws or stays stale', async () => {
+  let seekAttempts = 0;
+  class StaleSeekAudio {
+    constructor(src) {
+      this.src = src;
+      this.paused = true;
+      this.duration = 120;
+      this.readyState = 4;
+      this._t = 12.0;
+    }
+    get currentTime() { return this._t; }
+    set currentTime(val) {
+      seekAttempts++;
+      if (seekAttempts === 1) throw new Error('InvalidStateError');
+      // On subsequent writes simulate slow/async media pipeline where currentTime remains >= end briefly
+    }
+    play() { this.paused = false; return Promise.resolve(); }
+    pause() { this.paused = true; }
+    load() {}
+  }
+
+  let loopUpdates = 0;
+  const ctrl = LatinSpeech.createController({
+    AudioCtor: StaleSeekAudio,
+    synth: { getVoices: () => [], cancel() {}, speak() {} },
+    UtteranceCtor: class {},
+    onVocalUpdate: (u) => { if (u.active) loopUpdates++; }
+  });
+
+  // Must not throw RangeError: Maximum call stack size exceeded even though _t stays at 12.0 >= end (11.78)
+  const res = ctrl.playGaudeamusVocal(GAUD_AUDIO.TRACKS.loc1917, {
+    start: 7.97,
+    end: 11.78,
+    stanza: 1,
+    lineNo: 1,
+    loop: true,
+    suppressGlobalBar: true
+  });
+  assert.equal(res.ok, true);
+  await new Promise(r => setTimeout(r, 150));
+  assert.ok(seekAttempts >= 2, 'Loop guard should attempt async seeks without sync recursion');
+  assert.ok(loopUpdates >= 1, 'Loop guard should emit active updates asynchronously');
+  ctrl.stop();
+});
+
+test('All 216 Russian aphorism translations and analogues conform to documented Russian editorial style', () => {
+  assert.ok(fs.existsSync(path.join(ROOT, 'docs', 'EDITORIAL_STYLE.md')), 'Editorial style guide must exist');
+  for (const it of APHORISMS) {
+    const ru = it.ru;
+    assert.equal(ru, ru.trim(), `#${it.id} ru has outer whitespace`);
+    assert.ok(!/\s{2,}/.test(ru), `#${it.id} ru has double spaces`);
+    // Must start with uppercase letter (allowing leading [, (, «, or "1. ")
+    const leadMatch = /^(?:[\[\(«]|\d+\.\s+)?(.)/u.exec(ru);
+    assert.ok(leadMatch && /\p{Lu}/u.test(leadMatch[1]), `#${it.id} ru must start with uppercase: ${ru}`);
+    assert.ok(!/\s[-–]\s|[А-Яа-яЁё]-\s|\s-[А-Яа-яЁё]/.test(ru), `#${it.id} ru uses hyphen/en-dash instead of em-dash: ${ru}`);
+    assert.ok(!/["']/.test(ru), `#${it.id} ru uses straight quotes instead of guillemets: ${ru}`);
+    assert.ok(!/!;|;\s+[А-ЯЁ]/.test(ru), `#${it.id} ru has inconsistent punctuation/capital after semicolon: ${ru}`);
+    assert.ok(!/\.$/.test(ru), `#${it.id} ru should not end with trailing period: ${ru}`);
+    assert.ok(!/[А-Яа-яЁё]\/[А-Яа-яЁё]/.test(ru), `#${it.id} ru must space Cyrillic slashes as " / ": ${ru}`);
+
+    if (it.analogue) {
+      const an = it.analogue;
+      assert.equal(an, an.trim(), `#${it.id} analogue has outer whitespace`);
+      assert.ok(!/\s{2,}/.test(an), `#${it.id} analogue has double spaces`);
+      const anLead = /^(?:[\[\(«])?(.)/u.exec(an);
+      assert.ok(anLead && /\p{Lu}/u.test(anLead[1]), `#${it.id} analogue must start with uppercase: ${an}`);
+      assert.ok(!/\s[-–]\s/.test(an), `#${it.id} analogue uses hyphen/en-dash instead of em-dash: ${an}`);
+      assert.ok(!/["']/.test(an), `#${it.id} analogue uses straight quotes: ${an}`);
+      assert.ok(!/[А-Яа-яЁё]\/[А-Яа-яЁё]/.test(an), `#${it.id} analogue must space Cyrillic slashes as " / ": ${an}`);
+    }
+  }
+  // Spot-check Round 11 editorial & ё consistency fixes
+  const byId = Object.fromEntries(APHORISMS.map(x => [x.id, x]));
+  assert.ok(!/определенно|вперед|нелегкой|тяжелых|еще|все же/.test(APHORISMS.map(x => `${x.ru} ${x.analogue || ''}`).join(' ')), 'All key Russian ё words must use ё consistently');
+  assert.ok(!/^1\.\s+Внутренним/.test(byId[2].ru) || byId[2].ru.includes(';'), '#2 must keep clean Russian punctuation');
 });

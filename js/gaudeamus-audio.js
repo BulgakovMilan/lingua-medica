@@ -41,7 +41,7 @@
       timeline: {
         1: {
           start: 7.97,
-          end: 45.02,
+          end: 45.15,
           segments: [
             { lineNo: 1, start: 7.97, end: 11.78, bis: false },
             { lineNo: 2, start: 11.78, end: 15.52, bis: false },
@@ -49,8 +49,8 @@
             { lineNo: 2, start: 19.11, end: 22.80, bis: true },
             { lineNo: 3, start: 22.80, end: 26.80, bis: false },
             { lineNo: 4, start: 26.80, end: 30.66, bis: false },
-            { lineNo: 5, start: 30.66, end: 37.09, bis: false },
-            { lineNo: 5, start: 37.09, end: 45.02, bis: true }
+            { lineNo: 5, start: 30.66, end: 37.42, bis: false },
+            { lineNo: 5, start: 37.42, end: 45.15, bis: true }
           ]
         },
         2: {
@@ -63,28 +63,28 @@
             { lineNo: 1, start: 57.80, end: 61.58, bis: true },
             { lineNo: 2, start: 61.58, end: 65.45, bis: true },
             { lineNo: 3, start: 65.45, end: 69.50, bis: false },
-            { lineNo: 4, start: 69.50, end: 73.28, bis: false },
-            { lineNo: 5, start: 73.28, end: 80.28, bis: false },
-            { lineNo: 5, start: 80.28, end: 88.92, bis: true }
+            { lineNo: 4, start: 69.50, end: 73.60, bis: false },
+            { lineNo: 5, start: 73.60, end: 80.35, bis: false },
+            { lineNo: 5, start: 80.35, end: 88.92, bis: true }
           ]
         },
         3: {
           start: 93.88,
-          end: 132.79,
+          end: 132.95,
           segments: [
             { lineNo: 1, start: 93.88, end: 97.61, bis: false },
             { lineNo: 2, start: 97.61, end: 101.53, bis: false },
             { lineNo: 1, start: 101.53, end: 105.30, bis: true },
             { lineNo: 2, start: 105.30, end: 109.17, bis: true },
-            { lineNo: 3, start: 109.17, end: 112.95, bis: false },
-            { lineNo: 4, start: 112.95, end: 117.17, bis: false },
-            { lineNo: 5, start: 117.17, end: 124.47, bis: false },
-            { lineNo: 5, start: 124.47, end: 132.79, bis: true }
+            { lineNo: 3, start: 109.17, end: 113.30, bis: false },
+            { lineNo: 4, start: 113.30, end: 117.60, bis: false },
+            { lineNo: 5, start: 117.60, end: 124.47, bis: false },
+            { lineNo: 5, start: 124.47, end: 132.95, bis: true }
           ]
         },
         7: {
           start: 138.01,
-          end: 180.01,
+          end: 180.60,
           variantNotice: 'В записи 1917 г. в строке 2 звучит традиционный вариант «pereant osores» вместо «pereant dolores».',
           segments: [
             { lineNo: 1, start: 138.01, end: 142.09, bis: false },
@@ -94,7 +94,7 @@
             { lineNo: 3, start: 153.66, end: 157.71, bis: false },
             { lineNo: 4, start: 157.71, end: 161.75, bis: false },
             { lineNo: 5, start: 161.75, end: 169.18, bis: false },
-            { lineNo: 5, start: 169.18, end: 180.01, bis: true }
+            { lineNo: 5, start: 169.18, end: 180.60, bis: true }
           ]
         }
       }
@@ -117,16 +117,16 @@
       timeline: {
         1: {
           start: 23.90,
-          end: 64.20,
+          end: 64.60,
           segments: [
             { lineNo: 1, start: 23.90, end: 28.50, bis: false },
-            { lineNo: 2, start: 28.50, end: 33.40, bis: false },
-            { lineNo: 1, start: 33.40, end: 38.20, bis: true },
-            { lineNo: 2, start: 38.20, end: 43.20, bis: true },
-            { lineNo: 3, start: 43.20, end: 48.00, bis: false },
-            { lineNo: 4, start: 48.00, end: 52.80, bis: false },
-            { lineNo: 5, start: 52.80, end: 57.80, bis: false },
-            { lineNo: 5, start: 57.80, end: 64.20, bis: true }
+            { lineNo: 2, start: 28.50, end: 33.65, bis: false },
+            { lineNo: 1, start: 33.65, end: 38.45, bis: true },
+            { lineNo: 2, start: 38.45, end: 43.35, bis: true },
+            { lineNo: 3, start: 43.35, end: 48.15, bis: false },
+            { lineNo: 4, start: 48.15, end: 52.95, bis: false },
+            { lineNo: 5, start: 52.95, end: 57.95, bis: false },
+            { lineNo: 5, start: 57.95, end: 64.60, bis: true }
           ]
         },
         2: {
@@ -146,7 +146,7 @@
         },
         4: {
           start: 160.20,
-          end: 234.80,
+          end: 235.30,
           segments: [
             { lineNo: 1, start: 160.20, end: 169.40, bis: false },
             { lineNo: 2, start: 169.50, end: 178.65, bis: false },
@@ -154,8 +154,8 @@
             { lineNo: 2, start: 187.85, end: 196.85, bis: true },
             { lineNo: 3, start: 196.95, end: 205.95, bis: false },
             { lineNo: 4, start: 206.05, end: 215.15, bis: false },
-            { lineNo: 5, start: 215.25, end: 224.20, bis: false },
-            { lineNo: 5, start: 224.20, end: 234.80, bis: true }
+            { lineNo: 5, start: 215.25, end: 224.55, bis: false },
+            { lineNo: 5, start: 224.55, end: 235.30, bis: true }
           ]
         }
       }
@@ -177,10 +177,10 @@
       stanzas: [1, 4, 5],
       timeline: {
         1: {
-          start: 0.55,
+          start: 0.42,
           end: 37.30,
           segments: [
-            { lineNo: 1, start: 0.55, end: 4.50, bis: false },
+            { lineNo: 1, start: 0.42, end: 4.50, bis: false },
             { lineNo: 2, start: 4.50, end: 8.50, bis: false },
             { lineNo: 1, start: 8.50, end: 12.25, bis: true },
             { lineNo: 2, start: 12.25, end: 15.90, bis: true },
@@ -212,9 +212,9 @@
             { lineNo: 2, start: 77.46, end: 81.30, bis: false },
             { lineNo: 1, start: 81.30, end: 85.08, bis: true },
             { lineNo: 2, start: 85.08, end: 88.99, bis: true },
-            { lineNo: 3, start: 88.99, end: 92.76, bis: false },
-            { lineNo: 4, start: 92.76, end: 96.53, bis: false },
-            { lineNo: 5, start: 96.53, end: 103.28, bis: false },
+            { lineNo: 3, start: 88.99, end: 93.20, bis: false },
+            { lineNo: 4, start: 93.25, end: 97.30, bis: false },
+            { lineNo: 5, start: 97.35, end: 103.28, bis: false },
             { lineNo: 5, start: 103.28, end: 112.62, bis: true }
           ]
         }

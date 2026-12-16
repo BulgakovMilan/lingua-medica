@@ -36,11 +36,11 @@
     examDir: s0.examDir,
     learnHideLatin: s0.learnHideLatin,
     learnHideRu: s0.learnHideRu,
-    learnHideDict: s0.learnHideDict,
+    learnHideDict: false,
     learnSearch: s0.learnSearch,
     learnRevealedIds: s0.learnRevealedIds,
     learnRevealedRuIds: s0.learnRevealedRuIds,
-    learnRevealedDictIds: s0.learnRevealedDictIds,
+    learnRevealedDictIds: {},
     showAllDicts: s0.showAllDicts,
     showAllRules: s0.showAllRules,
     showAllAnalogues: s0.showAllAnalogues,
@@ -65,6 +65,7 @@
     gaudWordTipSeen: !!s0.gaudWordTipSeen,
     onboardingDismissed: !!s0.onboardingDismissed,
     hideBarTipDismissed: !!s0.hideBarTipDismissed,
+    sidebarCollapsed: !!s0.sidebarCollapsed,
     storagePersistent: loaded.persistent,
 
     // Ephemeral runtime state
@@ -94,6 +95,15 @@
     gaudLineGlossary: {},
     gaudPlayerOptsOpen: false,
     gaudTextOptsOpen: false,
+    fcOptsOpen: false,
+    fcAudioPopOpen: false,
+    fcDrawer: { dict: false, rules: false },
+    lastPracticeUndo: null,
+    examOptsOpen: false,
+    examAudioPopOpen: false,
+    examDrawer: { dict: false, rules: false, note: false },
+    lastExamUndo: null,
+    suppressSwipeClickUntil: 0,
     activeWordKey: null,
     activeSingingKey: null,
     activeVocalTrackId: 'loc1917',
@@ -486,6 +496,8 @@
     setHtml('ico-ob-star', ICO.svg('star', 'lm-ico'));
     setHtml('ico-desk-restore-slot', ICO.svg('eye', 'lm-ico'));
     setHtml('ico-hide-tip-slot', ICO.svg('eye-off', 'lm-ico'));
+    setHtml('ico-sidebar-collapse', ICO.svg('panel-left-close', 'lm-ico lm-ico-sm'));
+    setHtml('ico-sidebar-expand', ICO.svg('panel-left-open', 'lm-ico lm-ico-lg'));
     setHtml('btn-close-stats', ICO.svg('x', 'lm-ico'));
     setHtml('btn-close-settings', ICO.svg('x', 'lm-ico'));
     setHtml('btn-close-feedback', ICO.svg('x', 'lm-ico'));
@@ -510,34 +522,41 @@
     setHtml('btn-order-shuffled', `${ICO.svg('shuffle', 'lm-ico lm-ico-sm')}<span>Вразнобой</span>`);
     setHtml('btn-order-reshuffle', `${ICO.svg('refresh-cw', 'lm-ico lm-ico-sm')}<span>Перемешать заново</span>`);
     setHtml('exam-jump-go', ICO.svg('arrow-right', 'lm-ico lm-ico-sm'));
+    setHtml('exam-jump-go-mob', ICO.svg('arrow-right', 'lm-ico lm-ico-sm'));
 
     setHtml('btn-print-list', `${ICO.svg('printer', 'lm-ico lm-ico-sm')}<span>Печать списка</span>`);
     setHtml('mob-print-list', `${ICO.svg('printer', 'lm-ico lm-ico-sm')}<span>Печать списка</span>`);
 
-    // Practice subtabs & controls — ALL explicitly labeled!
+    // Practice subtabs & focused swipeable flashcard controls
+    setHtml('ico-fc-opts-slot', ICO.svg('sliders', 'lm-ico lm-ico-sm'));
+    setHtml('ico-exam-opts-slot', ICO.svg('sliders', 'lm-ico lm-ico-sm'));
+    setHtml('ico-ex-hint-l', ICO.svg('lightbulb', 'lm-ico'));
+    setHtml('ico-ex-hint-d', ICO.svg('book-open', 'lm-ico'));
+
     setHtml('pmode-cards', `${ICO.svg('layers', 'lm-ico lm-ico-sm')}<span>Карточки</span>`);
     setHtml('pmode-tiles', `${ICO.svg('puzzle', 'lm-ico lm-ico-sm')}<span>Собрать</span>`);
     setHtml('pmode-type', `${ICO.svg('keyboard', 'lm-ico lm-ico-sm')}<span>Написать</span>`);
-    setHtml('fc-mark-mastered', `${ICO.svg('check', 'lm-ico lm-ico-sm')}<span>Выучил</span>`);
-    setHtml('fc-mark-review', `${ICO.svg('rotate-cw', 'lm-ico lm-ico-sm')}<span>На повтор</span>`);
-    setHtml('fc-speak-la', `${ICO.svg('volume-2', 'lm-ico lm-ico-sm')}<span>Латынь</span>`);
-    setHtml('fc-speak-la-slow', `${ICO.svg('gauge', 'lm-ico lm-ico-sm')}<span>Медленно</span>`);
-    setHtml('fc-speak-ru', `${ICO.svg('languages', 'lm-ico lm-ico-sm')}<span>Перевод</span>`);
+    setHtml('fc-mark-review', `${ICO.svg('rotate-cw', 'lm-ico lm-ico-sm')}<span class="lm-grade-main">На повтор</span><span class="lm-grade-cue" aria-hidden="true">←</span>`);
+    setHtml('fc-mark-mastered', `${ICO.svg('check', 'lm-ico lm-ico-sm')}<span class="lm-grade-main">Выучил</span><span class="lm-grade-cue" aria-hidden="true">→</span>`);
+    setHtml('fc-speak-la', ICO.svg('volume-2', 'lm-ico'));
+    setHtml('fc-audio-more-btn', ICO.svg('more-vertical', 'lm-ico'));
+    setHtml('fc-speak-la-slow', `${ICO.svg('gauge', 'lm-ico lm-ico-sm')}<span>Медленно (0.72×)</span>`);
+    setHtml('fc-speak-ru', `${ICO.svg('languages', 'lm-ico lm-ico-sm')}<span>Озвучить перевод (RU)</span>`);
     setHtml('fc-prev', `${ICO.svg('arrow-left', 'lm-ico lm-ico-sm')}<span>Назад</span>`);
     setHtml('fc-next', `<span>Дальше</span>${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}`);
+    setHtml('fc-undo-btn', `${ICO.svg('rotate-ccw', 'lm-ico lm-ico-sm')}<span>Отменить</span>`);
     setHtml('b-type-hint', `${ICO.svg('lightbulb', 'lm-ico lm-ico-sm')}<span>Первые буквы</span>`);
     setHtml('b-speak-correct', `${ICO.svg('volume-2', 'lm-ico lm-ico-sm')}<span>Произношение</span>`);
     setHtml('b-prev', `${ICO.svg('arrow-left', 'lm-ico lm-ico-sm')}<span>Назад</span>`);
     setHtml('b-skip', `<span>Пропустить</span>${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}`);
     setHtml('btn-practice-to-exam', `<span>Перейти к зачёту</span>${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}`);
 
-    // Exam controls
-    setHtml('exam-toggle-opts', `${ICO.svg('sliders', 'lm-ico lm-ico-sm')}<span>Опции</span>`);
-    setHtml('exam-hint-letters', `${ICO.svg('lightbulb', 'lm-ico lm-ico-sm')}<span>Первые буквы</span>`);
-    setHtml('exam-hint-dict', `${ICO.svg('book-open', 'lm-ico lm-ico-sm')}<span>Словарь</span>`);
-    setHtml('exam-speak-prompt', `${ICO.svg('volume-2', 'lm-ico lm-ico-sm')}<span>Озвучить вопрос</span>`);
-    setHtml('exam-speak-la', `${ICO.svg('volume-2', 'lm-ico lm-ico-sm')}<span>Произношение</span>`);
-    setHtml('exam-speak-la-slow', `${ICO.svg('gauge', 'lm-ico lm-ico-sm')}<span>Медленно</span>`);
+    // Exam controls (inline Learn-style audio + compact Undo & nav)
+    setHtml('exam-speak-prompt', ICO.svg('volume-2', 'lm-ico'));
+    setHtml('exam-speak-la', ICO.svg('volume-2', 'lm-ico'));
+    setHtml('exam-audio-more-btn', ICO.svg('more-vertical', 'lm-ico'));
+    setHtml('exam-speak-la-slow', `${ICO.svg('gauge', 'lm-ico lm-ico-sm')}<span>Медленно (0.72×)</span>`);
+    setHtml('exam-undo-btn', `${ICO.svg('rotate-ccw', 'lm-ico lm-ico-sm')}<span>Отменить</span>`);
     setHtml('exam-prev', `${ICO.svg('arrow-left', 'lm-ico lm-ico-sm')}<span>Назад</span>`);
     setHtml('exam-next', `<span>Пропустить</span>${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}`);
 
@@ -581,10 +600,9 @@
   function syncVisibilityControls() {
     const peekCount =
       Object.keys(app.learnRevealedIds).length +
-      Object.keys(app.learnRevealedRuIds).length +
-      Object.keys(app.learnRevealedDictIds).length;
+      Object.keys(app.learnRevealedRuIds).length;
 
-    // 1. Mobile bottom bar (< 1024px) — crisp 2-line state, ZERO text clipping even at 320px!
+    // 1. Mobile bottom bar (< 1024px) — spacious 2-button thumb bar (Латынь | Перевод)
     const syncMobBtn = (id, hiddenFlag, labelBase, stateShown, stateHidden) => {
       const btn = document.getElementById(id);
       if (!btn) return;
@@ -595,7 +613,6 @@
     };
     syncMobBtn('bar-toggle-latin', app.learnHideLatin, 'Латынь', 'видна', 'скрыта');
     syncMobBtn('bar-toggle-ru', app.learnHideRu, 'Перевод', 'виден', 'скрыт');
-    syncMobBtn('bar-toggle-dict', app.learnHideDict, 'Разбор', 'виден', 'скрыт');
 
     const resetMob = document.getElementById('bar-reset-peeks');
     if (resetMob) {
@@ -616,7 +633,6 @@
     };
     syncDeskBtn('desk-hide-latin', app.learnHideLatin, 'Видна', 'Скрыта');
     syncDeskBtn('desk-hide-ru', app.learnHideRu, 'Виден', 'Скрыт');
-    syncDeskBtn('desk-hide-dict', app.learnHideDict, 'Виден', 'Скрыт');
 
     const resetDesk = document.getElementById('desk-reset-peeks');
     if (resetDesk) {
@@ -627,7 +643,7 @@
   }
 
   function syncHideBarTip() {
-    const hasHideOn = !!(app.learnHideLatin || app.learnHideRu || app.learnHideDict);
+    const hasHideOn = !!(app.learnHideLatin || app.learnHideRu);
     const eligible = app.tab === 'learn' && !app.hideBarTipDismissed && !hasHideOn;
     document.documentElement.dataset.hideBarTip = eligible ? '0' : '1';
 
@@ -660,10 +676,43 @@
     }
   }
 
+  function syncSidebarCollapsedState() {
+    const collapsed = !!app.sidebarCollapsed;
+    document.documentElement.dataset.sidebarCollapsed = collapsed ? '1' : '0';
+    const cBtn = document.getElementById('btn-sidebar-collapse');
+    const eBtn = document.getElementById('btn-sidebar-expand');
+    if (cBtn) cBtn.setAttribute('aria-expanded', String(!collapsed));
+    if (eBtn) eBtn.setAttribute('aria-expanded', String(!collapsed));
+  }
+
+  function setSidebarCollapsed(nextCollapsed, opts) {
+    const next = !!nextCollapsed;
+    if (app.sidebarCollapsed === next) return;
+    app.sidebarCollapsed = next;
+    syncSidebarCollapsedState();
+    const sidebarEl = document.getElementById('shared-filters');
+    if (sidebarEl) {
+      sidebarEl.classList.remove('is-sliding-in');
+      if (!next) {
+        void sidebarEl.offsetWidth;
+        sidebarEl.classList.add('is-sliding-in');
+      }
+    }
+    renderActiveFilterChips();
+    saveState();
+    if (opts && opts.moveFocus) {
+      const target = document.getElementById(next ? 'btn-sidebar-expand' : 'btn-sidebar-collapse');
+      if (target) try { target.focus({ preventScroll: true }); } catch (e) {}
+    }
+  }
+
   function renderActiveFilterChips() {
     const chipsWrap = document.getElementById('active-filter-chips');
     const badge = document.getElementById('mobile-filter-badge');
     const toggleBtn = document.getElementById('btn-toggle-mobile-filters');
+    const railBadge = document.getElementById('sidebar-rail-badge');
+    const expandBtn = document.getElementById('btn-sidebar-expand');
+    const collapsedChipsWrap = document.getElementById('desktop-collapsed-chips');
     if (!chipsWrap) return;
 
     const chips = [];
@@ -688,6 +737,53 @@
       badge.classList.toggle('hidden', chips.length === 0);
     }
     if (toggleBtn) toggleBtn.classList.toggle('has-active', chips.length > 0);
+
+    // Desktop collapsed-sidebar summary chips (includes semester, search & self-test hide flags!)
+    const deskChips = [];
+    const showSidebarTab = (app.tab === 'learn' || app.tab === 'practice' || app.tab === 'exam');
+    if (showSidebarTab) {
+      if (app.semester === 'sem1') deskChips.push({ kind: 'sem', label: 'I семестр' });
+      else if (app.semester === 'sem2') deskChips.push({ kind: 'sem', label: 'II семестр' });
+      if (app.tab === 'learn' && app.learnSearch && app.learnSearch.trim()) {
+        const q = app.learnSearch.trim();
+        deskChips.push({ kind: 'search', label: `Поиск: «${q.length > 18 ? q.slice(0, 18) + '…' : q}»` });
+      }
+      for (const ch of chips) deskChips.push(ch);
+      if (app.tab === 'learn') {
+        if (app.learnHideLatin) deskChips.push({ kind: 'hide-la', label: 'Латынь скрыта' });
+        if (app.learnHideRu) deskChips.push({ kind: 'hide-ru', label: 'Перевод скрыт' });
+      }
+    }
+    if (railBadge) {
+      railBadge.textContent = String(deskChips.length);
+      railBadge.classList.toggle('hidden', deskChips.length === 0);
+    }
+    if (expandBtn) expandBtn.classList.toggle('has-active', deskChips.length > 0);
+    const deskPeekCount = app.tab === 'learn'
+      ? (Object.keys(app.learnRevealedIds).length + Object.keys(app.learnRevealedRuIds).length)
+      : 0;
+    if (collapsedChipsWrap) {
+      delete document.documentElement.dataset.preCollapsedChips;
+      if (!showSidebarTab || (!deskChips.length && deskPeekCount === 0)) {
+        collapsedChipsWrap.classList.add('hidden');
+        collapsedChipsWrap.innerHTML = '';
+      } else {
+        collapsedChipsWrap.classList.remove('hidden');
+        const filterChipsHtml = deskChips.map(ch => `
+          <button type="button" data-clear-chip="${ch.kind}" class="lm-chip-active" aria-label="Сбросить: ${escapeHtml(ch.label)}">
+            <span>${escapeHtml(ch.label)}</span>
+            ${ICO.svg('x', 'lm-ico lm-ico-sm')}
+          </button>
+        `).join('');
+        const resetPeeksHtml = deskPeekCount > 0 ? `
+          <button type="button" data-reset-peeks="1" class="lm-chip-restore" aria-label="Скрыть все открытые ответы">
+            ${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}
+            <span>Скрыть открытые (${deskPeekCount})</span>
+          </button>
+        ` : '';
+        collapsedChipsWrap.innerHTML = filterChipsHtml + resetPeeksHtml;
+      }
+    }
 
     const showRestoreChip = app.tab === 'learn' && !app.showCardActions;
     const deskRestoreBar = document.getElementById('desk-actions-hidden-bar');
@@ -735,7 +831,7 @@
     setChecked('opt-show-analogues', app.showAllAnalogues);
 
     const optShowDictsEl = document.getElementById('opt-show-dicts');
-    if (optShowDictsEl) optShowDictsEl.disabled = !!app.learnHideDict;
+    if (optShowDictsEl) optShowDictsEl.disabled = false;
 
     // Mobile "Ещё" menu items sync
     const syncMobCheck = (id, checked, label, disabled, offIcon) => {
@@ -746,7 +842,7 @@
       el.innerHTML = `${ICO.svg(checked ? 'check-circle' : (offIcon || 'book-marked'), 'lm-ico lm-ico-sm')}<span>${label}</span>`;
     };
     syncMobCheck('mob-toggle-card-actions', app.showCardActions, 'Кнопки отметок на карточках', false, 'eye-off');
-    syncMobCheck('mob-expand-dicts', app.showAllDicts && !app.learnHideDict, app.showAllDicts ? 'Свернуть словари' : 'Раскрыть словари', app.learnHideDict);
+    syncMobCheck('mob-expand-dicts', app.showAllDicts, app.showAllDicts ? 'Свернуть словари' : 'Раскрыть словари', false);
     syncMobCheck('mob-toggle-rules', app.showAllRules, 'Правила чтения', false);
     syncMobCheck('mob-toggle-analogues', app.showAllAnalogues, 'Русские аналоги', false);
 
@@ -809,6 +905,14 @@
     syncPair('card-dir-rula', 'card-dir-laru', app.cardDir === 'rula');
     syncPair('exam-dir-rula', 'exam-dir-laru', app.examDir === 'rula');
 
+    const fcDot = document.getElementById('fc-opts-dot');
+    if (fcDot) fcDot.classList.toggle('hidden', app.cardDir === 'rula');
+    const examDot = document.getElementById('exam-opts-dot');
+    if (examDot) {
+      const hasCustomExam = app.examDir !== 'rula' || !app.showStress || app.promptMode !== 'both' || app.timerSec > 0;
+      examDot.classList.toggle('hidden', !hasCustomExam);
+    }
+
     document.querySelectorAll('#gaud-mode-pills [data-gaud-mode]').forEach(b => {
       const active = b.dataset.gaudMode === app.gaudMode;
       b.classList.toggle('is-active', active);
@@ -840,6 +944,7 @@
     }
 
     updateGaudeamusTrackButtons();
+    syncSidebarCollapsedState();
     syncVisibilityControls();
     renderActiveFilterChips();
 
@@ -866,9 +971,15 @@
     return LatinState.applyOrderToItems(filtered, app.orderMode, app.shuffledOrder);
   }
 
+  function clearAllStageUndo() {
+    app.lastPracticeUndo = null;
+    app.lastExamUndo = null;
+  }
+
   function rebuildDeck(options) {
     const opts = options || {};
     const preservePosition = opts.preservePosition !== false;
+    clearAllStageUndo();
     app.drillingErrors = false;
     app.examSessionDone = false;
     app.practiceSessionDone = false;
@@ -1090,7 +1201,6 @@
   function isCardDrawerOpen(id, kind) {
     const ov = app.openCardDrawers[id];
     if (kind === 'dict') {
-      if (app.learnHideDict) return !!app.learnRevealedDictIds[id];
       if (ov && typeof ov.dict === 'boolean') return ov.dict;
       return !!app.showAllDicts;
     }
@@ -1146,14 +1256,12 @@
   function buildLearnCardHtml(it) {
     const hideLatin = !!app.learnHideLatin;
     const hideRu = !!app.learnHideRu;
-    const hideDict = !!app.learnHideDict;
     const showActions = !!app.showCardActions;
 
     const st = app.status[it.id];
     const starred = !!app.starred[it.id];
     const latinMasked = hideLatin && !app.learnRevealedIds[it.id];
     const ruMasked = hideRu && !app.learnRevealedRuIds[it.id];
-    const dictMasked = hideDict && !app.learnRevealedDictIds[it.id];
     const noteOpen = !!app.openNoteIds[it.id];
     const popOpen = app.openPopoverId === it.id;
 
@@ -1215,7 +1323,7 @@
         ` : `
           <div class="lm-ru-block">
             <div class="lm-ru-title">${escapeHtml(it.ru)}</div>
-            ${hideRu ? `<button type="button" data-peek-ru="${it.id}" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть перевод</span></button>` : ''}
+            ${hideRu ? `<button type="button" data-peek-ru="${it.id}" aria-expanded="true" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть перевод</span></button>` : ''}
           </div>
         `}
 
@@ -1228,23 +1336,24 @@
             ${buildLearnCardAudioHtml(it, popOpen, st, starred)}
           </div>
         ` : `
-          <div class="lm-latin-box">
-            <div class="lm-latin-main">
-              <div class="lm-latin-text">${formatLatinText(getLatinDisplay(it))}</div>
-              <div class="tr-line">[${formatTranscription(it.tr)}]</div>
-              ${hideLatin ? `<button type="button" data-peek-latin="${it.id}" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть латынь</span></button>` : ''}
+          <div class="lm-latin-box ${hideLatin ? 'has-rehide' : ''}">
+            <div class="lm-latin-row">
+              <div class="lm-latin-main">
+                <div class="lm-latin-text">${formatLatinText(getLatinDisplay(it))}</div>
+                <div class="tr-line">[${formatTranscription(it.tr)}]</div>
+              </div>
+              ${buildLearnCardAudioHtml(it, popOpen, st, starred)}
             </div>
-            ${buildLearnCardAudioHtml(it, popOpen, st, starred)}
+            ${hideLatin ? `<button type="button" data-peek-latin="${it.id}" aria-expanded="true" class="lm-rehide-btn lm-rehide-bar">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть латынь</span></button>` : ''}
           </div>
         `}
 
         ${hasChips ? `
           <div class="lm-card-chips">
             ${it.dict.length ? `
-              <button type="button" data-toggle-drawer="dict:${it.id}" aria-expanded="${dictOpen}" class="lm-chip-toggle ${dictOpen ? 'is-open' : ''} ${dictMasked ? 'is-masked' : ''}">
+              <button type="button" data-toggle-drawer="dict:${it.id}" aria-expanded="${dictOpen}" class="lm-chip-toggle ${dictOpen ? 'is-open' : ''}">
                 <span class="lm-chip-pill">
-                  ${dictMasked ? ICO.svg('eye-off', 'lm-ico lm-ico-sm') : ''}
-                  <span>${dictMasked ? 'Разбор скрыт' : 'Разбор'}</span>
+                  <span>Разбор</span>
                   <span class="lm-chip-chev" aria-hidden="true"></span>
                 </span>
               </button>` : ''}
@@ -1470,12 +1579,16 @@
         <div class="lm-stat-card"><div class="lm-stat-val" style="color:var(--warn);">${reviewInDeck}</div><div class="lm-stat-lbl">На повтор</div></div>
       </div>
       <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px;">
+        ${app.lastPracticeUndo ? '<button type="button" id="btn-fc-sum-undo" class="lm-btn lm-btn-surface">Отменить последнюю оценку</button>' : ''}
         <button type="button" id="btn-fc-restart" class="lm-btn lm-btn-primary">Новый круг</button>
         <button type="button" id="btn-fc-shuffle-restart" class="lm-btn lm-btn-surface">Перемешать и повторить</button>
         <button type="button" id="btn-fc-to-exam" class="lm-btn lm-btn-ink">Перейти к зачёту</button>
       </div>
     `;
+    const sumUndoBtn = document.getElementById('btn-fc-sum-undo');
+    if (sumUndoBtn) sumUndoBtn.addEventListener('click', undoLastPracticeGrade);
     document.getElementById('btn-fc-restart').addEventListener('click', () => {
+      clearAllStageUndo();
       app.practiceSessionDone = false;
       app.cardIdx = 0;
       app.cardFlipped = false;
@@ -1487,7 +1600,50 @@
     document.getElementById('btn-fc-to-exam').addEventListener('click', () => setTab('exam', true));
   }
 
+  function closeStageAudioPopovers() {
+    app.fcAudioPopOpen = false;
+    app.examAudioPopOpen = false;
+    const fPop = document.getElementById('fc-audio-popover');
+    const fBtn = document.getElementById('fc-audio-more-btn');
+    if (fPop) fPop.classList.add('hidden');
+    if (fBtn) fBtn.setAttribute('aria-expanded', 'false');
+    const ePop = document.getElementById('exam-audio-popover');
+    const eBtn = document.getElementById('exam-audio-more-btn');
+    if (ePop) ePop.classList.add('hidden');
+    if (eBtn) eBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function syncFlashcardDrawers(item) {
+    const showingLatin = (app.cardDir === 'rula' && app.cardFlipped) || (app.cardDir === 'laru' && !app.cardFlipped);
+    const hasRules = !!(item && item.rules && item.rules.length && showingLatin);
+    const dictChip = document.getElementById('fc-chip-dict');
+    const rulesChip = document.getElementById('fc-chip-rules');
+    const panel = document.getElementById('fc-drawer-panel');
+    const dictSec = document.getElementById('fc-dict-sec');
+    const rulesSec = document.getElementById('fc-rules-sec');
+    const dictOpen = !!app.fcDrawer.dict;
+    const rulesOpen = hasRules && !!app.fcDrawer.rules;
+
+    if (dictChip) {
+      dictChip.classList.toggle('is-open', dictOpen);
+      dictChip.setAttribute('aria-expanded', String(dictOpen));
+    }
+    if (rulesChip) {
+      rulesChip.classList.toggle('hidden', !hasRules);
+      rulesChip.classList.toggle('is-open', rulesOpen);
+      rulesChip.setAttribute('aria-expanded', String(rulesOpen));
+    }
+    if (dictSec) dictSec.classList.toggle('hidden', !dictOpen);
+    if (rulesSec) rulesSec.classList.toggle('hidden', !rulesOpen);
+    if (panel) panel.classList.toggle('hidden', !(dictOpen || rulesOpen));
+  }
+
+  let cancelFcSwipe = () => {};
+  let cancelExamSwipe = () => {};
+
   function renderFlashcard() {
+    cancelFcSwipe();
+    closeStageAudioPopovers();
     const wrap = document.getElementById('flashcard-wrap');
     const empty = document.getElementById('fc-empty');
     const sum = document.getElementById('practice-summary');
@@ -1508,6 +1664,17 @@
     const item = app.deck[app.cardIdx];
     app.cardItemId = item.id;
 
+    // Reset any lingering swipe transform
+    const surf = document.getElementById('fc-surface');
+    if (surf) {
+      surf.style.transform = '';
+      surf.classList.remove('is-dragging', 'is-swiping-left', 'is-swiping-right', 'is-fly-left', 'is-fly-right');
+      const lb = document.getElementById('fc-swipe-left-badge');
+      const rb = document.getElementById('fc-swipe-right-badge');
+      if (lb) lb.style.opacity = '0';
+      if (rb) rb.style.opacity = '0';
+    }
+
     document.getElementById('fc-num').textContent = '#' + item.id;
     document.getElementById('fc-sem-badge').textContent = `${item.semester} сем.`;
     document.getElementById('card-pos').textContent = `${app.cardIdx + 1} / ${app.deck.length}`;
@@ -1515,23 +1682,33 @@
 
     const starBtn = document.getElementById('fc-star');
     const starred = !!app.starred[item.id];
-    starBtn.innerHTML = ICO.svg(starred ? 'star-filled' : 'star', 'lm-ico');
+    starBtn.innerHTML = ICO.svg(starred ? 'star-filled' : 'star', 'lm-ico lm-ico-sm');
     starBtn.classList.toggle('is-active', starred);
     starBtn.setAttribute('aria-pressed', String(starred));
 
     const mBtn = document.getElementById('fc-mark-mastered');
     const rBtn = document.getElementById('fc-mark-review');
-    mBtn.classList.toggle('is-mastered', app.status[item.id] === 'mastered');
+    mBtn.classList.toggle('is-current', app.status[item.id] === 'mastered');
     mBtn.setAttribute('aria-pressed', String(app.status[item.id] === 'mastered'));
-    rBtn.classList.toggle('is-review', app.status[item.id] === 'review');
+    rBtn.classList.toggle('is-current', app.status[item.id] === 'review');
     rBtn.setAttribute('aria-pressed', String(app.status[item.id] === 'review'));
 
+    const undoBtn = document.getElementById('fc-undo-btn');
+    if (undoBtn) undoBtn.classList.toggle('hidden', !app.lastPracticeUndo);
+
     const flipBtn = document.getElementById('fc-flip-btn');
-    if (flipBtn) flipBtn.textContent = app.cardFlipped ? 'Показать вопрос' : 'Показать ответ';
+    if (flipBtn) flipBtn.textContent = app.cardFlipped ? 'Вопрос' : 'Ответ';
     const tapHint = document.getElementById('fc-tap-hint');
-    if (tapHint) tapHint.textContent = app.cardFlipped ? 'Нажмите, чтобы вернуться к вопросу' : 'Нажмите на карточку, чтобы увидеть ответ';
+    if (tapHint) {
+      tapHint.textContent = app.cardFlipped
+        ? 'Свайп ← На повтор · → Выучил · Нажмите — к вопросу'
+        : 'Нажмите — ответ · Свайп ← Повтор · → Выучил';
+    }
 
     const showingLatin = (app.cardDir === 'rula' && app.cardFlipped) || (app.cardDir === 'laru' && !app.cardFlipped);
+    // Do not spoil the Latin answer via audio on the Russian front face of RU->LA flashcards
+    const fcAudioWrap = document.getElementById('fc-audio-wrap');
+    if (fcAudioWrap) fcAudioWrap.classList.toggle('hidden', !showingLatin && app.cardDir === 'rula');
     const sideLabel = document.getElementById('fc-side-label');
     const mainEl = document.getElementById('fc-main-text');
     const subEl = document.getElementById('fc-sub-text');
@@ -1543,22 +1720,77 @@
       mainEl.className = 'lm-stage-latin';
       mainEl.innerHTML = formatLatinText(getLatinDisplay(item));
       subEl.textContent = item.abbr ? `Сокращение: ${item.abbr}` : '';
+      subEl.classList.toggle('hidden', !item.abbr);
       trEl.innerHTML = '[' + formatTranscription(item.tr) + ']';
       trEl.classList.remove('hidden');
       rulesEl.innerHTML = item.rules.map(r => `<span class="lm-rule-chip">${escapeHtml(r)}</span>`).join('');
-      rulesEl.classList.toggle('hidden', !item.rules.length);
     } else {
       sideLabel.textContent = 'Перевод на русский';
       mainEl.className = 'lm-stage-prompt';
       mainEl.textContent = item.ru;
       subEl.textContent = item.analogue ? `Аналог: ${item.analogue}` : '';
+      subEl.classList.toggle('hidden', !item.analogue);
       trEl.classList.add('hidden');
-      rulesEl.classList.add('hidden');
+      rulesEl.innerHTML = '';
     }
 
     document.getElementById('fc-dict').innerHTML = item.dict.length
       ? item.dict.map(line => `<li>• ${escapeHtml(line)}</li>`).join('')
       : '<li style="color:var(--muted);">Словарные формы не указаны</li>';
+    syncFlashcardDrawers(item);
+  }
+
+  function gradePracticeFlashcard(targetStatus) {
+    if (!app.deck.length || app.practiceSessionDone) return;
+    const item = app.deck[app.cardIdx];
+    if (!item) return;
+    app.lastPracticeUndo = {
+      itemId: item.id,
+      prevStatus: app.status[item.id] || null,
+      prevReviewEntry: app.reviewLog[item.id] ? Object.assign({}, app.reviewLog[item.id]) : null,
+      prevIdx: app.cardIdx,
+      prevSessionDone: app.practiceSessionDone
+    };
+    setItemStatus(item.id, targetStatus);
+    app.fcDrawer = { dict: false, rules: false };
+    if (app.cardIdx + 1 >= app.deck.length) {
+      app.practiceSessionDone = true;
+      saveState();
+      renderFlashcard();
+    } else {
+      app.cardIdx++;
+      app.cardItemId = app.deck[app.cardIdx].id;
+      app.cardFlipped = false;
+      saveState();
+      renderFlashcard();
+    }
+    showToast(targetStatus === 'mastered' ? 'Отмечено: Выучил' : 'Отложено: На повтор', {
+      actionLabel: 'Отменить',
+      durationMs: 4200,
+      onAction: undoLastPracticeGrade
+    });
+  }
+
+  function undoLastPracticeGrade() {
+    const u = app.lastPracticeUndo;
+    if (!u) return;
+    app.lastPracticeUndo = null;
+    if (u.prevStatus) app.status[u.itemId] = u.prevStatus;
+    else delete app.status[u.itemId];
+    if (u.prevReviewEntry) app.reviewLog[u.itemId] = u.prevReviewEntry;
+    else delete app.reviewLog[u.itemId];
+    app.practiceSessionDone = false;
+    const resolvedIdx = app.deck.findIndex(x => x.id === u.itemId);
+    app.cardIdx = resolvedIdx >= 0 ? resolvedIdx : Math.min(u.prevIdx, Math.max(0, app.deck.length - 1));
+    app.cardItemId = app.deck[app.cardIdx] ? app.deck[app.cardIdx].id : null;
+    app.cardFlipped = true;
+    app.fcDrawer = { dict: false, rules: false };
+    updateStats();
+    saveState();
+    renderFlashcard();
+    showToast('Оценка отменена');
+    const retFocus = document.getElementById('fc-flip-btn') || document.getElementById('fc-mark-review');
+    if (retFocus) try { retFocus.focus({ preventScroll: true }); } catch (e) {}
   }
 
   function renderBuilderSummary() {
@@ -1617,7 +1849,18 @@
     app.builderItemId = item.id;
 
     document.getElementById('b-num').textContent = '#' + item.id;
+    const bSem = document.getElementById('b-sem-badge');
+    if (bSem) bSem.textContent = `${item.semester} сем.`;
     document.getElementById('b-pos').textContent = `${app.builderIdx + 1} / ${app.deck.length}`;
+    const bModeLbl = document.getElementById('b-mode-label');
+    if (bModeLbl) bModeLbl.textContent = app.practiceMode === 'type' ? 'Напишите по-латыни' : 'Соберите фразу';
+    const bStar = document.getElementById('b-star');
+    if (bStar) {
+      const starred = !!app.starred[item.id];
+      bStar.innerHTML = ICO.svg(starred ? 'star-filled' : 'star', 'lm-ico lm-ico-sm');
+      bStar.classList.toggle('is-active', starred);
+      bStar.setAttribute('aria-pressed', String(starred));
+    }
     document.getElementById('b-ru').textContent = item.ru;
     const an = document.getElementById('b-analogue');
     if (item.analogue) {
@@ -1758,15 +2001,42 @@
     const btn = document.getElementById('exam-star');
     if (!btn) return;
     const st = !!app.starred[id];
-    btn.innerHTML = ICO.svg(st ? 'star-filled' : 'star', 'lm-ico');
+    btn.innerHTML = ICO.svg(st ? 'star-filled' : 'star', 'lm-ico lm-ico-sm');
     btn.classList.toggle('is-active', st);
     btn.setAttribute('aria-pressed', String(st));
+  }
+
+  function syncExamDrawers(item) {
+    const hasRules = !!(item && item.rules && item.rules.length);
+    const hasNote = !!(item && item.note);
+    const dChip = document.getElementById('exam-chip-dict');
+    const rChip = document.getElementById('exam-chip-rules');
+    const nChip = document.getElementById('exam-chip-note');
+    const panel = document.getElementById('exam-drawer-panel');
+    const dSec = document.getElementById('exam-dict-sec');
+    const rSec = document.getElementById('exam-rules-sec');
+    const nSec = document.getElementById('exam-note');
+
+    const dOpen = !!app.examDrawer.dict;
+    const rOpen = hasRules && !!app.examDrawer.rules;
+    const nOpen = hasNote && !!app.examDrawer.note;
+
+    if (dChip) { dChip.classList.toggle('is-open', dOpen); dChip.setAttribute('aria-expanded', String(dOpen)); }
+    if (rChip) { rChip.classList.toggle('hidden', !hasRules); rChip.classList.toggle('is-open', rOpen); rChip.setAttribute('aria-expanded', String(rOpen)); }
+    if (nChip) { nChip.classList.toggle('hidden', !hasNote); nChip.classList.toggle('is-open', nOpen); nChip.setAttribute('aria-expanded', String(nOpen)); }
+    if (dSec) dSec.classList.toggle('hidden', !dOpen);
+    if (rSec) rSec.classList.toggle('hidden', !rOpen);
+    if (nSec) nSec.classList.toggle('hidden', !nOpen);
+    if (panel) panel.classList.toggle('hidden', !(dOpen || rOpen || nOpen));
   }
 
   function updateExamPrompt(item) {
     const kicker = document.getElementById('exam-kicker-text');
     const mainEl = document.getElementById('exam-ru');
     const anEl = document.getElementById('exam-analogue');
+    const speakPromptBtn = document.getElementById('exam-speak-prompt');
+    // Oral RU->LA assessment reads Russian prompt silently (no unnecessary Russian question audio!)
+    if (speakPromptBtn) speakPromptBtn.classList.toggle('hidden', app.examDir !== 'laru');
 
     if (app.examDir === 'laru') {
       kicker.textContent = 'Назовите перевод на русском';
@@ -1818,14 +2088,18 @@
           ${wrongItems.map(it => `<div style="padding:4px 0;border-bottom:1px solid var(--border-soft);font-size:13px;"><strong>#${it.id}</strong> <span class="font-latin" style="font-weight:600;">${formatLatinText(it.latin)}</span> — ${escapeHtml(it.ru)}</div>`).join('')}
         </div>` : ''}
       <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px;">
+        ${app.lastExamUndo ? '<button type="button" id="btn-sum-undo" class="lm-btn lm-btn-surface">Отменить последнюю оценку</button>' : ''}
         ${wrongItems.length ? `<button type="button" id="btn-sum-drill" class="lm-btn lm-btn-warn">Повторить ошибки (${wrongItems.length})</button>` : ''}
         <button type="button" id="btn-sum-new-round" class="lm-btn lm-btn-primary">Новый круг</button>
         <button type="button" id="btn-sum-reshuffle" class="lm-btn lm-btn-surface">Перемешать колоду</button>
       </div>
     `;
+    const sumUndo = document.getElementById('btn-sum-undo');
+    if (sumUndo) sumUndo.addEventListener('click', undoLastExamGrade);
     const drillBtn = document.getElementById('btn-sum-drill');
     if (drillBtn) {
       drillBtn.addEventListener('click', () => {
+        clearAllStageUndo();
         app.drillingErrors = true;
         app.examSessionDone = false;
         app.examSessionGood = 0;
@@ -1837,6 +2111,7 @@
       });
     }
     document.getElementById('btn-sum-new-round').addEventListener('click', () => {
+      clearAllStageUndo();
       app.drillingErrors = false;
       app.examSessionDone = false;
       app.examSessionGood = 0;
@@ -1849,7 +2124,9 @@
   }
 
   function renderExam() {
+    cancelExamSwipe();
     stopExamTimer();
+    closeStageAudioPopovers();
     const card = document.getElementById('exam-card');
     const empty = document.getElementById('exam-empty');
     const sum = document.getElementById('exam-summary');
@@ -1870,6 +2147,17 @@
     const item = app.deck[app.examIdx];
     app.examItemId = item.id;
     app.examRevealed = false;
+    app.examDrawer = { dict: false, rules: false, note: false };
+
+    const surf = document.getElementById('exam-surface');
+    if (surf) {
+      surf.style.transform = '';
+      surf.classList.remove('is-revealed', 'is-dragging', 'is-swiping-left', 'is-swiping-right', 'is-fly-left', 'is-fly-right');
+      const lb = document.getElementById('exam-swipe-left-badge');
+      const rb = document.getElementById('exam-swipe-right-badge');
+      if (lb) lb.style.opacity = '0';
+      if (rb) rb.style.opacity = '0';
+    }
 
     document.getElementById('exam-num').textContent = '#' + item.id;
     document.getElementById('exam-sem-badge').textContent = `${item.semester} сем.`;
@@ -1879,22 +2167,38 @@
     updateExamErrorBtn();
     updateExamPrompt(item);
 
+    const undoBtn = document.getElementById('exam-undo-btn');
+    if (undoBtn) undoBtn.classList.toggle('hidden', !app.lastExamUndo);
+
     const nextBtn = document.getElementById('exam-next');
     if (nextBtn) nextBtn.innerHTML = `<span>Пропустить</span>${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}`;
 
+    const preHints = document.getElementById('exam-pre-hints');
+    if (preHints) preHints.classList.remove('hidden');
+    const ansPanel = document.getElementById('exam-answer-panel');
+    if (ansPanel) ansPanel.classList.add('hidden');
     document.getElementById('exam-hints-box').classList.add('hidden');
     document.getElementById('exam-hint-letters-out').classList.add('hidden');
     document.getElementById('exam-hint-dict-out').classList.add('hidden');
     document.getElementById('exam-reveal-wrap').classList.remove('hidden');
     document.getElementById('exam-answer-wrap').classList.add('hidden');
+    syncExamDrawers(item);
     if (app.timerSec > 0) startExamTimer();
   }
 
-  function revealExamAnswer() {
+  function revealExamAnswer(opts) {
     if (!app.deck.length || app.examRevealed) return;
     stopExamTimer();
     app.examRevealed = true;
     const item = app.deck[app.examIdx];
+
+    const surf = document.getElementById('exam-surface');
+    if (surf) surf.classList.add('is-revealed');
+    const preHints = document.getElementById('exam-pre-hints');
+    if (preHints) preHints.classList.add('hidden');
+    document.getElementById('exam-hints-box').classList.add('hidden');
+    const ansPanel = document.getElementById('exam-answer-panel');
+    if (ansPanel) ansPanel.classList.remove('hidden');
 
     document.getElementById('exam-reveal-wrap').classList.add('hidden');
     document.getElementById('exam-answer-wrap').classList.remove('hidden');
@@ -1909,7 +2213,7 @@
     } else {
       abbrEl.classList.add('hidden');
     }
-    document.getElementById('exam-tr').innerHTML = '[' + formatTranscription(item.tr) + ']';
+    document.getElementById('exam-tr').innerHTML = formatTranscription(item.tr);
     const ansRu = document.getElementById('exam-answer-ru');
     if (app.examDir === 'laru') {
       ansRu.textContent = item.ru + (item.analogue ? ` (${item.analogue})` : '');
@@ -1920,27 +2224,30 @@
 
     const rulesEl = document.getElementById('exam-rules');
     rulesEl.innerHTML = item.rules.map(r => `<span class="lm-rule-chip">${escapeHtml(r)}</span>`).join('');
-    rulesEl.classList.toggle('hidden', !item.rules.length);
-
-    const noteEl = document.getElementById('exam-note');
-    if (item.note) {
-      noteEl.textContent = item.note;
-      noteEl.classList.remove('hidden');
-    } else {
-      noteEl.classList.add('hidden');
-    }
-
+    document.getElementById('exam-note').textContent = item.note || '';
     document.getElementById('exam-dict').innerHTML = item.dict.length
       ? item.dict.map(line => `<li>• ${escapeHtml(line)}</li>`).join('')
       : '<li style="color:var(--muted);">Словарные формы не указаны</li>';
+    syncExamDrawers(item);
 
-    if (app.autoSpeak) speechCtrl.playAphorism(item, false);
+    if (app.autoSpeak && !(opts && opts.silent)) speechCtrl.playAphorism(item, false);
   }
 
   function rateExam(rating) {
     if (!app.deck.length) return;
     stopExamTimer();
     const item = app.deck[app.examIdx];
+    app.lastExamUndo = {
+      itemId: item.id,
+      prevStatus: app.status[item.id] || null,
+      prevReviewEntry: app.reviewLog[item.id] ? Object.assign({}, app.reviewLog[item.id]) : null,
+      prevStreak: app.streak,
+      prevExamIdx: app.examIdx,
+      prevExamSessionTotal: app.examSessionTotal,
+      prevExamSessionGood: app.examSessionGood,
+      prevSessionWrongIds: app.sessionWrongIds.slice(),
+      prevDeckIds: app.deck.map(x => x.id)
+    };
     app.examSessionTotal++;
     if (rating === 'good') {
       app.examSessionGood++;
@@ -1969,11 +2276,43 @@
       app.examSessionDone = true;
       saveState();
       renderExamSummary();
-      return;
+    } else {
+      app.examItemId = app.deck[app.examIdx] ? app.deck[app.examIdx].id : null;
+      saveState();
+      renderExam();
     }
+    const toastLabels = { good: 'Оценка: Выучил', hard: 'Оценка: С паузой', again: 'Оценка: Не помню (повтор в круге)' };
+    showToast(toastLabels[rating] || 'Оценка сохранена', {
+      actionLabel: 'Отменить',
+      durationMs: 4200,
+      onAction: undoLastExamGrade
+    });
+  }
+
+  function undoLastExamGrade() {
+    const u = app.lastExamUndo;
+    if (!u) return;
+    app.lastExamUndo = null;
+    if (u.prevStatus) app.status[u.itemId] = u.prevStatus;
+    else delete app.status[u.itemId];
+    if (u.prevReviewEntry) app.reviewLog[u.itemId] = u.prevReviewEntry;
+    else delete app.reviewLog[u.itemId];
+    app.streak = u.prevStreak;
+    app.examSessionTotal = u.prevExamSessionTotal;
+    app.examSessionGood = u.prevExamSessionGood;
+    app.sessionWrongIds = u.prevSessionWrongIds.slice();
+    const restoredDeck = u.prevDeckIds.map(id => APHORISMS.find(x => x.id === id)).filter(Boolean);
+    if (restoredDeck.length) app.deck = restoredDeck;
+    app.examSessionDone = false;
+    app.examIdx = Math.min(u.prevExamIdx, Math.max(0, app.deck.length - 1));
     app.examItemId = app.deck[app.examIdx] ? app.deck[app.examIdx].id : null;
+    updateStats();
     saveState();
     renderExam();
+    revealExamAnswer({ silent: true });
+    showToast('Оценка отменена');
+    const retFocus = document.getElementById('exam-rate-again');
+    if (retFocus) try { retFocus.focus({ preventScroll: true }); } catch (e) {}
   }
 
   // ==========================================================================
@@ -2463,6 +2802,8 @@
     const ws = document.getElementById('workspace');
     if (ws) ws.classList.toggle('has-sidebar', showFilters);
     document.getElementById('shared-filters').classList.toggle('hidden', !showFilters);
+    const deskRail = document.getElementById('desktop-sidebar-rail');
+    if (deskRail) deskRail.classList.toggle('hidden', !showFilters);
 
     document.getElementById('view-learn').classList.toggle('hidden', newTab !== 'learn');
     document.getElementById('view-practice').classList.toggle('hidden', newTab !== 'practice');
@@ -2617,7 +2958,24 @@
     btn.setAttribute('aria-expanded', String(app.mobileFiltersOpen));
   });
 
-  document.getElementById('active-filter-chips').addEventListener('click', e => {
+  // Collapsible Left Sidebar on Landscape Tablet & Desktop (>=1024px)
+  document.getElementById('btn-sidebar-collapse').addEventListener('click', () => setSidebarCollapsed(true, { moveFocus: true }));
+  document.getElementById('btn-sidebar-expand').addEventListener('click', () => setSidebarCollapsed(false, { moveFocus: true }));
+
+  const handleClearChipClick = (e) => {
+    const fromCollapsedBar = !!(e.currentTarget && e.currentTarget.id === 'desktop-collapsed-chips');
+    const restoreCollapsedFocus = () => {
+      if (!fromCollapsedBar) return;
+      const nextChip = document.querySelector('#desktop-collapsed-chips button');
+      const target = nextChip || document.getElementById('btn-sidebar-expand');
+      if (target) try { target.focus({ preventScroll: true }); } catch (err) {}
+    };
+    const resetPeeksBtn = e.target.closest('[data-reset-peeks]');
+    if (resetPeeksBtn) {
+      resetAllPeeks();
+      restoreCollapsedFocus();
+      return;
+    }
     const restoreBtn = e.target.closest('[data-restore-actions]');
     if (restoreBtn) {
       setShowCardActions(true);
@@ -2627,15 +2985,30 @@
     const btn = e.target.closest('[data-clear-chip]');
     if (!btn) return;
     const kind = btn.dataset.clearChip;
-    if (kind === 'range') applyRange('all', true);
+    if (kind === 'sem') applySemester('all', true);
+    else if (kind === 'range') applyRange('all', true);
     else if (kind === 'order') setOrderMode('ordered');
+    else if (kind === 'search') {
+      app.learnSearch = '';
+      const sEl = document.getElementById('learn-search');
+      if (sEl) { sEl.value = ''; sEl.classList.remove('has-value'); }
+      const cEl = document.getElementById('learn-search-clear');
+      if (cEl) cEl.classList.add('hidden');
+      renderActiveFilterChips();
+      saveState();
+      if (app.tab === 'learn') renderLearn();
+    } else if (kind === 'hide-la') setLearnHide('learnHideLatin', false);
+    else if (kind === 'hide-ru') setLearnHide('learnHideRu', false);
     else if (kind === 'size') {
       app.sessionSize = 0;
       syncControlsFromState();
       rebuildDeck({ preservePosition: false });
       saveState();
     }
-  });
+    restoreCollapsedFocus();
+  };
+  document.getElementById('active-filter-chips').addEventListener('click', handleClearChipClick);
+  document.getElementById('desktop-collapsed-chips').addEventListener('click', handleClearChipClick);
   document.getElementById('desk-actions-hidden-bar').addEventListener('click', e => {
     if (e.target.closest('[data-restore-actions]')) {
       setShowCardActions(true);
@@ -2710,6 +3083,7 @@
     document.getElementById('learn-search-clear').classList.toggle('hidden', !app.learnSearch);
     clearTimeout(searchDebounceTimer);
     searchDebounceTimer = setTimeout(() => {
+      renderActiveFilterChips();
       renderLearn();
       saveState(400);
     }, 150);
@@ -2719,6 +3093,7 @@
     searchInputEl.value = '';
     searchInputEl.classList.remove('has-value');
     document.getElementById('learn-search-clear').classList.add('hidden');
+    renderActiveFilterChips();
     saveState();
     renderLearn();
     searchInputEl.focus();
@@ -2735,12 +3110,11 @@
   // Desktop & Mobile Visibility Controls (single active set per viewport!)
   document.getElementById('desk-hide-latin').addEventListener('click', () => setLearnHide('learnHideLatin', !app.learnHideLatin));
   document.getElementById('desk-hide-ru').addEventListener('click', () => setLearnHide('learnHideRu', !app.learnHideRu));
-  document.getElementById('desk-hide-dict').addEventListener('click', () => setLearnHide('learnHideDict', !app.learnHideDict));
   const resetAllPeeks = () => {
     app.learnRevealedIds = {};
     app.learnRevealedRuIds = {};
-    app.learnRevealedDictIds = {};
     syncVisibilityControls();
+    renderActiveFilterChips();
     saveState();
     document.querySelectorAll('#learn-container article[data-item-id]').forEach(el => {
       patchLearnCard(Number(el.dataset.itemId));
@@ -2749,7 +3123,6 @@
   document.getElementById('desk-reset-peeks').addEventListener('click', resetAllPeeks);
   document.getElementById('bar-toggle-latin').addEventListener('click', () => setLearnHide('learnHideLatin', !app.learnHideLatin));
   document.getElementById('bar-toggle-ru').addEventListener('click', () => setLearnHide('learnHideRu', !app.learnHideRu));
-  document.getElementById('bar-toggle-dict').addEventListener('click', () => setLearnHide('learnHideDict', !app.learnHideDict));
   document.getElementById('bar-reset-peeks').addEventListener('click', resetAllPeeks);
   document.getElementById('bar-scroll-top').addEventListener('click', () => {
     app.scrollY = 0;
@@ -3035,6 +3408,7 @@
       if (app.learnRevealedIds[id]) delete app.learnRevealedIds[id];
       else app.learnRevealedIds[id] = true;
       syncVisibilityControls();
+      renderActiveFilterChips();
       saveState();
       patchLearnCard(id, `[data-peek-latin="${id}"]`);
       return;
@@ -3045,6 +3419,7 @@
       if (app.learnRevealedRuIds[id]) delete app.learnRevealedRuIds[id];
       else app.learnRevealedRuIds[id] = true;
       syncVisibilityControls();
+      renderActiveFilterChips();
       saveState();
       patchLearnCard(id, `[data-peek-ru="${id}"]`);
       return;
@@ -3053,35 +3428,19 @@
     if (drawerBtn) {
       const [kind, idStr] = drawerBtn.dataset.toggleDrawer.split(':');
       const id = Number(idStr);
-      if (kind === 'dict' && app.learnHideDict) {
-        if (app.learnRevealedDictIds[id]) delete app.learnRevealedDictIds[id];
-        else app.learnRevealedDictIds[id] = true;
-        syncVisibilityControls();
-        saveState();
-        patchLearnCard(id, `[data-toggle-drawer="dict:${id}"]`);
-        return;
-      }
       const curOpen = isCardDrawerOpen(id, kind);
       if (!app.openCardDrawers[id]) app.openCardDrawers[id] = {};
       app.openCardDrawers[id][kind] = !curOpen;
       patchLearnCard(id, `[data-toggle-drawer="${kind}:${id}"]`);
       return;
     }
-    const peekDict = e.target.closest('[data-peek-dict]');
-    if (peekDict) {
-      e.preventDefault();
-      e.stopPropagation();
-      const id = Number(peekDict.dataset.peekDict);
-      if (app.learnRevealedDictIds[id]) delete app.learnRevealedDictIds[id];
-      else app.learnRevealedDictIds[id] = true;
-      syncVisibilityControls();
-      saveState();
-      patchLearnCard(id, `[data-peek-dict="${id}"]`);
-    }
   });
 
   // Close open popovers & word sheet on outside click (ignores detached nodes from in-place card patching!)
   document.addEventListener('click', e => {
+    if ((app.fcAudioPopOpen || app.examAudioPopOpen) && e.target && e.target.isConnected && !e.target.closest('.lm-stage-audio, #exam-audio-popover')) {
+      closeStageAudioPopovers();
+    }
     if (app.openPopoverId && e.target && e.target.isConnected && !e.target.closest('.lm-card-audio-actions')) {
       const id = app.openPopoverId;
       app.openPopoverId = null;
@@ -3127,6 +3486,133 @@
     });
   });
 
+  // Reusable Quizlet-inspired horizontal swipe gesture with vertical-scroll, audio, clip & race protection
+  function bindCardSwipe(surfaceEl, opts) {
+    if (!surfaceEl) return { cancel: () => {} };
+    const viewportEl = surfaceEl.closest('.lm-swipe-viewport');
+    let activeId = null;
+    let startX = 0;
+    let startY = 0;
+    let startT = 0;
+    let mode = null; // null | 'swipe' | 'scroll'
+    let lastDx = 0;
+    let isFlying = false;
+    let flyTimer = null;
+    const reducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    const resetVisual = () => {
+      surfaceEl.style.transform = '';
+      surfaceEl.classList.remove('is-dragging', 'is-swiping-left', 'is-swiping-right', 'is-fly-left', 'is-fly-right');
+      if (viewportEl) viewportEl.classList.remove('is-clipping');
+      if (opts.leftBadge) opts.leftBadge.style.opacity = '0';
+      if (opts.rightBadge) opts.rightBadge.style.opacity = '0';
+    };
+
+    const cancel = () => {
+      if (flyTimer !== null) {
+        clearTimeout(flyTimer);
+        flyTimer = null;
+      }
+      isFlying = false;
+      activeId = null;
+      mode = null;
+      lastDx = 0;
+      resetVisual();
+    };
+
+    surfaceEl.addEventListener('pointerdown', e => {
+      if (isFlying || e.button > 0 || !opts.canSwipe()) return;
+      if (e.target && e.target.closest('button, a, input, select, textarea, summary, details, .lm-card-audio-actions, .lm-popover')) return;
+      activeId = e.pointerId;
+      startX = e.clientX;
+      startY = e.clientY;
+      startT = Date.now();
+      mode = null;
+      lastDx = 0;
+    });
+
+    surfaceEl.addEventListener('pointermove', e => {
+      if (isFlying || e.pointerId !== activeId) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!mode) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        if (Math.abs(dy) > Math.abs(dx) * 1.15) {
+          mode = 'scroll';
+          return;
+        }
+        mode = 'swipe';
+        try { surfaceEl.setPointerCapture(e.pointerId); } catch (err) {}
+        surfaceEl.classList.add('is-dragging');
+        if (viewportEl) viewportEl.classList.add('is-clipping');
+      }
+      if (mode !== 'swipe') return;
+      lastDx = dx;
+      const clamped = Math.max(-160, Math.min(160, dx));
+      const rot = reducedMotion() ? 0 : clamped * 0.045;
+      surfaceEl.style.transform = `translate3d(${clamped}px, 0, 0) rotate(${rot.toFixed(2)}deg)`;
+      const prog = Math.min(1, Math.abs(dx) / 76);
+      surfaceEl.classList.toggle('is-swiping-right', dx > 16);
+      surfaceEl.classList.toggle('is-swiping-left', dx < -16);
+      if (opts.rightBadge) opts.rightBadge.style.opacity = dx > 16 ? prog.toFixed(2) : '0';
+      if (opts.leftBadge) opts.leftBadge.style.opacity = dx < -16 ? prog.toFixed(2) : '0';
+    });
+
+    const endGesture = (e, cancelled) => {
+      if (e.pointerId !== activeId) return;
+      const wasSwipe = mode === 'swipe';
+      const dx = lastDx;
+      const dt = Math.max(1, Date.now() - startT);
+      const vel = Math.abs(dx) / dt;
+      activeId = null;
+      mode = null;
+      lastDx = 0;
+      if (!wasSwipe) return;
+      app.suppressSwipeClickUntil = Date.now() + 300;
+      surfaceEl.classList.remove('is-dragging');
+      const triggered = !cancelled && !isFlying && opts.canSwipe() && (Math.abs(dx) >= 72 || (Math.abs(dx) >= 48 && vel >= 0.35));
+      if (!triggered) {
+        resetVisual();
+        return;
+      }
+      const goRight = dx > 0;
+      const expectedKey = typeof opts.getItemKey === 'function' ? opts.getItemKey() : null;
+      if (reducedMotion()) {
+        resetVisual();
+        if (goRight) opts.onSwipeRight();
+        else opts.onSwipeLeft();
+      } else {
+        isFlying = true;
+        if (viewportEl) viewportEl.classList.add('is-clipping');
+        surfaceEl.style.transform = '';
+        surfaceEl.classList.add(goRight ? 'is-fly-right' : 'is-fly-left');
+        flyTimer = setTimeout(() => {
+          flyTimer = null;
+          if (!isFlying) return;
+          isFlying = false;
+          resetVisual();
+          if (!opts.canSwipe()) return;
+          if (expectedKey !== null && typeof opts.getItemKey === 'function' && opts.getItemKey() !== expectedKey) return;
+          if (goRight) opts.onSwipeRight();
+          else opts.onSwipeLeft();
+        }, 155);
+      }
+    };
+    surfaceEl.addEventListener('pointerup', e => endGesture(e, false));
+    surfaceEl.addEventListener('pointercancel', e => endGesture(e, true));
+    surfaceEl.addEventListener('lostpointercapture', e => {
+      if (mode === 'swipe' && e.pointerId === activeId) endGesture(e, true);
+    });
+    return { cancel };
+  }
+
+  document.getElementById('fc-toggle-opts').addEventListener('click', () => {
+    app.fcOptsOpen = !app.fcOptsOpen;
+    const dr = document.getElementById('fc-opts-drawer');
+    const btn = document.getElementById('fc-toggle-opts');
+    if (dr) dr.classList.toggle('hidden', !app.fcOptsOpen);
+    if (btn) btn.setAttribute('aria-expanded', String(app.fcOptsOpen));
+  });
   document.getElementById('card-dir-rula').addEventListener('click', () => { app.cardDir = 'rula'; app.cardFlipped = false; syncControlsFromState(); saveState(); renderFlashcard(); });
   document.getElementById('card-dir-laru').addEventListener('click', () => { app.cardDir = 'laru'; app.cardFlipped = false; syncControlsFromState(); saveState(); renderFlashcard(); });
   const flipCard = () => {
@@ -3136,19 +3622,34 @@
     const showingLatin = (app.cardDir === 'rula' && app.cardFlipped) || (app.cardDir === 'laru' && !app.cardFlipped);
     if (showingLatin && app.autoSpeak) speechCtrl.playAphorism(app.deck[app.cardIdx], false);
   };
-  document.getElementById('fc-surface').addEventListener('click', flipCard);
-  document.getElementById('fc-surface').addEventListener('keydown', e => {
+  document.getElementById('fc-surface').addEventListener('click', e => {
+    if (Date.now() < app.suppressSwipeClickUntil) return;
+    if (e.target && e.target.closest('button, a, .lm-card-audio-actions, .lm-popover')) return;
+    flipCard();
+  });
+  document.getElementById('fc-flip-zone').addEventListener('keydown', e => {
+    if (e.target !== e.currentTarget) return;
     if (e.key === 'Enter' || e.code === 'Space') {
       e.preventDefault();
       flipCard();
     }
   });
+  cancelFcSwipe = bindCardSwipe(document.getElementById('fc-surface'), {
+    canSwipe: () => app.tab === 'practice' && app.practiceMode === 'cards' && app.deck.length > 0 && !app.practiceSessionDone && !app.fcAudioPopOpen,
+    getItemKey: () => app.deck[app.cardIdx] ? `${app.cardIdx}:${app.deck[app.cardIdx].id}` : null,
+    leftBadge: document.getElementById('fc-swipe-left-badge'),
+    rightBadge: document.getElementById('fc-swipe-right-badge'),
+    onSwipeLeft: () => gradePracticeFlashcard('review'),
+    onSwipeRight: () => gradePracticeFlashcard('mastered')
+  }).cancel;
+
   document.getElementById('fc-flip-btn').addEventListener('click', flipCard);
   document.getElementById('fc-prev').addEventListener('click', () => {
     if (!app.deck.length) return;
     app.cardIdx = (app.cardIdx - 1 + app.deck.length) % app.deck.length;
     app.cardItemId = app.deck[app.cardIdx].id;
     app.cardFlipped = false;
+    app.fcDrawer = { dict: false, rules: false };
     saveState();
     renderFlashcard();
   });
@@ -3162,35 +3663,49 @@
     app.cardIdx++;
     app.cardItemId = app.deck[app.cardIdx].id;
     app.cardFlipped = false;
+    app.fcDrawer = { dict: false, rules: false };
     saveState();
     renderFlashcard();
   });
+  document.getElementById('fc-undo-btn').addEventListener('click', undoLastPracticeGrade);
+  document.getElementById('fc-chip-dict').addEventListener('click', () => {
+    app.fcDrawer.dict = !app.fcDrawer.dict;
+    syncFlashcardDrawers(app.deck[app.cardIdx]);
+  });
+  document.getElementById('fc-chip-rules').addEventListener('click', () => {
+    app.fcDrawer.rules = !app.fcDrawer.rules;
+    syncFlashcardDrawers(app.deck[app.cardIdx]);
+  });
+  document.getElementById('fc-audio-more-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    const next = !app.fcAudioPopOpen;
+    closeStageAudioPopovers();
+    app.fcAudioPopOpen = next;
+    const pop = document.getElementById('fc-audio-popover');
+    if (pop) pop.classList.toggle('hidden', !next);
+    e.currentTarget.setAttribute('aria-expanded', String(next));
+  });
   // Mask hidden Latin in audio bar when RU -> LA flashcard is not flipped
-  document.getElementById('fc-speak-la').addEventListener('click', () => {
+  document.getElementById('fc-speak-la').addEventListener('click', e => {
+    e.stopPropagation();
     if (app.deck[app.cardIdx]) {
       speechCtrl.playAphorism(app.deck[app.cardIdx], false, { maskLabel: app.cardDir === 'rula' && !app.cardFlipped });
     }
   });
-  document.getElementById('fc-speak-la-slow').addEventListener('click', () => {
+  document.getElementById('fc-speak-la-slow').addEventListener('click', e => {
+    e.stopPropagation();
+    closeStageAudioPopovers();
     if (app.deck[app.cardIdx]) {
       speechCtrl.playAphorism(app.deck[app.cardIdx], true, { maskLabel: app.cardDir === 'rula' && !app.cardFlipped });
     }
   });
-  document.getElementById('fc-speak-ru').addEventListener('click', () => {
+  document.getElementById('fc-speak-ru').addEventListener('click', e => {
+    e.stopPropagation();
+    closeStageAudioPopovers();
     if (app.deck[app.cardIdx]) speechCtrl.speakRu(app.deck[app.cardIdx].ru, `#${app.deck[app.cardIdx].id} · Перевод`);
   });
-  document.getElementById('fc-mark-mastered').addEventListener('click', () => {
-    const it = app.deck[app.cardIdx];
-    if (!it) return;
-    setItemStatus(it.id, app.status[it.id] === 'mastered' ? null : 'mastered');
-    renderFlashcard();
-  });
-  document.getElementById('fc-mark-review').addEventListener('click', () => {
-    const it = app.deck[app.cardIdx];
-    if (!it) return;
-    setItemStatus(it.id, app.status[it.id] === 'review' ? null : 'review');
-    renderFlashcard();
-  });
+  document.getElementById('fc-mark-mastered').addEventListener('click', () => gradePracticeFlashcard('mastered'));
+  document.getElementById('fc-mark-review').addEventListener('click', () => gradePracticeFlashcard('review'));
   document.getElementById('fc-star').addEventListener('click', () => {
     const it = app.deck[app.cardIdx];
     if (!it) return;
@@ -3278,13 +3793,25 @@
     saveState();
     renderBuilder();
   };
+  document.getElementById('b-star').addEventListener('click', () => {
+    const it = app.deck[app.builderIdx];
+    if (!it) return;
+    if (app.starred[it.id]) delete app.starred[it.id];
+    else {
+      app.starred[it.id] = true;
+      if (!app.onboardingDismissed) app.onboardingDismissed = true;
+    }
+    updateStats();
+    saveState();
+    renderBuilder();
+  });
   document.getElementById('b-next-after').addEventListener('click', () => advanceBuilder(1));
   document.getElementById('b-skip').addEventListener('click', () => advanceBuilder(1));
   document.getElementById('b-prev').addEventListener('click', () => advanceBuilder(-1));
 
-  // Exam listeners (including Teacher quick-jump #id with both Enter and explicit Go button!)
-  function jumpToExamNumber() {
-    const inp = document.getElementById('exam-jump-id');
+  // Exam listeners (including Teacher quick-jump #id in header >=768px & drawer <768px!)
+  function jumpToExamNumber(inputEl) {
+    const inp = inputEl || document.getElementById('exam-jump-id');
     const num = Number(inp.value);
     if (!Number.isInteger(num) || num < 1 || num > APHORISMS.length) {
       showToast(`Введите номер от 1 до ${APHORISMS.length}`);
@@ -3292,6 +3819,7 @@
     }
     let idx = app.deck.findIndex(x => x.id === num);
     if (idx === -1) {
+      clearAllStageUndo();
       app.semester = 'all';
       app.range = 'all';
       app.sessionSize = 0;
@@ -3310,28 +3838,65 @@
       showToast(`Открыт афоризм #${num}`);
     }
   }
-  document.getElementById('exam-jump-id').addEventListener('keydown', e => {
+  const examJumpHead = document.getElementById('exam-jump-id');
+  const examJumpMob = document.getElementById('exam-jump-id-mob');
+  examJumpHead.addEventListener('keydown', e => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    jumpToExamNumber();
+    jumpToExamNumber(examJumpHead);
   });
-  document.getElementById('exam-jump-go').addEventListener('click', jumpToExamNumber);
+  document.getElementById('exam-jump-go').addEventListener('click', () => jumpToExamNumber(examJumpHead));
+  if (examJumpMob) {
+    examJumpMob.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      jumpToExamNumber(examJumpMob);
+    });
+  }
+  const examJumpGoMob = document.getElementById('exam-jump-go-mob');
+  if (examJumpGoMob) examJumpGoMob.addEventListener('click', () => jumpToExamNumber(examJumpMob));
 
   function syncExamOptsExpanded() {
     const drawer = document.getElementById('exam-opts-drawer');
     const btn = document.getElementById('exam-toggle-opts');
     if (!drawer || !btn) return;
-    const isDesktop = window.innerWidth >= 1024;
-    const isOpen = isDesktop ? !drawer.classList.contains('is-collapsed-desktop') : !drawer.classList.contains('is-collapsed-mobile');
-    btn.setAttribute('aria-expanded', String(isOpen));
+    drawer.classList.toggle('hidden', !app.examOptsOpen);
+    btn.setAttribute('aria-expanded', String(!!app.examOptsOpen));
   }
   document.getElementById('exam-toggle-opts').addEventListener('click', () => {
-    const drawer = document.getElementById('exam-opts-drawer');
-    if (window.innerWidth >= 1024) drawer.classList.toggle('is-collapsed-desktop');
-    else drawer.classList.toggle('is-collapsed-mobile');
+    app.examOptsOpen = !app.examOptsOpen;
     syncExamOptsExpanded();
   });
-  window.addEventListener('resize', syncExamOptsExpanded, { passive: true });
+  cancelExamSwipe = bindCardSwipe(document.getElementById('exam-surface'), {
+    canSwipe: () => app.tab === 'exam' && app.deck.length > 0 && !app.examSessionDone && app.examRevealed && !app.examAudioPopOpen,
+    getItemKey: () => app.deck[app.examIdx] ? `${app.examIdx}:${app.deck[app.examIdx].id}` : null,
+    leftBadge: document.getElementById('exam-swipe-left-badge'),
+    rightBadge: document.getElementById('exam-swipe-right-badge'),
+    onSwipeLeft: () => rateExam('again'),
+    onSwipeRight: () => rateExam('good')
+  }).cancel;
+  document.getElementById('exam-undo-btn').addEventListener('click', undoLastExamGrade);
+  document.getElementById('exam-chip-dict').addEventListener('click', () => {
+    app.examDrawer.dict = !app.examDrawer.dict;
+    syncExamDrawers(app.deck[app.examIdx]);
+  });
+  document.getElementById('exam-chip-rules').addEventListener('click', () => {
+    app.examDrawer.rules = !app.examDrawer.rules;
+    syncExamDrawers(app.deck[app.examIdx]);
+  });
+  document.getElementById('exam-chip-note').addEventListener('click', () => {
+    app.examDrawer.note = !app.examDrawer.note;
+    syncExamDrawers(app.deck[app.examIdx]);
+  });
+  document.getElementById('exam-audio-more-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    const next = !app.examAudioPopOpen;
+    closeStageAudioPopovers();
+    app.examAudioPopOpen = next;
+    const pop = document.getElementById('exam-audio-popover');
+    if (pop) pop.classList.toggle('hidden', !next);
+    e.currentTarget.setAttribute('aria-expanded', String(next));
+  });
   document.getElementById('exam-dir-rula').addEventListener('click', () => { app.examDir = 'rula'; syncControlsFromState(); saveState(); renderExam(); });
   document.getElementById('exam-dir-laru').addEventListener('click', () => { app.examDir = 'laru'; syncControlsFromState(); saveState(); renderExam(); });
   const applyStressToggle = (checked) => {
@@ -3352,11 +3917,13 @@
 
   document.getElementById('opt-prompt-mode').addEventListener('change', e => {
     app.promptMode = e.target.value;
+    syncControlsFromState();
     saveState();
     if (app.deck[app.examIdx]) updateExamPrompt(app.deck[app.examIdx]);
   });
   document.getElementById('opt-timer').addEventListener('change', e => {
     app.timerSec = Number(e.target.value) || 0;
+    syncControlsFromState();
     saveState();
     if (!app.examRevealed && app.deck.length) {
       if (app.timerSec > 0) startExamTimer();
@@ -3366,6 +3933,7 @@
   document.getElementById('exam-drill-errors').addEventListener('click', () => {
     const items = app.sessionWrongIds.map(id => APHORISMS.find(x => x.id === id)).filter(Boolean);
     if (!items.length) return;
+    clearAllStageUndo();
     app.drillingErrors = true;
     app.examSessionDone = false;
     app.examSessionGood = 0;
@@ -3400,9 +3968,9 @@
       : '<div>Словарных подсказок нет</div>';
     el.classList.remove('hidden');
   });
-  document.getElementById('exam-reveal-btn').addEventListener('click', revealExamAnswer);
-  document.getElementById('exam-speak-la').addEventListener('click', () => { if (app.deck[app.examIdx]) speechCtrl.playAphorism(app.deck[app.examIdx], false); });
-  document.getElementById('exam-speak-la-slow').addEventListener('click', () => { if (app.deck[app.examIdx]) speechCtrl.playAphorism(app.deck[app.examIdx], true); });
+  document.getElementById('exam-reveal-btn').addEventListener('click', () => revealExamAnswer());
+  document.getElementById('exam-speak-la').addEventListener('click', e => { e.stopPropagation(); if (app.deck[app.examIdx]) speechCtrl.playAphorism(app.deck[app.examIdx], false); });
+  document.getElementById('exam-speak-la-slow').addEventListener('click', e => { e.stopPropagation(); closeStageAudioPopovers(); if (app.deck[app.examIdx]) speechCtrl.playAphorism(app.deck[app.examIdx], true); });
   document.getElementById('exam-rate-again').addEventListener('click', () => rateExam('again'));
   document.getElementById('exam-rate-hard').addEventListener('click', () => rateExam('hard'));
   document.getElementById('exam-rate-good').addEventListener('click', () => rateExam('good'));
@@ -3935,6 +4503,8 @@
         return;
       }
       Object.assign(app, res.state);
+      app.learnHideDict = false;
+      clearAllStageUndo();
       app.storagePersistent = res.persistent;
       syncControlsFromState();
       if (speechCtrl.getState().activeKind !== 'vocal') {
@@ -3959,6 +4529,7 @@
     document.getElementById('reset-confirm-row').classList.remove('hidden');
   });
   document.getElementById('btn-do-reset').addEventListener('click', () => {
+    clearAllStageUndo();
     app.status = {};
     app.starred = {};
     app.reviewLog = {};
@@ -4009,6 +4580,7 @@
         return;
       }
       if (app.gaudPlayerOptsOpen || app.gaudTextOptsOpen) { closeGaudPopovers(); return; }
+      if (app.fcAudioPopOpen || app.examAudioPopOpen) { closeStageAudioPopovers(); return; }
       if (app.mobileMoreOpen) { closeMobileMore(); return; }
       if (app.openPopoverId) {
         const id = app.openPopoverId;
@@ -4035,14 +4607,33 @@
       return;
     }
 
+    // Undo shortcut (Ctrl+Z / Cmd+Z or Z — layout-independent via e.code === 'KeyZ'!)
+    if (!activeModalEl && (e.code === 'KeyZ' || e.key.toLowerCase() === 'z') && !e.altKey) {
+      const ae = document.activeElement;
+      const at = ae && ae.tagName;
+      if (!at || !['INPUT', 'TEXTAREA', 'SELECT'].includes(at)) {
+        if (app.tab === 'practice' && app.practiceMode === 'cards' && app.lastPracticeUndo) {
+          e.preventDefault();
+          undoLastPracticeGrade();
+          return;
+        }
+        if (app.tab === 'exam' && app.lastExamUndo) {
+          e.preventDefault();
+          undoLastExamGrade();
+          return;
+        }
+      }
+    }
+
     if (activeModalEl || e.ctrlKey || e.metaKey || e.altKey) return;
     const activeEl = document.activeElement;
     const activeTag = activeEl && activeEl.tagName;
     if (activeTag && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) return;
 
-    // Slash shortcut '/' focuses quick search on desktop
+    // Slash shortcut '/' focuses quick search (auto-expands collapsed desktop sidebar!)
     if (e.key === '/' && app.tab === 'learn') {
       e.preventDefault();
+      if (app.sidebarCollapsed && window.innerWidth >= 1024) setSidebarCollapsed(false);
       const sInp = document.getElementById('learn-search');
       if (sInp) sInp.focus();
       return;
@@ -4057,13 +4648,15 @@
 
     if (app.tab === 'exam' && app.deck.length && !app.examSessionDone) {
       if (e.code === 'Space' && !onInteractive) { e.preventDefault(); if (!app.examRevealed) revealExamAnswer(); }
-      else if (e.key.toLowerCase() === 'l' && app.examRevealed) { speechCtrl.playAphorism(app.deck[app.examIdx], false); }
-      else if (e.key.toLowerCase() === 'h' && !app.examRevealed) { document.getElementById('exam-hint-letters').click(); }
+      else if ((e.code === 'KeyL' || e.key.toLowerCase() === 'l') && app.examRevealed) { speechCtrl.playAphorism(app.deck[app.examIdx], false); }
+      else if ((e.code === 'KeyH' || e.key.toLowerCase() === 'h') && !app.examRevealed) { document.getElementById('exam-hint-letters').click(); }
       else if (e.key === '1' && app.examRevealed) rateExam('again');
       else if (e.key === '2' && app.examRevealed) rateExam('hard');
       else if (e.key === '3' && app.examRevealed) rateExam('good');
     } else if (app.tab === 'practice' && app.practiceMode === 'cards' && app.deck.length && !app.practiceSessionDone) {
       if (e.code === 'Space' && !onInteractive) { e.preventDefault(); flipCard(); }
+      else if (e.key === '1') gradePracticeFlashcard('review');
+      else if (e.key === '2') gradePracticeFlashcard('mastered');
       else if (e.key === 'ArrowRight') document.getElementById('fc-next').click();
       else if (e.key === 'ArrowLeft') document.getElementById('fc-prev').click();
     } else if (app.tab === 'gaudeamus' && app.activeWordKey && app.gaudLineGlossary[app.activeWordKey] && app.gaudLineGlossary[app.activeWordKey].mode === 'word') {
@@ -4118,6 +4711,8 @@
       const fresh = LatinState.loadState().state;
       const keepExamRevealed = app.examRevealed;
       Object.assign(app, fresh);
+      app.learnHideDict = false;
+      clearAllStageUndo();
       app.examRevealed = keepExamRevealed;
       syncControlsFromState();
       if (speechCtrl.getState().activeKind !== 'vocal') {
