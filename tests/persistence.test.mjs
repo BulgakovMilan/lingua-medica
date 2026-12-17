@@ -288,11 +288,54 @@ test('all 216 aphorism MP3s, 35 Gaudeamus spoken MP3s and 3 open-licensed vocal 
   }
 });
 
+test('persists Round 15/16 course micro-lessons, Sem 2 exercises, swipe tip & explicit onboarding replay with marks', () => {
+  const mem = LatinState.createMemoryStorage();
+  const base = LatinState.createDefaultState();
+  base.status = { '1': 'mastered', '2': 'review' };
+  base.onboardingDismissed = false; // explicit replay even though user has marks!
+  base.swipeHintDismissed = true;
+  base.courseSection = 'clinical';
+  base.courseLessonId = '5.4';
+  base.courseStepDone = { 'c-1.1-s1': true, 'c-5.4-s1': true, 'm-5.4': true };
+  base.courseLessonMastered = { '1.1': true, '5.4': true, '6.3': true };
+  base.courseMastered = { 'krc-01': true, 'prx-01': true };
+  base.courseErrors = { 'krc-03': true, 'prx-08': true };
+
+  assert.equal(LatinState.saveState(base, mem).ok, true);
+  const reloaded = LatinState.loadState(mem).state;
+  assert.equal(reloaded.onboardingDismissed, false, 'Explicit onboarding replay must persist even when status has marks');
+  assert.equal(reloaded.swipeHintDismissed, true);
+  assert.equal(reloaded.courseSection, 'clinical');
+  assert.equal(reloaded.courseLessonId, '5.4');
+  assert.deepEqual(reloaded.courseStepDone, { 'c-1.1-s1': true, 'c-5.4-s1': true, 'm-5.4': true });
+  assert.deepEqual(reloaded.courseLessonMastered, { '1.1': true, '5.4': true, '6.3': true });
+  assert.deepEqual(reloaded.courseMastered, { 'krc-01': true, 'prx-01': true });
+  assert.deepEqual(reloaded.courseErrors, { 'krc-03': true, 'prx-08': true });
+
+  // Export & import backup round-trip preserves all Round 15/16 fields AND accepts lesson-only backups
+  const bkp = LatinState.exportBackup(reloaded);
+  const mem2 = LatinState.createMemoryStorage();
+  const imp = LatinState.importBackup(bkp, mem2);
+  assert.equal(imp.ok, true);
+  assert.equal(imp.state.onboardingDismissed, false);
+  assert.equal(imp.state.courseLessonId, '5.4');
+  assert.deepEqual(imp.state.courseLessonMastered, { '1.1': true, '5.4': true, '6.3': true });
+  assert.deepEqual(imp.state.courseStepDone, { 'c-1.1-s1': true, 'c-5.4-s1': true, 'm-5.4': true });
+  assert.equal(imp.state.swipeHintDismissed, true);
+
+  // Course-lesson-only unwrapped backup must be accepted by importBackup
+  const lessonOnly = JSON.stringify({ courseLessonMastered: { '1.1': true }, courseStepDone: { 'c-1.1-s1': true } });
+  const impLessonOnly = LatinState.importBackup(lessonOnly, LatinState.createMemoryStorage());
+  assert.equal(impLessonOnly.ok, true);
+  assert.deepEqual(impLessonOnly.state.courseLessonMastered, { '1.1': true });
+});
+
 test('all JS scripts and inline boot script parse cleanly without syntax errors', () => {
   const jsFiles = [
     'js/icons.js', 'js/i18n.js', 'js/state.js', 'js/speech.js',
     'js/aphorisms-data.js', 'js/gaudeamus-data.js',
     'js/gaudeamus-glossary.js', 'js/gaudeamus-audio.js',
+    'js/course-lessons.js', 'js/course-sem2.js',
     'js/course-data.js', 'js/course.js', 'js/app.js', 'sw.js'
   ];
   for (const rel of jsFiles) {

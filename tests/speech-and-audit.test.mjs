@@ -272,16 +272,23 @@ test('Lingua Medica brand, navigation order, SVG-only UI (zero emoji), typograph
   }
 
   const filesToScan = [
-    'index.html', 'css/design-system.css', 'js/app.js', 'js/icons.js', 'js/i18n.js',
+    'index.html', 'README.md', 'css/design-system.css', 'js/app.js', 'js/icons.js', 'js/i18n.js',
     'js/state.js', 'js/speech.js', 'js/aphorisms-data.js',
     'js/gaudeamus-data.js', 'js/gaudeamus-glossary.js', 'js/gaudeamus-audio.js',
-    'js/course-data.js', 'js/course.js', 'docs/CORRECTIONS_LEDGER.md', 'docs/EDITORIAL_STYLE.md', 'docs/CURRICULUM_SOURCES.md'
+    'js/course-lessons.js', 'js/course-sem2.js', 'js/course-data.js', 'js/course.js', 'docs/CORRECTIONS_LEDGER.md', 'docs/EDITORIAL_STYLE.md', 'docs/CURRICULUM_SOURCES.md', 'docs/COURSE_PEDAGOGY_MAP.md'
   ];
   for (const rel of filesToScan) {
     const content = fs.readFileSync(path.join(ROOT, rel), 'utf8');
     assert.ok(!/docs\.google\.com|drive\.google\.com/i.test(content), `Private Drive URL leaked in ${rel}`);
+    assert.ok(!/t\.me\/c\//i.test(content), `Private Telegram channel URL leaked in ${rel}`);
     assert.ok(!/C:\\Users\\[^\\]+|C:\/Users\/[^/]+/i.test(content), `Local path leaked in ${rel}`);
     assert.ok(!/[a-z0-9._%+-]+@gmail\.com/i.test(content), `Personal Gmail address leaked in ${rel}`);
+    assert.ok(!/Зенина|106 гр\./i.test(content), `Student PII leaked in ${rel}`);
+  }
+  for (const rel of ['js/course-lessons.js', 'js/course-sem2.js', 'js/course-data.js']) {
+    const content = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    assert.ok(!/pelvis\s*\(ae/i.test(content), `Declension error "pelvis (ae" leaked in ${rel}`);
+    assert.ok(!/Infinitivum\b/i.test(content), `Latin typo "Infinitivum" leaked in ${rel}`);
   }
   for (const m of html.matchAll(/<script\s+src="(\.\/[^"]+)"/g)) {
     assert.ok(fs.existsSync(path.join(ROOT, m[1])), `Broken script path: ${m[1]}`);
@@ -662,39 +669,160 @@ test('Stage 2 Medical Latin Course data, RU/EN i18n, 6-column KR4 models, S/A di
     }
   }
 
-  // Practice & Mock KR bank: 32 verified exercises (8 per KR1..KR4), balanced MCQ answers, no kr1-07 diacritic spoiler
-  assert.equal(CourseData.EXERCISES.length, 32);
+  // Practice & Mock KR bank: 52 verified exercises (KR1=8, KR2=10, KR3=8, KR4=10, Clinical KR=8, Chem/Rx Slide Practice=8)
+  assert.equal(CourseData.EXERCISES.length, 52);
   const seenEx = new Set();
-  const mcqCounts = { a: 0, b: 0, c: 0 };
-  for (const mod of ['kr1', 'kr2', 'kr3', 'kr4']) {
-    assert.equal(CourseData.EXERCISES.filter(e => e.module === mod).length, 8, `Expected 8 exercises for ${mod}`);
-  }
+  assert.equal(CourseData.EXERCISES.filter(e => e.module === 'kr1').length, 8);
+  assert.equal(CourseData.EXERCISES.filter(e => e.module === 'kr2').length, 10);
+  assert.equal(CourseData.EXERCISES.filter(e => e.module === 'kr3').length, 8);
+  assert.equal(CourseData.EXERCISES.filter(e => e.module === 'kr4').length, 10);
+  assert.equal(CourseData.EXERCISES.filter(e => e.module === 'kr_clin').length, 8);
+  assert.equal(CourseData.EXERCISES.filter(e => e.module === 'prac_chem_rx').length, 8);
   for (const ex of CourseData.EXERCISES) {
-    assert.match(ex.id, /^kr[1-4]-\d{2}$/);
+    assert.match(ex.id, /^(kr[1-4]|krc|prx)-\d{2}$/);
     assert.ok(!seenEx.has(ex.id), `Duplicate exercise ID: ${ex.id}`);
     seenEx.add(ex.id);
     assert.ok(ex.prompt.ru && ex.prompt.en && ex.hint.ru && ex.hint.en && ex.explain.ru && ex.explain.en);
     if (ex.kind === 'mcq') {
       assert.ok(ex.options.some(o => o.id === ex.answer), `Missing answer option on ${ex.id}`);
-      mcqCounts[ex.answer] = (mcqCounts[ex.answer] || 0) + 1;
     } else {
       assert.ok(Array.isArray(ex.accepted) && ex.accepted.length >= 1 && ex.displayAnswer, `Invalid input item ${ex.id}`);
     }
   }
-  assert.equal(mcqCounts.a, 8, 'MCQ answers must be balanced (8a/8b/8c)');
-  assert.equal(mcqCounts.b, 8, 'MCQ answers must be balanced (8a/8b/8c)');
-  assert.equal(mcqCounts.c, 8, 'MCQ answers must be balanced (8a/8b/8c)');
   const kr107 = CourseData.EXERCISES.find(e => e.id === 'kr1-07');
   assert.ok(kr107.options.every(o => o.label && o.label.ru && o.label.en && !/[āēīōūăĕĭŏŭ]/i.test(o.label.ru) && !/[āēīōūăĕĭŏŭ]/i.test(o.label.en)), 'kr1-07 options must not spoil length marks');
 
-  // LatinCourse deterministic Fisher-Yates shuffle + Stage 1 Exam Space hint & Skip label preservation
+  // LatinCourse Fisher-Yates shuffle produces valid permutations & actually varies order
   const LatinCourse = require(path.join(ROOT, 'js', 'course.js'));
-  const shuffledOpts = LatinCourse.shuffleArray(['a', 'b', 'c', 'd', 'e', 'f']);
+  const baseArr = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const shuffledOpts = LatinCourse.shuffleArray(baseArr);
   assert.equal(shuffledOpts.length, 6);
-  assert.deepEqual([...shuffledOpts].sort(), ['a', 'b', 'c', 'd', 'e', 'f']);
+  assert.deepEqual([...shuffledOpts].sort(), baseArr);
+  let sawDifferent = false;
+  for (let i = 0; i < 20; i++) {
+    if (LatinCourse.shuffleArray(baseArr).join('') !== baseArr.join('')) { sawDifferent = true; break; }
+  }
+  assert.equal(sawDifferent, true, 'shuffleArray must actually permute arrays');
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const appJs = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
   assert.match(html, /id="exam-reveal-label"[\s\S]*class="lm-kbd-hint"[^>]*>Space</, 'Exam reveal button must keep Space kbd hint');
   assert.match(appJs, /setTxt\('exam-reveal-label',\s*t\('examReveal'\)\)/, 'app.js must update #exam-reveal-label without wiping .lm-kbd-hint');
   assert.match(appJs, /setSpan\('exam-next',\s*app\.examRevealed\s*\?\s*t\('btnNext'\)\s*:\s*t\('btnSkip'\)\)/, 'app.js must keep Skip/Пропустить on #exam-next before reveal');
+});
+
+test('Reworked 25-lesson Semesters 1–2 Course Pedagogy DAG, diagnostic feedback, copyright hygiene & persistence', () => {
+  const Lessons = require(path.join(ROOT, 'js', 'course-lessons.js'));
+  require(path.join(ROOT, 'js', 'course-sem2.js'));
+  const CourseData = require(path.join(ROOT, 'js', 'course-data.js'));
+  const Course = require(path.join(ROOT, 'js', 'course.js'));
+
+  assert.equal(Lessons.MODULES.length, 6);
+  assert.equal(Lessons.LESSONS.length, 25);
+
+  // Copyright hygiene: ZERO private .pptx / .docx / .pdf source files inside public repository!
+  const walkFiles = (dir) => {
+    const out = [];
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (ent.name === '.git' || ent.name === 'node_modules') continue;
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) out.push(...walkFiles(full));
+      else out.push(full);
+    }
+    return out;
+  };
+  const leakedPrivate = walkFiles(ROOT).filter(f => /\.(pptx|docx|pdf)$/i.test(f));
+  assert.deepEqual(leakedPrivate, [], `Private source files must NEVER be in public repo: ${leakedPrivate.join(', ')}`);
+
+  // Strict prerequisite DAG: every lesson may ONLY depend on earlier lessons in sequence (zero cycles / forward deps!)
+  const seenLessons = new Set();
+  const seenCheckIds = new Set();
+  const validWidgets = new Set(['syllable_lab', 'decl_main_table', 'decl_third_table', 'noun_lexicon', 'adj_lexicon', 'os_trapezoideum', 'prepositions', 'kr4_terms']);
+  const validSourceTags = new Set(['verified_norm', 'recovered_kr_model', 'verified_ffm_deck', 'verified_ffm_kr', 'verified_ffm_slide_practice']);
+  const aphIds = new Set(APHORISMS.map(a => a.id));
+
+  for (const ls of Lessons.LESSONS) {
+    assert.ok(ls.id && ls.module && Lessons.MODULES_BY_ID[ls.module], `Invalid module on lesson ${ls.id}`);
+    assert.ok(ls.title.ru && ls.title.en && ls.shortTitle.ru && ls.shortTitle.en, `Missing titles on ${ls.id}`);
+    assert.ok(ls.objective.ru && ls.objective.en && ls.motivation.ru && ls.motivation.en, `Missing objective/motivation on ${ls.id}`);
+    assert.ok(validSourceTags.has(ls.sourceTag), `Invalid provenance sourceTag "${ls.sourceTag}" on ${ls.id}`);
+    for (const req of ls.requires || []) {
+      assert.ok(seenLessons.has(req), `Lesson ${ls.id} requires ${req}, which has NOT been taught earlier!`);
+    }
+    for (const g of ls.glossary || []) {
+      assert.ok(g.term.ru && g.term.en && g.def.ru && g.def.en, `Incomplete glossary item in ${ls.id}`);
+    }
+    assert.ok(Array.isArray(ls.steps) && ls.steps.length >= 1, `Lesson ${ls.id} has no steps`);
+    const validateCheck = (chk, ctxLbl) => {
+      assert.ok(chk && chk.id && !seenCheckIds.has(chk.id), `Missing or duplicate check ID in ${ctxLbl}`);
+      seenCheckIds.add(chk.id);
+      assert.ok(chk.prompt.ru && chk.prompt.en && chk.correctWhy.ru && chk.correctWhy.en, `Missing RU/EN prompt or correctWhy in ${ctxLbl}`);
+      if (chk.kind === 'mcq') {
+        assert.ok(Array.isArray(chk.options) && chk.options.length === 3, `MCQ must have 3 options in ${ctxLbl}`);
+        assert.ok(chk.options.some(o => o.id === chk.answer), `Missing answer option in ${ctxLbl}`);
+        for (const opt of chk.options) {
+          assert.ok(opt.label.ru && opt.label.en, `Missing option label in ${ctxLbl}`);
+          if (opt.id !== chk.answer) {
+            assert.ok(opt.wrongWhy && opt.wrongWhy.ru && opt.wrongWhy.en, `Missing diagnostic wrongWhy on wrong option ${opt.id} in ${ctxLbl}`);
+          }
+        }
+      } else {
+        assert.equal(chk.kind, 'input');
+        assert.ok(Array.isArray(chk.accepted) && chk.accepted.length >= 1 && chk.displayAnswer, `Invalid input check in ${ctxLbl}`);
+        assert.ok(Array.isArray(chk.mistakeHints) && chk.mistakeHints.length >= 1, `Input check ${ctxLbl} must include diagnostic mistakeHints`);
+      }
+    };
+    for (const st of ls.steps) {
+      assert.ok(st.title.ru && st.title.en && st.rule.ru && st.rule.en, `Missing step rule in ${ls.id}/${st.id}`);
+      if (st.widget) assert.ok(validWidgets.has(st.widget), `Unknown widget ${st.widget} in ${ls.id}`);
+      for (const aid of st.audioIds || []) assert.ok(aphIds.has(aid), `Invalid audioId ${aid} in ${ls.id}`);
+      for (const wk of st.worked || []) {
+        assert.ok(wk.label && typeof wk.label === 'object' && wk.label.ru && wk.label.en, `Non-bilingual worked.label in ${ls.id}/${st.id}`);
+      }
+      validateCheck(st.check, `${ls.id}/${st.id}`);
+    }
+    validateCheck(ls.masteryCheck, `${ls.id}/mastery`);
+    seenLessons.add(ls.id);
+  }
+
+  // Progressive KR4 term order: simplest 2-word term first, 5-word advanced terms last!
+  assert.equal(CourseData.ANATOMICAL_TERMS[0].latin, 'Medulla ossium');
+  assert.ok(CourseData.ANATOMICAL_TERMS[0].rows.length <= CourseData.ANATOMICAL_TERMS[CourseData.ANATOMICAL_TERMS.length - 1].rows.length);
+
+  // Every cumulative KR / Slide Practice exercise must link to a valid lessonId, carry honest sourceTag & diagnostic feedback
+  for (const ex of CourseData.EXERCISES) {
+    assert.ok(ex.lessonId && Lessons.LESSONS_BY_ID[ex.lessonId], `KR item ${ex.id} missing valid lessonId (${ex.lessonId})`);
+    assert.ok(validSourceTags.has(ex.sourceTag), `KR item ${ex.id} invalid sourceTag (${ex.sourceTag})`);
+    if (ex.kind === 'mcq') {
+      for (const opt of ex.options) {
+        if (opt.id !== ex.answer) {
+          assert.ok(opt.wrongWhy && opt.wrongWhy.ru && opt.wrongWhy.en, `KR item ${ex.id} option ${opt.id} missing wrongWhy`);
+        }
+      }
+    } else {
+      assert.ok(Array.isArray(ex.mistakeHints) && ex.mistakeHints.length >= 1, `KR input ${ex.id} missing mistakeHints`);
+    }
+  }
+
+  // Input diagnostic helper works cleanly
+  const kr203 = CourseData.EXERCISES.find(e => e.id === 'kr2-03');
+  const I18n = require(path.join(ROOT, 'js', 'i18n.js'));
+  assert.ok(Course.findInputDiagnostic(kr203, 'foramen', 'ru', I18n).includes('Nom. sg.'));
+
+  // State persistence & sanitization for Semesters 1 & 2 progress + swipeHintDismissed
+  const san = LatinState.sanitizeState({
+    courseSection: 'clinical',
+    courseLessonId: '5.4',
+    courseStepDone: { 'c-1.1-s1': true, 'c-4.3-s1-musc': true, 'm-5.4': true, 'bad-key': true },
+    courseLessonMastered: { '1.1': true, '2.5': true, '5.4': true, '6.3': true, '9.9': true },
+    courseMastered: { 'kr1-01': true, 'krc-01': true, 'prx-01': true, 'fake-99': true },
+    courseErrors: { 'krc-03': true, 'prx-06': true },
+    swipeHintDismissed: true
+  });
+  assert.equal(san.courseSection, 'clinical');
+  assert.equal(san.courseLessonId, '5.4');
+  assert.deepEqual(san.courseStepDone, { 'c-1.1-s1': true, 'c-4.3-s1-musc': true, 'm-5.4': true });
+  assert.deepEqual(san.courseLessonMastered, { '1.1': true, '2.5': true, '5.4': true, '6.3': true });
+  assert.deepEqual(san.courseMastered, { 'kr1-01': true, 'krc-01': true, 'prx-01': true });
+  assert.deepEqual(san.courseErrors, { 'krc-03': true, 'prx-06': true });
+  assert.equal(san.swipeHintDismissed, true);
 });

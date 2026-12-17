@@ -24,7 +24,7 @@
   const VALID_GAUD_MODES = new Set(['read', 'hide-ru', 'train-la']);
   const VALID_GAUD_TRACK_MODES = new Set(['loc1917', 'caltech2024', 'leonhardt1902']);
   const VALID_LANGS = new Set(['ru', 'en']);
-  const VALID_COURSE_SECTIONS = new Set(['phonetics', 'nouns', 'adjectives', 'terms', 'practice']);
+  const VALID_COURSE_SECTIONS = new Set(['phonetics', 'nouns', 'adjectives', 'terms', 'clinical', 'chem_rx', 'practice']);
   const SEM1_BLOCKS = new Set(['1-20', '21-40', '41-60', '61-80', '81-100']);
   const SEM2_BLOCKS = new Set(['101-120', '121-140', '141-160', '161-180', '181-200', '201-216']);
   const VALID_RANGES = new Set([
@@ -89,11 +89,15 @@
       gaudWordTipSeen: false,
       onboardingDismissed: false,
       hideBarTipDismissed: false,
+      swipeHintDismissed: false,
       sidebarCollapsed: false,
       enBannerDismissed: false,
       lang: 'ru',
       showRuTranscription: true,
       courseSection: 'phonetics',
+      courseLessonId: '1.1',
+      courseStepDone: {},
+      courseLessonMastered: {},
       courseMastered: {},
       courseErrors: {},
       updatedAt: null
@@ -273,15 +277,21 @@
       gaudAutoScroll: typeof raw.gaudAutoScroll === 'boolean' ? raw.gaudAutoScroll : def.gaudAutoScroll,
       gaudTrackMode: VALID_GAUD_TRACK_MODES.has(raw.gaudTrackMode) ? raw.gaudTrackMode : def.gaudTrackMode,
       gaudWordTipSeen: typeof raw.gaudWordTipSeen === 'boolean' ? raw.gaudWordTipSeen : def.gaudWordTipSeen,
-      onboardingDismissed: typeof raw.onboardingDismissed === 'boolean' ? raw.onboardingDismissed : def.onboardingDismissed,
+      onboardingDismissed: typeof raw.onboardingDismissed === 'boolean'
+        ? raw.onboardingDismissed
+        : ((raw.status && Object.keys(raw.status).length > 0) || (raw.starred && Object.keys(raw.starred).length > 0) ? true : def.onboardingDismissed),
       hideBarTipDismissed: typeof raw.hideBarTipDismissed === 'boolean' ? raw.hideBarTipDismissed : def.hideBarTipDismissed,
+      swipeHintDismissed: typeof raw.swipeHintDismissed === 'boolean' ? raw.swipeHintDismissed : def.swipeHintDismissed,
       sidebarCollapsed: typeof raw.sidebarCollapsed === 'boolean' ? raw.sidebarCollapsed : def.sidebarCollapsed,
       enBannerDismissed: typeof raw.enBannerDismissed === 'boolean' ? raw.enBannerDismissed : def.enBannerDismissed,
       lang: VALID_LANGS.has(raw.lang) ? raw.lang : def.lang,
       showRuTranscription: typeof raw.showRuTranscription === 'boolean' ? raw.showRuTranscription : def.showRuTranscription,
       courseSection: VALID_COURSE_SECTIONS.has(raw.courseSection) ? raw.courseSection : def.courseSection,
-      courseMastered: sanitizeBoolMap(raw.courseMastered, /^kr[1-4]-\d{2}$/),
-      courseErrors: sanitizeBoolMap(raw.courseErrors, /^kr[1-4]-\d{2}$/),
+      courseLessonId: typeof raw.courseLessonId === 'string' && /^[1-6]\.[1-5]$/.test(raw.courseLessonId) ? raw.courseLessonId : def.courseLessonId,
+      courseStepDone: sanitizeBoolMap(raw.courseStepDone, /^(c-[1-6]\.[1-5]-s\d+(-[a-z]+)?|m-[1-6]\.[1-5])$/),
+      courseLessonMastered: sanitizeBoolMap(raw.courseLessonMastered, /^[1-6]\.[1-5]$/),
+      courseMastered: sanitizeBoolMap(raw.courseMastered, /^(kr[1-4]|krc|prx)-\d{2}$/),
+      courseErrors: sanitizeBoolMap(raw.courseErrors, /^(kr[1-4]|krc|prx)-\d{2}$/),
       updatedAt: typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? raw.updatedAt : null
     };
   }
@@ -378,7 +388,9 @@
       (candidate.starred && typeof candidate.starred === 'object') ||
       (candidate.gaudStanzaStatus && typeof candidate.gaudStanzaStatus === 'object') ||
       (candidate.reviewLog && typeof candidate.reviewLog === 'object') ||
-      (candidate.courseMastered && typeof candidate.courseMastered === 'object');
+      (candidate.courseMastered && typeof candidate.courseMastered === 'object') ||
+      (candidate.courseLessonMastered && typeof candidate.courseLessonMastered === 'object') ||
+      (candidate.courseStepDone && typeof candidate.courseStepDone === 'object');
     if (!isWrapped && !hasProgressKeys) {
       return { ok: false, error: 'Файл не содержит данных прогресса Lingua Medica.' };
     }

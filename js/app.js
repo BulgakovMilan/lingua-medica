@@ -65,10 +65,14 @@
     gaudWordTipSeen: !!s0.gaudWordTipSeen,
     onboardingDismissed: !!s0.onboardingDismissed,
     hideBarTipDismissed: !!s0.hideBarTipDismissed,
+    swipeHintDismissed: !!s0.swipeHintDismissed,
     sidebarCollapsed: !!s0.sidebarCollapsed,
     lang: s0.lang === 'en' ? 'en' : 'ru',
     showRuTranscription: s0.showRuTranscription !== false,
     courseSection: s0.courseSection || 'phonetics',
+    courseLessonId: s0.courseLessonId || '1.1',
+    courseStepDone: s0.courseStepDone || {},
+    courseLessonMastered: s0.courseLessonMastered || {},
     courseMastered: s0.courseMastered || {},
     courseErrors: s0.courseErrors || {},
     enBannerDismissed: !!s0.enBannerDismissed,
@@ -543,7 +547,7 @@
     setHtml('pmode-cards', `${ICO.svg('layers', 'lm-ico lm-ico-sm')}<span>Карточки</span>`);
     setHtml('pmode-tiles', `${ICO.svg('puzzle', 'lm-ico lm-ico-sm')}<span>Собрать</span>`);
     setHtml('pmode-type', `${ICO.svg('keyboard', 'lm-ico lm-ico-sm')}<span>Написать</span>`);
-    setHtml('fc-mark-review', `${ICO.svg('rotate-cw', 'lm-ico lm-ico-sm')}<span class="lm-grade-main">На повтор</span><span class="lm-grade-cue" aria-hidden="true">←</span>`);
+    setHtml('fc-mark-review', `<span class="lm-grade-cue" aria-hidden="true">←</span>${ICO.svg('rotate-cw', 'lm-ico lm-ico-sm')}<span class="lm-grade-main">На повтор</span>`);
     setHtml('fc-mark-mastered', `${ICO.svg('check', 'lm-ico lm-ico-sm')}<span class="lm-grade-main">Выучил</span><span class="lm-grade-cue" aria-hidden="true">→</span>`);
     setHtml('fc-speak-la', ICO.svg('volume-2', 'lm-ico'));
     setHtml('fc-audio-more-btn', ICO.svg('more-vertical', 'lm-ico'));
@@ -664,9 +668,11 @@
     if (mobTip) {
       const ttsBar = document.getElementById('tts-player-bar');
       const resBar = document.getElementById('resume-bar');
+      const onbEl = document.getElementById('onboarding-strip');
       const blockedByDock =
         (ttsBar && !ttsBar.classList.contains('hidden')) ||
-        (resBar && !resBar.classList.contains('hidden'));
+        (resBar && !resBar.classList.contains('hidden')) ||
+        (onbEl && !onbEl.classList.contains('hidden'));
       mobTip.classList.toggle('hidden', !eligible || blockedByDock);
     }
   }
@@ -1133,13 +1139,13 @@
       duePill.textContent = p.dueCount > 0 ? `${dueLbl} (${p.dueCount})` : dueLbl;
     }
 
-    // Show calm first-visit onboarding ONLY if 0 any marks, not dismissed, and card actions are visible
+    // Show calm onboarding if not dismissed and card actions are visible (respects explicit Replay Tips even after marks!)
     const onboardEl = document.getElementById('onboarding-strip');
     if (onboardEl) {
-      const hasAnyMark = Object.keys(app.status).length > 0 || Object.keys(app.starred).length > 0;
-      const showOnboard = !app.onboardingDismissed && !hasAnyMark && app.showCardActions;
+      const showOnboard = !app.onboardingDismissed && app.showCardActions;
       onboardEl.classList.toggle('hidden', !showOnboard);
       document.documentElement.dataset.hideOnboard = showOnboard ? '0' : '1';
+      syncHideBarTip();
     }
 
     const sem1Blocks = [
@@ -1313,6 +1319,7 @@
       : '';
 
     const hasChips = it.dict.length > 0 || (it.rules.length > 0 && !latinMasked) || (!!it.analogue && !ruMasked) || !!it.note;
+    const hasFooterRow = hasChips || latinMasked;
     const openSectionsCount = (dictOpen ? 1 : 0) + (rulesOpen ? 1 : 0) + (analogueOpen ? 1 : 0);
 
     return `
@@ -1361,13 +1368,10 @@
         `}
 
         ${latinMasked ? `
-          <div class="lm-hidden-la-row">
-            <button type="button" data-peek-latin="${it.id}" aria-expanded="false" class="lm-hidden-trigger">
-              <span style="display:inline-flex;align-items:center;gap:8px;">${ICO.svg('eye-off', 'lm-ico')}<span>${lblShowLa}</span></span>
-              ${ICO.svg('eye', 'lm-ico lm-ico-sm')}
-            </button>
-            ${buildLearnCardAudioHtml(it, popOpen, st, starred)}
-          </div>
+          <button type="button" data-peek-latin="${it.id}" aria-expanded="false" class="lm-hidden-trigger lm-hidden-la-trigger">
+            <span style="display:inline-flex;align-items:center;gap:8px;">${ICO.svg('eye-off', 'lm-ico')}<span>${lblShowLa}</span></span>
+            ${ICO.svg('eye', 'lm-ico lm-ico-sm')}
+          </button>
         ` : `
           <div class="lm-latin-box ${hideLatin ? 'has-rehide' : ''}">
             <div class="lm-latin-row">
@@ -1381,8 +1385,8 @@
           </div>
         `}
 
-        ${hasChips ? `
-          <div class="lm-card-chips">
+        ${hasFooterRow ? `
+          <div class="lm-card-chips${latinMasked ? ' has-masked-audio' : ''}">
             ${it.dict.length ? `
               <button type="button" data-toggle-drawer="dict:${it.id}" aria-expanded="${dictOpen}" class="lm-chip-toggle ${dictOpen ? 'is-open' : ''}">
                 <span class="lm-chip-pill">
@@ -1412,6 +1416,7 @@
                   <span class="lm-chip-chev" aria-hidden="true"></span>
                 </span>
               </button>` : ''}
+            ${latinMasked ? `<div class="lm-card-chips-audio">${buildLearnCardAudioHtml(it, popOpen, st, starred)}</div>` : ''}
           </div>
         ` : ''}
 
@@ -1673,8 +1678,17 @@
 
   let cancelFcSwipe = () => {};
   let cancelExamSwipe = () => {};
+  const isReducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function replayAnimClass(el, cls) {
+    if (!el || isReducedMotion()) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    const cleanup = () => el.classList.remove(cls);
+    el.addEventListener('animationend', cleanup, { once: true });
+  }
 
-  function renderFlashcard() {
+  function renderFlashcard(renderOpts) {
     cancelFcSwipe();
     closeStageAudioPopovers();
     const wrap = document.getElementById('flashcard-wrap');
@@ -1701,11 +1715,13 @@
     const surf = document.getElementById('fc-surface');
     if (surf) {
       surf.style.transform = '';
-      surf.classList.remove('is-dragging', 'is-swiping-left', 'is-swiping-right', 'is-fly-left', 'is-fly-right');
+      surf.style.opacity = '';
+      surf.classList.remove('is-dragging', 'is-flying', 'is-swiping-left', 'is-swiping-right', 'is-entering');
       const lb = document.getElementById('fc-swipe-left-badge');
       const rb = document.getElementById('fc-swipe-right-badge');
-      if (lb) lb.style.opacity = '0';
-      if (rb) rb.style.opacity = '0';
+      if (lb) { lb.style.opacity = '0'; lb.style.transform = 'scale(0.88)'; }
+      if (rb) { rb.style.opacity = '0'; rb.style.transform = 'scale(0.88)'; }
+      if (renderOpts && renderOpts.animateEnter) replayAnimClass(surf, 'is-entering');
     }
 
     document.getElementById('fc-num').textContent = '#' + item.id;
@@ -1730,12 +1746,12 @@
     if (undoBtn) undoBtn.classList.toggle('hidden', !app.lastPracticeUndo);
 
     const flipBtn = document.getElementById('fc-flip-btn');
-    if (flipBtn) flipBtn.textContent = app.cardFlipped ? 'Вопрос' : 'Ответ';
+    if (flipBtn) flipBtn.textContent = app.cardFlipped ? (app.lang === 'en' ? 'Prompt' : 'Вопрос') : (app.lang === 'en' ? 'Answer' : 'Ответ');
     const tapHint = document.getElementById('fc-tap-hint');
     if (tapHint) {
       tapHint.textContent = app.cardFlipped
-        ? 'Свайп ← На повтор · → Выучил · Нажмите — к вопросу'
-        : 'Нажмите — ответ · Свайп ← Повтор · → Выучил';
+        ? (app.lang === 'en' ? 'Tap for prompt' : 'Нажмите — к вопросу')
+        : (app.lang === 'en' ? 'Tap for answer' : 'Нажмите — ответ');
     }
 
     const showingLatin = (app.cardDir === 'rula' && app.cardFlipped) || (app.cardDir === 'laru' && !app.cardFlipped);
@@ -1771,6 +1787,9 @@
       ? item.dict.map(line => `<li>• ${escapeHtml(line)}</li>`).join('')
       : '<li style="color:var(--muted);">Словарные формы не указаны</li>';
     syncFlashcardDrawers(item);
+    if (renderOpts && renderOpts.animateFlip) {
+      replayAnimClass(document.getElementById('fc-flip-zone'), 'is-flip-pulse');
+    }
   }
 
   function gradePracticeFlashcard(targetStatus) {
@@ -1795,7 +1814,7 @@
       app.cardItemId = app.deck[app.cardIdx].id;
       app.cardFlipped = false;
       saveState();
-      renderFlashcard();
+      renderFlashcard({ animateEnter: true });
     }
     showToast(targetStatus === 'mastered' ? 'Отмечено: Выучил' : 'Отложено: На повтор', {
       actionLabel: 'Отменить',
@@ -2157,7 +2176,7 @@
     });
   }
 
-  function renderExam() {
+  function renderExam(renderOpts) {
     cancelExamSwipe();
     stopExamTimer();
     closeStageAudioPopovers();
@@ -2186,11 +2205,13 @@
     const surf = document.getElementById('exam-surface');
     if (surf) {
       surf.style.transform = '';
-      surf.classList.remove('is-revealed', 'is-dragging', 'is-swiping-left', 'is-swiping-right', 'is-fly-left', 'is-fly-right');
+      surf.style.opacity = '';
+      surf.classList.remove('is-revealed', 'is-dragging', 'is-flying', 'is-swiping-left', 'is-swiping-right', 'is-entering');
       const lb = document.getElementById('exam-swipe-left-badge');
       const rb = document.getElementById('exam-swipe-right-badge');
-      if (lb) lb.style.opacity = '0';
-      if (rb) rb.style.opacity = '0';
+      if (lb) { lb.style.opacity = '0'; lb.style.transform = 'scale(0.88)'; }
+      if (rb) { rb.style.opacity = '0'; rb.style.transform = 'scale(0.88)'; }
+      if (renderOpts && renderOpts.animateEnter) replayAnimClass(surf, 'is-entering');
     }
 
     document.getElementById('exam-num').textContent = '#' + item.id;
@@ -2209,6 +2230,11 @@
 
     const preHints = document.getElementById('exam-pre-hints');
     if (preHints) preHints.classList.remove('hidden');
+    const promptBlk = document.getElementById('exam-prompt-block');
+    if (promptBlk) {
+      promptBlk.setAttribute('role', 'button');
+      promptBlk.setAttribute('tabindex', '0');
+    }
     const ansPanel = document.getElementById('exam-answer-panel');
     if (ansPanel) ansPanel.classList.add('hidden');
     document.getElementById('exam-hints-box').classList.add('hidden');
@@ -2223,6 +2249,7 @@
   function revealExamAnswer(opts) {
     if (!app.deck.length || app.examRevealed) return;
     stopExamTimer();
+    if (!toastActionHandler) hideToast();
     app.examRevealed = true;
     const item = app.deck[app.examIdx];
 
@@ -2230,9 +2257,17 @@
     if (surf) surf.classList.add('is-revealed');
     const preHints = document.getElementById('exam-pre-hints');
     if (preHints) preHints.classList.add('hidden');
+    const promptBlk = document.getElementById('exam-prompt-block');
+    if (promptBlk) {
+      promptBlk.removeAttribute('role');
+      promptBlk.removeAttribute('tabindex');
+    }
     document.getElementById('exam-hints-box').classList.add('hidden');
     const ansPanel = document.getElementById('exam-answer-panel');
-    if (ansPanel) ansPanel.classList.remove('hidden');
+    if (ansPanel) {
+      ansPanel.classList.remove('hidden');
+      replayAnimClass(ansPanel, 'is-reveal-in');
+    }
 
     document.getElementById('exam-reveal-wrap').classList.add('hidden');
     document.getElementById('exam-answer-wrap').classList.remove('hidden');
@@ -2313,7 +2348,7 @@
     } else {
       app.examItemId = app.deck[app.examIdx] ? app.deck[app.examIdx].id : null;
       saveState();
-      renderExam();
+      renderExam({ animateEnter: true });
     }
     const toastLabels = { good: 'Оценка: Выучил', hard: 'Оценка: С паузой', again: 'Оценка: Не помню (повтор в круге)' };
     showToast(toastLabels[rating] || 'Оценка сохранена', {
@@ -2964,8 +2999,10 @@
 
   document.getElementById('btn-onboard-dismiss').addEventListener('click', () => {
     app.onboardingDismissed = true;
+    app.hideBarTipDismissed = true;
     document.getElementById('onboarding-strip').classList.add('hidden');
     document.documentElement.dataset.hideOnboard = '1';
+    syncHideBarTip();
     saveState();
     focusFirstLearnControl();
   });
@@ -3556,26 +3593,51 @@
     });
   });
 
-  // Reusable Quizlet-inspired horizontal swipe gesture with vertical-scroll, audio, clip & race protection
+  // Quizlet-grade dual-engine (native Touch + non-touch Pointer) horizontal card swipe
+  // Fixes Android Chrome / iOS Safari pointercancel & lostpointercapture while preserving vertical scroll & tap controls.
   function bindCardSwipe(surfaceEl, opts) {
     if (!surfaceEl) return { cancel: () => {} };
-    const viewportEl = surfaceEl.closest('.lm-swipe-viewport');
+    const HARD_INTERACTIVE_SEL = 'a, input, select, textarea, summary, details, .lm-card-audio-actions, .lm-popover';
+    const SOFT_BTN_SEL = 'button';
+    let activeSource = null; // null | 'touch' | 'pointer'
     let activeId = null;
     let startX = 0;
     let startY = 0;
-    let startT = 0;
+    let recentX = 0;
+    let recentT = 0;
+    let prevX = 0;
+    let prevT = 0;
     let mode = null; // null | 'swipe' | 'scroll'
+    let isBlocked = false;
+    let startedOnBtn = false;
     let lastDx = 0;
+    let lastDy = 0;
     let isFlying = false;
     let flyTimer = null;
-    const reducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    // Suppress accidental synthetic clicks on child buttons immediately after a real swipe
+    surfaceEl.addEventListener('click', e => {
+      if (Date.now() < app.suppressSwipeClickUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
+    const canInteract = typeof opts.canInteract === 'function' ? opts.canInteract : opts.canSwipe;
+    const canGrade = typeof opts.canSwipe === 'function' ? opts.canSwipe : () => true;
+
+    const setBadge = (el, opacity, scale) => {
+      if (!el) return;
+      el.style.opacity = String(opacity);
+      el.style.transform = `scale(${scale.toFixed(3)})`;
+    };
 
     const resetVisual = () => {
       surfaceEl.style.transform = '';
-      surfaceEl.classList.remove('is-dragging', 'is-swiping-left', 'is-swiping-right', 'is-fly-left', 'is-fly-right');
-      if (viewportEl) viewportEl.classList.remove('is-clipping');
-      if (opts.leftBadge) opts.leftBadge.style.opacity = '0';
-      if (opts.rightBadge) opts.rightBadge.style.opacity = '0';
+      surfaceEl.style.opacity = '';
+      surfaceEl.classList.remove('is-dragging', 'is-flying', 'is-swiping-left', 'is-swiping-right');
+      setBadge(opts.leftBadge, 0, 0.88);
+      setBadge(opts.rightBadge, 0, 0.88);
     };
 
     const cancel = () => {
@@ -3584,95 +3646,213 @@
         flyTimer = null;
       }
       isFlying = false;
+      activeSource = null;
       activeId = null;
       mode = null;
+      isBlocked = false;
+      startedOnBtn = false;
       lastDx = 0;
+      lastDy = 0;
       resetVisual();
     };
 
-    surfaceEl.addEventListener('pointerdown', e => {
-      if (isFlying || e.button > 0 || !opts.canSwipe()) return;
-      if (e.target && e.target.closest('button, a, input, select, textarea, summary, details, .lm-card-audio-actions, .lm-popover')) return;
-      activeId = e.pointerId;
-      startX = e.clientX;
-      startY = e.clientY;
-      startT = Date.now();
+    const beginDrag = (source, id, x, y, target) => {
+      if (isFlying || activeSource !== null || !canInteract()) return false;
+      if (target && target.closest && target.closest(HARD_INTERACTIVE_SEL)) return false;
+      const onBtn = !!(target && target.closest && target.closest(SOFT_BTN_SEL));
+      // For mouse/pen, never hijack button presses; on touch, allow deliberate horizontal swipes across in-card hint chips
+      if (onBtn && source !== 'touch') return false;
+      activeSource = source;
+      activeId = id;
+      startX = x;
+      startY = y;
+      recentX = x;
+      recentT = Date.now();
+      prevX = x;
+      prevT = recentT;
       mode = null;
+      isBlocked = !canGrade();
+      startedOnBtn = onBtn;
       lastDx = 0;
-    });
+      lastDy = 0;
+      return true;
+    };
 
-    surfaceEl.addEventListener('pointermove', e => {
-      if (isFlying || e.pointerId !== activeId) return;
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
+    const updateDrag = (x, y, nativeEvent) => {
+      const dx = x - startX;
+      const dy = y - startY;
       if (!mode) {
-        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-        if (Math.abs(dy) > Math.abs(dx) * 1.15) {
+        const minDist = startedOnBtn ? 14 : 8;
+        if (Math.hypot(dx, dy) < minDist) return;
+        // Favor horizontal swipe naturally for thumb arcs (~48°), preserve clear vertical scrolling & taps on buttons
+        const vRatio = startedOnBtn ? 0.85 : 1.18;
+        if (Math.abs(dy) > Math.abs(dx) * vRatio) {
           mode = 'scroll';
           return;
         }
         mode = 'swipe';
-        try { surfaceEl.setPointerCapture(e.pointerId); } catch (err) {}
+        surfaceEl.classList.remove('is-entering');
         surfaceEl.classList.add('is-dragging');
-        if (viewportEl) viewportEl.classList.add('is-clipping');
       }
       if (mode !== 'swipe') return;
-      lastDx = dx;
-      const clamped = Math.max(-160, Math.min(160, dx));
-      const rot = reducedMotion() ? 0 : clamped * 0.045;
-      surfaceEl.style.transform = `translate3d(${clamped}px, 0, 0) rotate(${rot.toFixed(2)}deg)`;
-      const prog = Math.min(1, Math.abs(dx) / 76);
-      surfaceEl.classList.toggle('is-swiping-right', dx > 16);
-      surfaceEl.classList.toggle('is-swiping-left', dx < -16);
-      if (opts.rightBadge) opts.rightBadge.style.opacity = dx > 16 ? prog.toFixed(2) : '0';
-      if (opts.leftBadge) opts.leftBadge.style.opacity = dx < -16 ? prog.toFixed(2) : '0';
-    });
+      if (nativeEvent && nativeEvent.cancelable) nativeEvent.preventDefault();
 
-    const endGesture = (e, cancelled) => {
-      if (e.pointerId !== activeId) return;
+      const now = Date.now();
+      if (now - recentT >= 45) {
+        prevX = recentX;
+        prevT = recentT;
+        recentX = x;
+        recentT = now;
+      }
+      lastDx = dx;
+      lastDy = dy;
+
+      if (isBlocked) {
+        // Gentle elastic rubber-band feedback for unrevealed Exam card (never grades before reveal!)
+        const damped = Math.sign(dx) * Math.min(22, Math.abs(dx) * 0.22);
+        surfaceEl.style.transform = `translate3d(${damped.toFixed(1)}px, 0, 0)`;
+        return;
+      }
+
+      const cardW = Math.max(240, surfaceEl.getBoundingClientRect().width || 340);
+      const maxDrag = Math.min(220, cardW * 0.62);
+      const clamped = Math.max(-maxDrag, Math.min(maxDrag, dx));
+      const yOff = Math.max(-14, Math.min(14, dy * 0.08));
+      const rot = isReducedMotion() ? 0 : Math.max(-7.5, Math.min(7.5, clamped * 0.042));
+      surfaceEl.style.transform = `translate3d(${clamped.toFixed(1)}px, ${yOff.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg)`;
+
+      const threshold = Math.min(92, Math.max(64, cardW * 0.24));
+      const prog = Math.min(1, Math.max(0, (Math.abs(dx) - 14) / Math.max(20, threshold - 14)));
+      surfaceEl.classList.toggle('is-swiping-right', dx > 14);
+      surfaceEl.classList.toggle('is-swiping-left', dx < -14);
+      setBadge(opts.rightBadge, dx > 14 ? Number(prog.toFixed(2)) : 0, 0.88 + 0.12 * prog);
+      setBadge(opts.leftBadge, dx < -14 ? Number(prog.toFixed(2)) : 0, 0.88 + 0.12 * prog);
+    };
+
+    const endDrag = (endX, cancelled) => {
       const wasSwipe = mode === 'swipe';
-      const dx = lastDx;
-      const dt = Math.max(1, Date.now() - startT);
-      const vel = Math.abs(dx) / dt;
+      const wasBlocked = isBlocked;
+      const dx = (typeof endX === 'number' && !cancelled) ? (endX - startX) : lastDx;
+      const dy = lastDy;
+      const now = Date.now();
+      const dt = Math.max(12, now - prevT);
+      const vel = Math.abs((typeof endX === 'number' ? endX : (startX + lastDx)) - prevX) / dt;
+
+      activeSource = null;
       activeId = null;
       mode = null;
+      isBlocked = false;
+      startedOnBtn = false;
       lastDx = 0;
+      lastDy = 0;
+
       if (!wasSwipe) return;
-      app.suppressSwipeClickUntil = Date.now() + 300;
+      app.suppressSwipeClickUntil = Date.now() + 140;
       surfaceEl.classList.remove('is-dragging');
-      const triggered = !cancelled && !isFlying && opts.canSwipe() && (Math.abs(dx) >= 72 || (Math.abs(dx) >= 48 && vel >= 0.35));
+
+      if (wasBlocked) {
+        resetVisual();
+        if (!cancelled && Math.abs(dx) >= 28 && typeof opts.onBlockedSwipe === 'function') {
+          opts.onBlockedSwipe();
+        }
+        return;
+      }
+
+      const cardW = Math.max(240, surfaceEl.getBoundingClientRect().width || 340);
+      const threshold = Math.min(92, Math.max(64, cardW * 0.24));
+      const triggered = !cancelled && !isFlying && canGrade() && (Math.abs(dx) >= threshold || (Math.abs(dx) >= 38 && vel >= 0.30));
+
       if (!triggered) {
         resetVisual();
         return;
       }
+
       const goRight = dx > 0;
       const expectedKey = typeof opts.getItemKey === 'function' ? opts.getItemKey() : null;
-      if (reducedMotion()) {
+      if (isReducedMotion()) {
         resetVisual();
         if (goRight) opts.onSwipeRight();
         else opts.onSwipeLeft();
       } else {
         isFlying = true;
-        if (viewportEl) viewportEl.classList.add('is-clipping');
-        surfaceEl.style.transform = '';
-        surfaceEl.classList.add(goRight ? 'is-fly-right' : 'is-fly-left');
+        const flyDist = Math.round(cardW * 1.18 + 48);
+        const yOff = Math.max(-18, Math.min(18, dy * 0.12));
+        surfaceEl.classList.add('is-flying');
+        void surfaceEl.offsetWidth;
+        surfaceEl.style.transform = `translate3d(${goRight ? flyDist : -flyDist}px, ${yOff.toFixed(1)}px, 0) rotate(${goRight ? 10 : -10}deg)`;
+        surfaceEl.style.opacity = '0';
         flyTimer = setTimeout(() => {
           flyTimer = null;
           if (!isFlying) return;
           isFlying = false;
           resetVisual();
-          if (!opts.canSwipe()) return;
+          if (!canGrade()) return;
           if (expectedKey !== null && typeof opts.getItemKey === 'function' && opts.getItemKey() !== expectedKey) return;
           if (goRight) opts.onSwipeRight();
           else opts.onSwipeLeft();
-        }, 155);
+        }, 215);
       }
     };
-    surfaceEl.addEventListener('pointerup', e => endGesture(e, false));
-    surfaceEl.addEventListener('pointercancel', e => endGesture(e, true));
-    surfaceEl.addEventListener('lostpointercapture', e => {
-      if (mode === 'swipe' && e.pointerId === activeId) endGesture(e, true);
+
+    // --- Native Touch Engine (Android Chrome, Samsung Internet, iOS Safari, Tablets) ---
+    const findTouch = (list, id) => {
+      if (!list) return null;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].identifier === id) return list[i];
+      }
+      return null;
+    };
+
+    surfaceEl.addEventListener('touchstart', e => {
+      if (!e.touches || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      beginDrag('touch', t.identifier, t.clientX, t.clientY, e.target);
+    }, { passive: true });
+
+    surfaceEl.addEventListener('touchmove', e => {
+      if (activeSource !== 'touch' || isFlying) return;
+      if (e.touches && e.touches.length > 1) {
+        endDrag(null, true);
+        return;
+      }
+      const t = findTouch(e.touches, activeId);
+      if (!t) return;
+      updateDrag(t.clientX, t.clientY, e);
+    }, { passive: false });
+
+    const onTouchFinish = (e, cancelled) => {
+      if (activeSource !== 'touch') return;
+      const t = findTouch(e.changedTouches, activeId);
+      if (!t) return;
+      endDrag(t.clientX, cancelled);
+    };
+    window.addEventListener('touchend', e => onTouchFinish(e, false), { passive: true });
+    window.addEventListener('touchcancel', e => onTouchFinish(e, true), { passive: true });
+
+    // --- Mouse & Pen Pointer Engine (Desktop & Stylus; touch ignored to prevent double-handling) ---
+    surfaceEl.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'touch' || e.button > 0) return;
+      beginDrag('pointer', e.pointerId, e.clientX, e.clientY, e.target);
     });
+
+    window.addEventListener('pointermove', e => {
+      if (activeSource !== 'pointer' || e.pointerId !== activeId || isFlying) return;
+      updateDrag(e.clientX, e.clientY, null);
+    });
+
+    window.addEventListener('pointerup', e => {
+      if (activeSource !== 'pointer' || e.pointerId !== activeId) return;
+      endDrag(e.clientX, false);
+    });
+
+    window.addEventListener('pointercancel', e => {
+      if (activeSource !== 'pointer' || e.pointerId !== activeId) return;
+      endDrag(null, true);
+    });
+    window.addEventListener('blur', () => {
+      if (activeSource !== null) cancel();
+    });
+
     return { cancel };
   }
 
@@ -3688,7 +3868,7 @@
   const flipCard = () => {
     if (!app.deck.length) return;
     app.cardFlipped = !app.cardFlipped;
-    renderFlashcard();
+    renderFlashcard({ animateFlip: true });
     const showingLatin = (app.cardDir === 'rula' && app.cardFlipped) || (app.cardDir === 'laru' && !app.cardFlipped);
     if (showingLatin && app.autoSpeak) speechCtrl.playAphorism(app.deck[app.cardIdx], false);
   };
@@ -3709,8 +3889,8 @@
     getItemKey: () => app.deck[app.cardIdx] ? `${app.cardIdx}:${app.deck[app.cardIdx].id}` : null,
     leftBadge: document.getElementById('fc-swipe-left-badge'),
     rightBadge: document.getElementById('fc-swipe-right-badge'),
-    onSwipeLeft: () => gradePracticeFlashcard('review'),
-    onSwipeRight: () => gradePracticeFlashcard('mastered')
+    onSwipeLeft: () => { dismissSwipeHintQuietly(); gradePracticeFlashcard('review'); },
+    onSwipeRight: () => { dismissSwipeHintQuietly(); gradePracticeFlashcard('mastered'); }
   }).cancel;
 
   document.getElementById('fc-flip-btn').addEventListener('click', flipCard);
@@ -3937,13 +4117,28 @@
     app.examOptsOpen = !app.examOptsOpen;
     syncExamOptsExpanded();
   });
+  document.getElementById('exam-surface').addEventListener('click', e => {
+    if (Date.now() < app.suppressSwipeClickUntil) return;
+    if (app.examRevealed || app.examSessionDone || !app.deck.length) return;
+    if (e.target && e.target.closest('button, a, input, select, textarea, summary, details, .lm-card-audio-actions, .lm-popover')) return;
+    revealExamAnswer();
+  });
+  document.getElementById('exam-prompt-block').addEventListener('keydown', e => {
+    if (app.examRevealed || app.examSessionDone || !app.deck.length) return;
+    if (e.key === 'Enter' || e.code === 'Space') {
+      e.preventDefault();
+      revealExamAnswer();
+    }
+  });
   cancelExamSwipe = bindCardSwipe(document.getElementById('exam-surface'), {
+    canInteract: () => app.tab === 'exam' && app.deck.length > 0 && !app.examSessionDone && !app.examAudioPopOpen,
     canSwipe: () => app.tab === 'exam' && app.deck.length > 0 && !app.examSessionDone && app.examRevealed && !app.examAudioPopOpen,
+    onBlockedSwipe: () => showToast(app.lang === 'en' ? 'Reveal the answer first (tap card or Show Answer)' : 'Сначала откройте ответ — нажмите на карточку или «Показать ответ»'),
     getItemKey: () => app.deck[app.examIdx] ? `${app.examIdx}:${app.deck[app.examIdx].id}` : null,
     leftBadge: document.getElementById('exam-swipe-left-badge'),
     rightBadge: document.getElementById('exam-swipe-right-badge'),
-    onSwipeLeft: () => rateExam('again'),
-    onSwipeRight: () => rateExam('good')
+    onSwipeLeft: () => { dismissSwipeHintQuietly(); rateExam('again'); },
+    onSwipeRight: () => { dismissSwipeHintQuietly(); rateExam('good'); }
   }).cancel;
   document.getElementById('exam-undo-btn').addEventListener('click', undoLastExamGrade);
   document.getElementById('exam-chip-dict').addEventListener('click', () => {
@@ -4577,11 +4772,17 @@
       app.lang = res.state.lang === 'en' ? 'en' : 'ru';
       app.showRuTranscription = res.state.showRuTranscription !== false;
       app.courseSection = res.state.courseSection || 'phonetics';
+      app.courseLessonId = res.state.courseLessonId || '1.1';
+      app.courseStepDone = res.state.courseStepDone || {};
+      app.courseLessonMastered = res.state.courseLessonMastered || {};
       app.courseMastered = res.state.courseMastered || {};
       app.courseErrors = res.state.courseErrors || {};
       app.enBannerDismissed = !!res.state.enBannerDismissed;
+      app.swipeHintDismissed = !!res.state.swipeHintDismissed;
+      syncSwipeTips();
       clearAllStageUndo();
-      if (courseCtrl && courseCtrl.resetDrill) courseCtrl.resetDrill();
+      if (courseCtrl && courseCtrl.resetSession) courseCtrl.resetSession();
+      else if (courseCtrl && courseCtrl.resetDrill) courseCtrl.resetDrill();
       app.storagePersistent = res.persistent;
       applyLanguageAndTranscription();
       syncControlsFromState();
@@ -4613,10 +4814,15 @@
     app.reviewLog = {};
     app.streak = 0;
     app.gaudStanzaStatus = {};
+    app.courseSection = 'phonetics';
+    app.courseLessonId = '1.1';
+    app.courseStepDone = {};
+    app.courseLessonMastered = {};
     app.courseMastered = {};
     app.courseErrors = {};
     app.sessionWrongIds = [];
-    if (courseCtrl && courseCtrl.resetDrill) courseCtrl.resetDrill();
+    if (courseCtrl && courseCtrl.resetSession) courseCtrl.resetSession();
+    else if (courseCtrl && courseCtrl.resetDrill) courseCtrl.resetDrill();
     saveState();
     updateStats();
     rebuildDeck({ preservePosition: false });
@@ -4795,8 +5001,11 @@
       Object.assign(app, fresh);
       app.learnHideDict = false;
       app.enBannerDismissed = !!fresh.enBannerDismissed;
+      app.swipeHintDismissed = !!fresh.swipeHintDismissed;
+      syncSwipeTips();
       clearAllStageUndo();
-      if (courseCtrl && courseCtrl.resetDrill) courseCtrl.resetDrill();
+      if (courseCtrl && courseCtrl.resetSession) courseCtrl.resetSession();
+      else if (courseCtrl && courseCtrl.resetDrill) courseCtrl.resetDrill();
       app.examRevealed = keepExamRevealed;
       applyLanguageAndTranscription();
       syncControlsFromState();
@@ -4858,20 +5067,67 @@
     syncHideBarTip();
   }
 
-  // Register Service Worker cleanly on http(s) origins
+  // Register Service Worker cleanly on http(s) origins and request update check
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js').then(reg => {
+        if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
+      }).catch(() => {});
     });
   }
 
-  // --- Stage 2: Bilingual RU/EN Interface, Optional RU Transcription & Semester Course ---
+  // --- Stage 2+: Bilingual RU/EN Interface, Optional RU Transcription & Structured Course ---
   const I18N = window.LatinI18n;
+
+  function syncSwipeTips() {
+    const hide = !!app.swipeHintDismissed;
+    document.documentElement.dataset.hideSwipeTip = hide ? '1' : '0';
+    ['fc-swipe-tip', 'exam-swipe-tip'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('hidden', hide);
+    });
+  }
+
+  function dismissSwipeHintQuietly() {
+    if (!app.swipeHintDismissed) {
+      app.swipeHintDismissed = true;
+      saveState();
+    }
+    syncSwipeTips();
+  }
+
+  document.querySelectorAll('[data-dismiss-swipe-tip]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      dismissSwipeHintQuietly();
+    });
+  });
+
+  const replayTipsBtn = document.getElementById('btn-replay-tips');
+  if (replayTipsBtn) {
+    replayTipsBtn.addEventListener('click', () => {
+      app.onboardingDismissed = false;
+      app.hideBarTipDismissed = false;
+      app.swipeHintDismissed = false;
+      delete document.documentElement.dataset.hideOnboard;
+      delete document.documentElement.dataset.hideBarTip;
+      syncSwipeTips();
+      updateStats();
+      saveState();
+      closeModal(settingsModal);
+      showToast(app.lang === 'en' ? 'Interface tips restored' : 'Подсказки интерфейса снова показаны');
+    });
+  }
+
   const courseCtrl = window.LatinCourse ? window.LatinCourse.createCourseController({
     getApp: () => app,
     saveState,
     formatLatinText,
     formatTranscription,
+    getAphorismById: id => APHORISMS.find(x => x.id === id) || null,
+    playAphorismById: id => {
+      const it = APHORISMS.find(x => x.id === id);
+      if (it) speechCtrl.playAphorism(it, false);
+    },
     jumpToAphorisms: (sem, targetTab) => {
       if (sem) applySemester(sem, false);
       setTab(targetTab || 'learn', true);
@@ -5019,8 +5275,26 @@
     setSelTxt('#exam-chip-note .lm-chip-pill > span:first-child', lang === 'en' ? 'Note' : 'Примечание');
     setSelTxt('#exam-hint-letters .lm-chip-pill > span:last-child', t('btnFirstLetters'));
     setSelTxt('#exam-hint-dict .lm-chip-pill > span:last-child', t('btnDict'));
-    setSelTxt('#exam-answer-panel .lm-surface-hint', lang === 'en' ? 'Swipe ← Forgot · → Mastered · or rate below' : 'Свайп ← Не помню · → Выучил · или оцените ниже');
-    setTxt('fc-tap-hint', lang === 'en' ? 'Tap — answer · Swipe ← Review · → Mastered' : 'Нажмите — ответ · Свайп ← Повтор · → Выучил');
+    setTxt('fc-tap-hint', app.cardFlipped
+      ? (lang === 'en' ? 'Tap for prompt' : 'Нажмите — к вопросу')
+      : (lang === 'en' ? 'Tap for answer' : 'Нажмите — ответ'));
+    setTxt('exam-tap-hint', lang === 'en' ? 'Tap to reveal' : 'Нажмите — ответ');
+    const fcSwipeTip = document.getElementById('fc-swipe-tip-txt');
+    if (fcSwipeTip) {
+      fcSwipeTip.innerHTML = lang === 'en'
+        ? 'Swipe card: <strong>← review</strong>, <strong>→ mastered</strong> · or tap buttons below'
+        : 'Свайп карточки: <strong>← на повтор</strong>, <strong>→ выучил</strong> · или кнопки ниже';
+    }
+    const exSwipeTip = document.getElementById('exam-swipe-tip-txt');
+    if (exSwipeTip) {
+      exSwipeTip.innerHTML = lang === 'en'
+        ? 'After reveal: swipe <strong>← forgot</strong>, <strong>→ mastered</strong> (or rate below)'
+        : 'После ответа: свайп <strong>← не помню</strong>, <strong>→ выучил</strong> (или кнопки ниже)';
+    }
+    document.querySelectorAll('[data-dismiss-swipe-tip]').forEach(b => {
+      b.textContent = lang === 'en' ? 'Got it' : 'Понятно';
+    });
+    syncSwipeTips();
     setTxt('fc-swipe-left-badge', t('btnReview'));
     setTxt('fc-swipe-right-badge', t('btnMastered'));
     setTxt('exam-swipe-left-badge', t('examAgain'));
@@ -5062,7 +5336,10 @@
       const bkP = setSections[3].nextElementSibling;
       if (bkP && bkP.tagName === 'P') bkP.textContent = t('settingBackupHint');
     }
-    if (setSections[4]) setSections[4].textContent = t('settingResetHead');
+    if (setSections[4]) setSections[4].textContent = t('settingReplayTipsHead');
+    if (setSections[5]) setSections[5].textContent = t('settingResetHead');
+    setTxt('set-replay-tips-hint', t('settingReplayTipsHint'));
+    setTxt('btn-replay-tips', t('settingReplayTipsBtn'));
     setSpan('btn-export-progress', lang === 'en' ? 'Export JSON' : 'Экспорт JSON');
     setSpan('btn-import-progress', lang === 'en' ? 'Import JSON' : 'Импорт JSON');
     setSelTxt('#set-show-card-actions + span', t('optShowActions'));
@@ -5077,6 +5354,9 @@
     setTxt('btn-save-settings', t('settingDoneBtn'));
 
     // Legacy Phonetics Rules section headers
+    setTxt('phon-legacy-summary', lang === 'en'
+      ? 'Reading rules reference, pronunciation traditions & audio examples'
+      : 'Справочник правил чтения, традиции произношения и аудиопримеры');
     setTxt('phon-rules-title', lang === 'en' ? 'Medical Latin Reading Rules (Audio Examples)' : 'Правила чтения медицинской латыни');
     const phonIntro = document.getElementById('phon-rules-intro');
     if (phonIntro) {
@@ -5128,8 +5408,8 @@
     const obSub = document.querySelector('#onboarding-strip .lm-onboarding-sub');
     if (obSub) {
       obSub.innerHTML = lang === 'en'
-        ? 'Learn → Trainer → Exam · Hide mark buttons — <span class="lm-ob-where-mob">in “⋯”</span><span class="lm-ob-where-desk">in “Card View” on the left</span><span class="lm-ob-where-desk-col">in “Panel → Card View”</span>'
-        : 'Учить → Тренажёр → Зачёт · Скрыть кнопки — <span class="lm-ob-where-mob">в «⋯»</span><span class="lm-ob-where-desk">в «Вид карточек» слева</span><span class="lm-ob-where-desk-col">в «Панель → Вид карточек»</span>';
+        ? 'Header: <strong>RU / EN</strong>, dark theme &amp; settings · Hide Latin/Translation — <span class="lm-ob-where-mob">at the bottom bar</span><span class="lm-ob-where-desk">in the left panel</span><span class="lm-ob-where-desk-col">in “Panel”</span>'
+        : 'В шапке: <strong>RU / EN</strong>, тёмная тема и настройки · Скрыть перевод/латынь — <span class="lm-ob-where-mob">внизу экрана</span><span class="lm-ob-where-desk">в панели слева</span><span class="lm-ob-where-desk-col">в кнопке «Панель»</span>';
     }
     const obOk = document.getElementById('btn-onboard-dismiss');
     if (obOk) obOk.textContent = lang === 'en' ? 'Got it' : 'Понятно';

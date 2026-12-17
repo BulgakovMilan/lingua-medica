@@ -39,40 +39,113 @@
     return out;
   }
 
+  function findInputDiagnostic(item, rawVal, lang, I18N) {
+    const cleaned = normLatinInput(rawVal);
+    if (Array.isArray(item.mistakeHints)) {
+      for (const mh of item.mistakeHints) {
+        if (normLatinInput(mh.match) === cleaned) {
+          return I18N.pick(mh.why, lang);
+        }
+      }
+    }
+    return '';
+  }
+
   function createCourseController(ctx) {
     const DATA = global.LatinCourseData;
+    const CURR = global.LatinCourseLessons;
     const I18N = global.LatinI18n;
     const ICO = global.LM_ICONS;
     const fmtLatin = ctx.formatLatinText || esc;
     const fmtTr = ctx.formatTranscription || esc;
 
+    const initSec = ctx.getApp().courseSection || 'phonetics';
     const ui = {
+      activeSem: (initSec === 'clinical' || initSec === 'chem_rx') ? 2 : 1,
       sylIdx: 0,
-      sylStep: 4, // 1=syllables, 2=numbers, 3=quantity, 4=full stress
-      declView: 'main', // 'main' | 'third'
-      nounFilter: 'all', // 'all' | '12' | '3cons' | '3mix' | '4irreg'
+      sylStep: 1, // Start at Step 1 (self-test) instead of spoiling Step 4 immediately!
+      declView: 'main',
+      nounFilter: 'all',
       nounHideAns: false,
-      nounPeeked: {}, // keyed by stable n.nom
+      nounPeeked: {},
       osHideForms: false,
-      osPeeked: {}, // keyed by case name r.c
+      osPeeked: {},
       termIdx: 0,
       termSelfTest: false,
-      termPeeked: {}, // keyed by `${term.id}:${rowIdx}`
-      // Practice / Mock KR runner state
-      drillMode: 'all', // 'all' | 'kr1' | 'kr2' | 'kr3' | 'kr4' | 'errors' | 'mock'
+      termPeeked: {},
+      // Embedded micro-lesson check states (ephemeral per session; mastery persists in state!)
+      checkShuffled: {},  // check.id -> shuffled options array
+      checkHintOpen: {},  // check.id -> boolean
+      checkAttempt: {},   // check.id -> { ok, chosen, why }
+      // Cumulative KR1–KR4 / Mock KR runner state
+      drillMode: 'all',
       drillQueue: [],
       drillIdx: 0,
-      drillAnswered: null, // { ok: boolean, chosen: string }
+      drillAnswered: null,
       drillHintOpen: false,
-      shuffledOptions: {}, // q.id -> shuffled options array (stable per drill session!)
-      mockResults: {}, // q.id -> boolean
-      mockAnswers: {}, // q.id -> { ok, chosen } (locks submitted Mock KR answers!)
+      shuffledOptions: {},
+      mockResults: {},
+      mockAnswers: {},
       mockDone: false
     };
 
     const getLang = () => (ctx.getApp().lang === 'en' ? 'en' : 'ru');
     const L = (obj) => I18N.pick(obj, getLang());
     const T = (key) => I18N.t(key, getLang());
+
+    function getSourceBadge(tag, lang) {
+      if (tag === 'verified_ffm_deck') {
+        return lang === 'en' ? 'FFM MSU deck' : 'По презентации ФФМ МГУ';
+      }
+      if (tag === 'verified_ffm_kr') {
+        return lang === 'en' ? 'FFM KR format' : 'Подтв. формат КР ФФМ';
+      }
+      if (tag === 'verified_ffm_slide_practice') {
+        return lang === 'en' ? 'Slide practice' : 'Практикум по слайдам';
+      }
+      if (tag === 'recovered_kr_model') {
+        return lang === 'en' ? 'KR study format' : 'Формат карточек КР';
+      }
+      if (tag === 'practice_synth') {
+        return lang === 'en' ? 'Practice drill' : 'Учебная практика';
+      }
+      return lang === 'en' ? 'Verified medical Latin' : 'Норма медлатыни';
+    }
+
+    function getActiveLessonForSection(sec) {
+      const app = ctx.getApp();
+      const mod = CURR && CURR.MODULES_BY_ID[sec];
+      if (!mod) return null;
+      const curId = app.courseLessonId;
+      if (curId && mod.lessonIds.includes(curId) && CURR.LESSONS_BY_ID[curId]) {
+        return CURR.LESSONS_BY_ID[curId];
+      }
+      // Pick first unmastered lesson in this module, or first lesson if all mastered
+      const firstUnmastered = mod.lessonIds.find(id => !(app.courseLessonMastered && app.courseLessonMastered[id]));
+      const pickId = firstUnmastered || mod.lessonIds[0];
+      return CURR.LESSONS_BY_ID[pickId] || null;
+    }
+
+    function findCheckById(checkId) {
+      if (!CURR) return null;
+      for (const ls of CURR.LESSONS) {
+        for (const st of ls.steps) {
+          if (st.check && st.check.id === checkId) return { lesson: ls, check: st.check, isMastery: false };
+        }
+        if (ls.masteryCheck && ls.masteryCheck.id === checkId) {
+          return { lesson: ls, check: ls.masteryCheck, isMastery: true };
+        }
+      }
+      return null;
+    }
+
+    function getShuffledCheckOptions(check) {
+      if (!check || check.kind !== 'mcq') return [];
+      if (!ui.checkShuffled[check.id]) {
+        ui.checkShuffled[check.id] = shuffleArray(check.options || []);
+      }
+      return ui.checkShuffled[check.id];
+    }
 
     function getExercisesForMode(mode) {
       const app = ctx.getApp();
@@ -93,7 +166,7 @@
         }
         return picks;
       }
-      if (mode === 'kr1' || mode === 'kr2' || mode === 'kr3' || mode === 'kr4') {
+      if (mode === 'kr1' || mode === 'kr2' || mode === 'kr3' || mode === 'kr4' || mode === 'kr_clin' || mode === 'prac_chem_rx') {
         return all.filter(ex => ex.module === mode);
       }
       return all.slice();
@@ -122,6 +195,19 @@
       ui.mockDone = false;
     }
 
+    function resetSession() {
+      const app = ctx.getApp();
+      const sec = app.courseSection || 'phonetics';
+      ui.activeSem = (sec === 'clinical' || sec === 'chem_rx') ? 2 : 1;
+      ui.checkShuffled = {};
+      ui.checkHintOpen = {};
+      ui.checkAttempt = {};
+      ui.nounPeeked = {};
+      ui.osPeeked = {};
+      ui.termPeeked = {};
+      resetDrill(ui.activeSem === 2 ? 'kr_clin' : 'all');
+    }
+
     function ensureQueue() {
       if (!ui.drillQueue.length && ui.drillMode !== 'errors') {
         ui.drillQueue = getExercisesForMode(ui.drillMode);
@@ -136,6 +222,10 @@
       }
       return ui.drillAnswered;
     }
+
+    // =========================================================================
+    // EMBEDDED INTERACTIVE WIDGETS (Only placed AFTER concepts are taught!)
+    // =========================================================================
 
     function renderDiagramSvg(term) {
       const d = term.diagram;
@@ -213,7 +303,7 @@
       `;
     }
 
-    function renderPhoneticsSection() {
+    function renderSyllableLabWidget() {
       const lang = getLang();
       const item = DATA.SYLLABLE_LAB[ui.sylIdx] || DATA.SYLLABLE_LAB[0];
       const total = item.syllables.length;
@@ -222,7 +312,7 @@
 
       const pillsHtml = DATA.SYLLABLE_LAB.map((w, idx) => `
         <button type="button" data-course-syl="${idx}" class="lm-pill${idx === ui.sylIdx ? ' is-active' : ''}" aria-pressed="${idx === ui.sylIdx}">
-          ${fmtLatin(w.word)}
+          ${esc(stripAllLatinMarks(w.word))}
         </button>
       `).join('');
 
@@ -233,15 +323,11 @@
         const showNum = step >= 2;
         const showQty = step >= 3 && isPaen;
         const showStress = step >= 4 && isStressed;
-        // Prevent spoiling stress/quantity on early self-test steps 1–3!
         let displaySylHtml = '';
-        if (step >= 4) {
-          displaySylHtml = fmtLatin(syl);
-        } else if (step === 3 && isPaen) {
-          displaySylHtml = fmtLatin(stripAcuteOnly(syl));
-        } else {
-          displaySylHtml = esc(stripAllLatinMarks(syl));
-        }
+        if (step >= 4) displaySylHtml = fmtLatin(syl);
+        else if (step === 3 && isPaen) displaySylHtml = fmtLatin(stripAcuteOnly(syl));
+        else displaySylHtml = esc(stripAllLatinMarks(syl));
+
         const qtyLabel = item.paenQuantity === 'long'
           ? (lang === 'en' ? '— long' : '— долгий')
           : (lang === 'en' ? '˘ short' : '˘ краткий');
@@ -254,38 +340,29 @@
           <div class="${cls}">
             ${showStress ? `<span class="lm-syl-accent-tag">${lang === 'en' ? 'STRESS' : 'УДАРЕНИЕ'}</span>` : ''}
             <span class="lm-syl-text font-latin">${displaySylHtml}</span>
-            ${showNum ? `<span class="lm-syl-num">${fromEnd}${isPaen ? (lang === 'en' ? ' (paen.)' : ' (предп.)') : ''}</span>` : ''}
+            ${showNum ? `<span class="lm-syl-num">${fromEnd}${isPaen ? (lang === 'en' ? ' (2nd)' : ' (предп.)') : ''}</span>` : ''}
             ${showQty ? `<span class="lm-syl-qty">${esc(qtyLabel)}</span>` : ''}
           </div>
         `;
       }).join('');
 
-      const titleHtml = step >= 4
-        ? fmtLatin(item.marked)
-        : esc(stripAllLatinMarks(item.word));
-
+      const titleHtml = step >= 4 ? fmtLatin(item.marked) : esc(stripAllLatinMarks(item.word));
       const stepBtns = [
         [1, lang === 'en' ? '1. Syllables' : '1. Слоги'],
-        [2, lang === 'en' ? '2. Number' : '2. Счёт'],
-        [3, lang === 'en' ? '3. Length' : '3. Долгота'],
+        [2, lang === 'en' ? '2. Count' : '2. Счёт'],
+        [3, lang === 'en' ? '3. Quantity' : '3. Долгота'],
         [4, lang === 'en' ? '4. Stress' : '4. Ударение']
       ].map(([s, lbl]) => `
         <button type="button" data-course-syl-step="${s}" class="lm-seg${step === s ? ' is-active' : ''}" aria-pressed="${step === s}">${esc(lbl)}</button>
       `).join('');
 
       return `
-        <div class="lm-panel lm-course-card">
-          <div class="lm-course-head-row">
-            <div>
-              <h3 class="lm-course-sec-title">${lang === 'en' ? 'Syllable, Quantity & Stress Lab' : 'Схема слогов, долготы и ударения'}</h3>
-              <p class="lm-course-sec-sub">${lang === 'en' ? 'Count from the end (3 ← 2 ← 1). Penultimate long → stressed; short → stress shifts to 3rd.' : 'Нумерация с конца (3 ← 2 ← 1). 2-й слог долгий → ударный; краткий → ударение на 3-й.'}</p>
-            </div>
+        <div class="lm-lesson-widget">
+          <div class="lm-widget-head">
+            <strong>${lang === 'en' ? 'Interactive Stress Lab (14 anatomical words)' : 'Интерактивная лаборатория ударения (14 терминов)'}</strong>
+            <span class="lm-widget-sub">${lang === 'en' ? 'Try to predict stress on Step 1, then reveal Steps 2 → 3 → 4.' : 'Попробуйте угадать ударение на Шаге 1, затем открывайте шаги 2 → 3 → 4.'}</span>
           </div>
-
-          <div class="lm-course-word-pills" data-scroll-key="syl-pills" role="group" aria-label="${lang === 'en' ? 'Select anatomical word' : 'Выберите анатомический термин'}">
-            ${pillsHtml}
-          </div>
-
+          <div class="lm-course-word-pills" data-scroll-key="syl-pills" role="group" aria-label="${lang === 'en' ? 'Select word' : 'Выберите слово'}">${pillsHtml}</div>
           <div class="lm-syl-stage">
             <div class="lm-syl-word-head">
               <div>
@@ -297,27 +374,56 @@
               </div>
               ${step >= 3 ? `<span class="lm-sem-tag">${esc(L(item.ruleBadge))}</span>` : ''}
             </div>
-
             <div class="lm-syl-boxes">${boxesHtml}</div>
-
             <div class="lm-syl-steps-bar">
-              <div class="lm-seg-group" role="group" aria-label="${lang === 'en' ? 'Analysis step' : 'Шаг разбора'}">
-                ${stepBtns}
-              </div>
+              <div class="lm-seg-group" role="group" aria-label="${lang === 'en' ? 'Analysis step' : 'Шаг разбора'}">${stepBtns}</div>
             </div>
-
-            ${step >= 3 ? `<div class="lm-course-explain">${esc(L(item.explain))}</div>` : `<div class="lm-course-explain is-muted">${lang === 'en' ? 'Advance to steps 3–4 to check vowel length and stress placement.' : 'Переключите на шаг 3–4, чтобы проверить правило долготы и место ударения.'}</div>`}
+            ${step >= 3
+              ? `<div class="lm-course-explain">${esc(L(item.explain))}</div>`
+              : `<div class="lm-course-explain is-muted">${lang === 'en' ? 'Predict whether the 2nd syllable from the end is long or short, then click Step 3 and Step 4 to check.' : 'Определите сами, долгий ли 2-й слог с конца, затем нажмите Шаг 3 и Шаг 4 для проверки.'}</div>`}
           </div>
         </div>
       `;
     }
 
-    function renderNounsSection() {
+    function renderDeclMainTableWidget() {
       const lang = getLang();
-      const tbl = ui.declView === 'third' ? DATA.DECLENSION_III : DATA.DECLENSIONS_MAIN;
+      const tbl = DATA.DECLENSIONS_MAIN;
       const headHtml = tbl.headers.map(h => `<th>${esc(L(h))}</th>`).join('');
       const rowsHtml = tbl.rows.map(r => `<tr>${r.map((c, i) => i === 0 ? `<th>${esc(L(c))}</th>` : `<td class="font-latin">${esc(L(c))}</td>`).join('')}</tr>`).join('');
+      return `
+        <details class="lm-details lm-lesson-disclosure">
+          <summary>${lang === 'en' ? 'Full reference table: all 10 case endings for Declensions I, II, IV, V' : 'Полная справочная таблица всех падежей I, II, IV и V склонений'}</summary>
+          <div class="lm-table-scroll" style="margin-top:8px;">
+            <table class="lm-course-table">
+              <thead><tr>${headHtml}</tr></thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </details>
+      `;
+    }
 
+    function renderDeclThirdTableWidget() {
+      const lang = getLang();
+      const tbl = DATA.DECLENSION_III;
+      const headHtml = tbl.headers.map(h => `<th>${esc(L(h))}</th>`).join('');
+      const rowsHtml = tbl.rows.map(r => `<tr>${r.map((c, i) => i === 0 ? `<th>${esc(L(c))}</th>` : `<td class="font-latin">${esc(L(c))}</td>`).join('')}</tr>`).join('');
+      return `
+        <details class="lm-details lm-lesson-disclosure">
+          <summary>${lang === 'en' ? 'Full reference table: all 10 cases of Declension III (3 subtypes)' : 'Полная справочная таблица всех падежей III склонения (3 подтипа)'}</summary>
+          <div class="lm-table-scroll" style="margin-top:8px;">
+            <table class="lm-course-table">
+              <thead><tr>${headHtml}</tr></thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </details>
+      `;
+    }
+
+    function renderNounLexiconWidget() {
+      const lang = getLang();
       const filteredNouns = DATA.NOUN_LEXICON.filter(n => {
         if (ui.nounFilter === '12') return n.decl === 'I' || n.decl === 'II';
         if (ui.nounFilter === '3cons') return n.decl === 'III' && n.thirdType === 'cons';
@@ -326,8 +432,8 @@
         return true;
       });
 
-      const nounCardsHtml = filteredNouns.map((n) => {
-        const key = n.nom; // Stable key independent of filter index!
+      const nounCardsHtml = filteredNouns.map(n => {
+        const key = n.nom;
         const hidden = ui.nounHideAns && !ui.nounPeeked[key];
         const thirdBadge = n.thirdType === 'cons' ? (lang === 'en' ? 'III cons.' : 'III согл.')
           : n.thirdType === 'mixed' ? (lang === 'en' ? 'III mixed' : 'III смеш.')
@@ -369,57 +475,24 @@
       `).join('');
 
       return `
-        <div class="lm-panel lm-course-card">
-          <div class="lm-course-head-row">
-            <div>
-              <h3 class="lm-course-sec-title">${lang === 'en' ? 'Nouns: Declensions I–V & III Subtypes' : 'Существительные: склонения I–V и подтипы III склонения'}</h3>
-              <p class="lm-course-sec-sub">${lang === 'en' ? 'Determine declension strictly by Gen. sg. (-ae I, -i II, -is III, -us IV, -ei V); stem = Gen. sg. minus ending.' : 'Склонение определяйте строго по Gen. sg. (-ae I, -i II, -is III, -us IV, -ei V); основа = Gen. sg. без окончания.'}</p>
+        <details class="lm-details lm-lesson-disclosure" open>
+          <summary>${lang === 'en' ? '18 Core Anatomical Nouns — Self-Test (Gen. sg., stem, declension)' : '18 базовых существительных КР2 — самопроверка словарных форм'}</summary>
+          <div style="margin-top:10px;">
+            <div class="lm-course-head-row" style="margin-bottom:8px;">
+              <div class="lm-course-word-pills" data-scroll-key="noun-pills" style="margin-bottom:0;">${filterBtns}</div>
+              <button type="button" data-course-noun-hide="1" class="lm-btn ${ui.nounHideAns ? 'lm-btn-primary' : 'lm-btn-surface'}" aria-pressed="${ui.nounHideAns}">
+                ${ICO.svg(ui.nounHideAns ? 'eye' : 'eye-off', 'lm-ico lm-ico-sm')}
+                <span>${ui.nounHideAns ? (lang === 'en' ? 'Show all' : 'Показать все') : (lang === 'en' ? 'Self-test' : 'Самопроверка')}</span>
+              </button>
             </div>
-            <div class="lm-seg-group" role="group" aria-label="${lang === 'en' ? 'Declension table' : 'Таблица склонений'}">
-              <button type="button" data-course-decl-view="main" class="lm-seg${ui.declView === 'main' ? ' is-active' : ''}" aria-pressed="${ui.declView === 'main'}">I · II · IV · V</button>
-              <button type="button" data-course-decl-view="third" class="lm-seg${ui.declView === 'third' ? ' is-active' : ''}" aria-pressed="${ui.declView === 'third'}">${lang === 'en' ? 'Decl. III subtypes' : 'III склонение'}</button>
-            </div>
+            <div class="lm-lex-grid">${nounCardsHtml}</div>
           </div>
-
-          <div class="lm-table-scroll">
-            <table class="lm-course-table">
-              <thead><tr>${headHtml}</tr></thead>
-              <tbody>${rowsHtml}</tbody>
-            </table>
-          </div>
-
-          <div class="lm-course-callout">
-            <strong>${lang === 'en' ? 'Three classic KR2 traps:' : 'Три главные ловушки КР2:'}</strong>
-            <ul>
-              <li>${lang === 'en' ? '<strong>-us is ambiguous:</strong> bulbus, i m (II) · corpus, ŏris n (III cons.) · arcus, us m (IV). Never guess without Gen. sg.!' : '<strong>Ловушка на -us:</strong> bulbus, i m (II) · corpus, ŏris n (III согл.) · arcus, us m (IV). Без Gen. sg. склонение угадывать нельзя!'}</li>
-              <li>${lang === 'en' ? '<strong>III mixed rules:</strong> parisyllabic -is/-es (canalis, pubes) OR ≥2 consonants before -is (dens → dentis, phalanx → phalangis, os → ossis) → Abl. sg. -e, Gen. pl. <strong>-ium</strong>.' : '<strong>III смешанный:</strong> равносложные на -is/-es (canalis, pubes) ИЛИ ≥2 согласных перед -is (dens → dentis, phalanx → phalangis, os → ossis) → Abl. sg. -e, но Gen. pl. <strong>-ium</strong>.'}</li>
-              <li>${lang === 'en' ? '<strong>vas, vasis n (heteroclite):</strong> Decl. III in singular (vas, vasis), but <strong>Decl. II in plural</strong> (vasa, vasōrum, vasis). Distinguish <strong>os, ossis n</strong> (bone) from <strong>ōs, ōris n</strong> (mouth).' : '<strong>vas, vasis n (гетероклит):</strong> в ед. ч. III скл. (vas, vasis), а <strong>во мн. ч. — II скл.</strong> (vasa, vasōrum, vasis). Не путайте <strong>os, ossis n</strong> (кость) и <strong>ōs, ōris n</strong> (рот).'}</li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="lm-panel lm-course-card">
-          <div class="lm-course-head-row">
-            <div>
-              <h3 class="lm-course-sec-title">${lang === 'en' ? 'Core Anatomical Dictionary Forms (Self-Test)' : 'Словарные формы: тренировка Gen. sg., рода и основы'}</h3>
-              <p class="lm-course-sec-sub">${lang === 'en' ? 'All 18 core anatomical nouns with tap-to-reveal self-test.' : '18 базовых анатомических существительных с поштучным самораскрытием.'}</p>
-            </div>
-            <button type="button" data-course-noun-hide="1" class="lm-btn ${ui.nounHideAns ? 'lm-btn-primary' : 'lm-btn-surface'}" aria-pressed="${ui.nounHideAns}">
-              ${ICO.svg(ui.nounHideAns ? 'eye' : 'eye-off', 'lm-ico lm-ico-sm')}
-              <span>${ui.nounHideAns ? (lang === 'en' ? 'Show all' : 'Показать все') : (lang === 'en' ? 'Self-test' : 'Самопроверка')}</span>
-            </button>
-          </div>
-
-          <div class="lm-course-word-pills" data-scroll-key="noun-pills">${filterBtns}</div>
-          <div class="lm-lex-grid">${nounCardsHtml}</div>
-        </div>
+        </details>
       `;
     }
 
-    function renderAdjectivesSection() {
+    function renderAdjLexiconWidget() {
       const lang = getLang();
-      const os = DATA.PHRASE_DECLENSION_OS_TRAPEZOIDEUM;
-
       const lexRows = DATA.ADJECTIVE_LEXICON.map(a => `
         <tr>
           <td class="font-latin"><strong>${esc(a.dict)}</strong></td>
@@ -430,53 +503,10 @@
           <td class="font-latin">${esc(a.example)}</td>
         </tr>
       `).join('');
-
-      const osRows = os.rows.map(r => {
-        const peeked = !!ui.osPeeked[r.c];
-        const hideSg = ui.osHideForms && r.c !== 'Nom.' && !peeked;
-        const hidePl = ui.osHideForms && !peeked;
-        const revealBtn = `<button type="button" data-course-os-peek="${esc(r.c)}" aria-expanded="false" class="lm-tbl-reveal">${ICO.svg('eye', 'lm-ico lm-ico-sm')}<span>${lang === 'en' ? 'Reveal' : 'Показать'}</span></button>`;
-        return `
-          <tr>
-            <th>${esc(r.c)}</th>
-            <td class="font-latin">${hideSg ? revealBtn : esc(r.sg)}</td>
-            <td class="font-latin">${hidePl ? revealBtn : esc(r.pl)}</td>
-          </tr>
-        `;
-      }).join('');
-
-      const agreeHtml = DATA.AGREEMENT_EXAMPLES.map(ex => `
-        <div class="lm-lex-card">
-          <div class="lm-lex-top">
-            <strong class="font-latin lm-lex-nom">${esc(ex.latin)}</strong>
-            <span class="lm-lex-meaning">${esc(lang === 'en' ? `${ex.en} (${ex.ru})` : ex.ru)}</span>
-          </div>
-          <div class="lm-lex-note">${esc(L(ex.note))}</div>
-        </div>
-      `).join('');
-
       return `
-        <div class="lm-panel lm-course-card">
-          <h3 class="lm-course-sec-title">${lang === 'en' ? 'Adjective Groups I–II & Comparative Degree' : 'Прилагательные I–II групп и сравнительная степень'}</h3>
-          <div class="lm-adj-tiers">
-            <div class="lm-adj-tier">
-              <div class="lm-adj-tier-badge">${lang === 'en' ? 'Group I' : 'I группа'}</div>
-              <div class="font-latin lm-adj-tier-pat">-us (m), -a (f), -um (n)<br/>-er, -(e)ra, -(e)rum</div>
-              <p>${lang === 'en' ? 'Declines like Decl. II (m/n) and Decl. I (f). Examples: rotundus, caecus, trapezoideus, externus.' : 'Склоняются по II (m/n) и I (f) склонениям. Примеры: rotundus, caecus, trapezoideus, externus.'}</p>
-            </div>
-            <div class="lm-adj-tier">
-              <div class="lm-adj-tier-badge">${lang === 'en' ? 'Group II' : 'II группа'}</div>
-              <div class="font-latin lm-adj-tier-pat">3: -er, -is, -e · 2: -is, -e<br/>1: -x / -ns / -ps (triceps)</div>
-              <p>${lang === 'en' ? 'Declines by <strong>III vowel</strong>: Abl. sg. <strong>-i</strong>, Nom./Acc. pl. n <strong>-ia</strong> (m/f <strong>-es</strong>), Gen. pl. <strong>-ium</strong>.' : 'Склоняются по <strong>III гласному</strong>: Abl. sg. <strong>-i</strong>, Nom./Acc. pl. n <strong>-ia</strong> (m/f <strong>-es</strong>), Gen. pl. <strong>-ium</strong>.'}</p>
-            </div>
-            <div class="lm-adj-tier is-warn">
-              <div class="lm-adj-tier-badge">${lang === 'en' ? 'Comparative (TRAP!)' : 'Сравнит. степень (ЛОВУШКА!)'}</div>
-              <div class="font-latin lm-adj-tier-pat">-ior (m/f), -ius (n)<br/>Gen. sg. -iōris</div>
-              <p>${lang === 'en' ? 'Declines by <strong>III CONSONANT</strong> (NOT vowel!): Abl. sg. <strong>-e</strong>, Nom. pl. n <strong>-a</strong>, Gen. pl. <strong>-um</strong> (anterior, posterior, superior, inferior, major, minor).' : 'Склоняются по <strong>III СОГЛАСНОМУ</strong> (не гласному!): Abl. sg. <strong>-e</strong>, Nom. pl. n <strong>-a</strong>, Gen. pl. <strong>-um</strong> (anterior, posterior, superior, inferior, major, minor).'}</p>
-            </div>
-          </div>
-
-          <div class="lm-table-scroll" style="margin-top:12px;">
+        <details class="lm-details lm-lesson-disclosure">
+          <summary>${lang === 'en' ? 'Reference list: 12 high-yield anatomical adjectives (Groups I–II & comparatives)' : 'Справочник 12 базовых анатомических прилагательных (I–II гр. и сравн. ст.)'}</summary>
+          <div class="lm-table-scroll" style="margin-top:8px;">
             <table class="lm-course-table">
               <thead>
                 <tr>
@@ -491,17 +521,36 @@
               <tbody>${lexRows}</tbody>
             </table>
           </div>
-        </div>
+        </details>
+      `;
+    }
 
-        <div class="lm-panel lm-course-card">
-          <div class="lm-course-head-row">
+    function renderOsTrapezoideumWidget() {
+      const lang = getLang();
+      const os = DATA.PHRASE_DECLENSION_OS_TRAPEZOIDEUM;
+      const osRows = os.rows.map(r => {
+        const peeked = !!ui.osPeeked[r.c];
+        const hideSg = ui.osHideForms && r.c !== 'Nom.' && !peeked;
+        const hidePl = ui.osHideForms && !peeked;
+        const revealBtn = `<button type="button" data-course-os-peek="${esc(r.c)}" aria-expanded="false" class="lm-tbl-reveal">${ICO.svg('eye', 'lm-ico lm-ico-sm')}<span>${lang === 'en' ? 'Reveal' : 'Показать'}</span></button>`;
+        return `
+          <tr>
+            <th>${esc(r.c)}</th>
+            <td class="font-latin">${hideSg ? revealBtn : esc(r.sg)}</td>
+            <td class="font-latin">${hidePl ? revealBtn : esc(r.pl)}</td>
+          </tr>
+        `;
+      }).join('');
+      return `
+        <div class="lm-lesson-widget">
+          <div class="lm-course-head-row" style="margin-bottom:8px;">
             <div>
-              <h3 class="lm-course-sec-title">${lang === 'en' ? 'Full Phrase Declension: os trapezoideum' : 'Полное склонение словосочетания: os trapezoideum'}</h3>
-              <p class="lm-course-sec-sub">${esc(L(os.meta))}</p>
+              <strong style="font-size:14px;">${lang === 'en' ? 'Interactive Phrase Table: os trapezoideum' : 'Интерактивное склонение: os trapezoideum'}</strong>
+              <div class="lm-widget-sub">${esc(L(os.meta))}</div>
             </div>
             <button type="button" data-course-os-hide="1" class="lm-btn ${ui.osHideForms ? 'lm-btn-primary' : 'lm-btn-surface'}" aria-pressed="${ui.osHideForms}">
               ${ICO.svg(ui.osHideForms ? 'eye' : 'eye-off', 'lm-ico lm-ico-sm')}
-              <span>${ui.osHideForms ? (lang === 'en' ? 'Show all cases' : 'Показать все') : (lang === 'en' ? 'Self-test' : 'Самопроверка')}</span>
+              <span>${ui.osHideForms ? (lang === 'en' ? 'Show all' : 'Показать все') : (lang === 'en' ? 'Self-test' : 'Самопроверка')}</span>
             </button>
           </div>
           <div class="lm-table-scroll">
@@ -517,21 +566,33 @@
             </table>
           </div>
         </div>
-
-        <div class="lm-panel lm-course-card">
-          <h3 class="lm-course-sec-title">${lang === 'en' ? 'Worked Agreement Models (Noun + Adjective)' : 'Разобранные модели согласования (существительное + прилагательное)'}</h3>
-          <div class="lm-lex-grid">${agreeHtml}</div>
-        </div>
       `;
     }
 
-    function renderTermsSection() {
+    function renderPrepositionsWidget() {
+      const prepCards = DATA.PREPOSITIONS.map(grp => `
+        <div class="lm-prep-card is-${esc(grp.tone)}">
+          <div class="lm-prep-head">${esc(L(grp.caseLabel))}</div>
+          <ul class="lm-prep-list">
+            ${grp.items.map(it => `
+              <li>
+                <strong class="font-latin">${esc(it.prep)}</strong> — ${esc(L(it.meaning))}
+                <span class="lm-prep-ex font-latin">(${esc(it.ex)})</span>
+              </li>
+            `).join('')}
+          </ul>
+        </div>
+      `).join('');
+      return `<div class="lm-prep-grid" style="margin-top:10px;">${prepCards}</div>`;
+    }
+
+    function renderKr4TermsWidget() {
       const lang = getLang();
       const term = DATA.ANATOMICAL_TERMS[ui.termIdx] || DATA.ANATOMICAL_TERMS[0];
 
       const termPills = DATA.ANATOMICAL_TERMS.map((tm, idx) => `
         <button type="button" data-course-term="${idx}" class="lm-pill${idx === ui.termIdx ? ' is-active' : ''}" aria-pressed="${idx === ui.termIdx}">
-          ${esc(tm.latin)}
+          ${idx + 1}. ${esc(tm.latin)}
         </button>
       `).join('');
 
@@ -588,36 +649,20 @@
         `;
       }).join('');
 
-      const prepCards = DATA.PREPOSITIONS.map(grp => `
-        <div class="lm-prep-card is-${esc(grp.tone)}">
-          <div class="lm-prep-head">${esc(L(grp.caseLabel))}</div>
-          <ul class="lm-prep-list">
-            ${grp.items.map(it => `
-              <li>
-                <strong class="font-latin">${esc(it.prep)}</strong> — ${esc(L(it.meaning))}
-                <span class="lm-prep-ex font-latin">(${esc(it.ex)})</span>
-              </li>
-            `).join('')}
-          </ul>
-        </div>
-      `).join('');
-
       return `
-        <div class="lm-panel lm-course-card">
-          <div class="lm-course-head-row">
+        <div class="lm-lesson-widget">
+          <div class="lm-course-head-row" style="margin-bottom:8px;">
             <div>
-              <h3 class="lm-course-sec-title">${lang === 'en' ? '6-Column Term Analysis & S/A Diagrams' : 'Структура термина: 6 колонок и схема S/A'}</h3>
-              <p class="lm-course-sec-sub">${lang === 'en' ? '1. Word · 2. Dict. form · 3. Stem · 4. Decl. & III type · 5. Case/Num/Gen · 6. S/A tree' : '1. Слово · 2. Словарь · 3. Основа · 4. Скл. и тип III · 5. Форма · 6. Схема S/A'}</p>
+              <strong style="font-size:14px;">${lang === 'en' ? 'Progressive 6-Column Lab (1 → 8: simple to complex)' : 'Практикум 6 колонок (от простого 1 → к сложному 8)'}</strong>
+              <div class="lm-widget-sub">${lang === 'en' ? 'Study columns 1–6, then switch on Self-test to check yourself.' : 'Изучите колонки 1–6, затем включите «Самопроверка».'}</div>
             </div>
             <button type="button" data-course-term-test="1" class="lm-btn ${ui.termSelfTest ? 'lm-btn-primary' : 'lm-btn-surface'}" aria-pressed="${ui.termSelfTest}">
               ${ICO.svg(ui.termSelfTest ? 'eye' : 'eye-off', 'lm-ico lm-ico-sm')}
-              <span>${ui.termSelfTest ? (lang === 'en' ? 'Show all rows' : 'Показать все') : (lang === 'en' ? 'Self-test (2–5)' : 'Самопроверка (2–5)')}</span>
+              <span>${ui.termSelfTest ? (lang === 'en' ? 'Show all' : 'Показать все') : (lang === 'en' ? 'Self-test (2–5)' : 'Самопроверка (2–5)')}</span>
             </button>
           </div>
 
-          <div class="lm-course-word-pills" data-scroll-key="term-pills" role="group" aria-label="${lang === 'en' ? 'Select anatomical term' : 'Выберите анатомический термин'}">
-            ${termPills}
-          </div>
+          <div class="lm-course-word-pills" data-scroll-key="term-pills" role="group" aria-label="${lang === 'en' ? 'Select anatomical term' : 'Выберите анатомический термин'}">${termPills}</div>
 
           <div class="lm-kr4-banner">
             <span class="lm-id-tag">${esc(L(term.badge))}</span>
@@ -625,13 +670,11 @@
             <p class="lm-kr4-trans">${esc(lang === 'en' ? `${term.en} · RU: ${term.ru}` : `${term.ru} · EN: ${term.en}`)}</p>
           </div>
 
-          <!-- Column 6: Interactive S/A Dependency Diagram (scrollable on narrow phones to keep text legible!) -->
           <div class="lm-diag-wrap">
             <div class="lm-diag-title">${lang === 'en' ? 'Column 6 — S/A Dependency Diagram' : 'Колонка 6 — Схема зависимостей S/A'}</div>
             <div class="lm-diag-scroll">${renderDiagramSvg(term)}</div>
           </div>
 
-          <!-- Columns 1–5 (Desktop/Tablet Table + Mobile Stacked Rows) -->
           <div class="lm-table-scroll lm-kr4-desk-table">
             <table class="lm-course-table">
               <thead>
@@ -650,14 +693,284 @@
 
           <div class="lm-course-explain">${esc(L(term.note))}</div>
         </div>
+      `;
+    }
 
-        <div class="lm-panel lm-course-card">
-          <h3 class="lm-course-sec-title">${lang === 'en' ? 'Prepositions & Case Government' : 'Предлоги и падежное управление'}</h3>
-          <div class="lm-prep-grid">${prepCards}</div>
+    function renderWidget(name) {
+      if (name === 'syllable_lab') return renderSyllableLabWidget();
+      if (name === 'decl_main_table') return renderDeclMainTableWidget();
+      if (name === 'decl_third_table') return renderDeclThirdTableWidget();
+      if (name === 'noun_lexicon') return renderNounLexiconWidget();
+      if (name === 'adj_lexicon') return renderAdjLexiconWidget();
+      if (name === 'os_trapezoideum') return renderOsTrapezoideumWidget();
+      if (name === 'prepositions') return renderPrepositionsWidget();
+      if (name === 'kr4_terms') return renderKr4TermsWidget();
+      return '';
+    }
+
+    // =========================================================================
+    // EMBEDDED GUIDED PRACTICE & MASTERY CHECK COMPONENT
+    // =========================================================================
+    function renderInlineCheck(check, isMastery) {
+      if (!check) return '';
+      const lang = getLang();
+      const app = ctx.getApp();
+      const persistedOk = !!(app.courseStepDone && app.courseStepDone[check.id]);
+      const attempt = ui.checkAttempt[check.id] || null;
+      const hintOpen = !!ui.checkHintOpen[check.id];
+      const isDone = !!attempt;
+
+      const badgeLbl = isMastery
+        ? (lang === 'en' ? 'Mastery Check (no open hints)' : 'Итоговая проверка урока')
+        : (lang === 'en' ? 'Quick Practice' : 'Проверка правила');
+
+      let bodyHtml = '';
+      if (check.kind === 'mcq') {
+        const opts = getShuffledCheckOptions(check);
+        bodyHtml = `<div class="lm-course-mcq">${opts.map((opt, idx) => {
+          let cls = '';
+          if (isDone) {
+            if (opt.id === check.answer) cls = ' is-correct';
+            else if (opt.id === attempt.chosen) cls = ' is-wrong';
+          }
+          return `
+            <button type="button" data-lesson-mcq="${esc(check.id)}" data-choice="${esc(opt.id)}" class="lm-mcq-opt${cls}" ${isDone ? 'disabled' : ''}>
+              <span class="lm-mcq-key">${idx + 1}</span>
+              <span>${esc(L(opt.label))}</span>
+            </button>
+          `;
+        }).join('')}</div>`;
+      } else {
+        const inpId = `chk-inp-${check.id}`;
+        bodyHtml = `
+          <div class="lm-course-input-row">
+            <label for="${esc(inpId)}" class="sr-only">${lang === 'en' ? 'Type your answer' : 'Введите ответ'}</label>
+            <input id="${esc(inpId)}" data-lesson-input-field="${esc(check.id)}" type="text" autocomplete="off" spellcheck="false" class="lm-text-input font-latin"
+              placeholder="${lang === 'en' ? 'Type Latin form (accents optional)…' : 'Введите форму (без ударений)…'}"
+              value="${isDone ? esc(attempt.chosen) : ''}" ${isDone ? 'disabled' : ''} />
+            ${!isDone ? `<button type="button" data-lesson-input-submit="${esc(check.id)}" class="lm-btn lm-btn-primary">${esc(T('btnCheck'))}</button>` : ''}
+          </div>
+        `;
+      }
+
+      let fbHtml = '';
+      if (isDone) {
+        fbHtml = `
+          <div class="lm-course-fb ${attempt.ok ? 'is-ok' : 'is-err'}" role="status" aria-live="polite">
+            <div class="lm-course-fb-head">
+              <strong>${attempt.ok ? (lang === 'en' ? 'Correct!' : 'Верно!') : (lang === 'en' ? 'Not quite — let’s fix it' : 'Есть ошибка — разберём почему')}</strong>
+              ${!attempt.ok && check.displayAnswer ? `<span class="font-latin">${lang === 'en' ? 'Expected:' : 'Эталон:'} <strong>${esc(typeof check.displayAnswer === 'object' ? L(check.displayAnswer) : check.displayAnswer)}</strong></span>` : ''}
+            </div>
+            ${!attempt.ok && attempt.why ? `<p class="lm-fb-why"><strong>${lang === 'en' ? 'Why:' : 'Почему ошибка:'}</strong> ${esc(attempt.why)}</p>` : ''}
+            <p class="lm-fb-how"><strong>${attempt.ok ? (lang === 'en' ? 'Rule confirmed:' : 'Алгоритм:') : (lang === 'en' ? 'How to solve:' : 'Как исправить:')}</strong> ${esc(L(check.correctWhy))}</p>
+            ${!attempt.ok ? `
+              <div style="margin-top:8px;">
+                <button type="button" data-lesson-retry="${esc(check.id)}" class="lm-btn lm-btn-surface lm-btn-sm">
+                  ${ICO.svg('rotate-cw', 'lm-ico lm-ico-sm')}
+                  <span>${lang === 'en' ? 'Try again' : 'Попробовать снова'}</span>
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="lm-inline-check${isMastery ? ' is-mastery' : ''}${persistedOk ? ' is-passed' : ''}" data-check-box="${esc(check.id)}">
+          <div class="lm-inline-check-head">
+            <div class="lm-inline-check-meta">
+              <span class="lm-id-tag">${esc(badgeLbl)}</span>
+              ${persistedOk ? `<span class="lm-status-tag is-mastered">${ICO.svg('check', 'lm-ico lm-ico-sm')} ${lang === 'en' ? 'Done' : 'Пройдено'}</span>` : ''}
+            </div>
+            ${check.hint && (!isMastery || (attempt && !attempt.ok)) ? `
+              <button type="button" data-lesson-hint="${esc(check.id)}" class="lm-stage-mini-btn" aria-expanded="${hintOpen}">
+                ${ICO.svg('lightbulb', 'lm-ico lm-ico-sm')}
+                <span>${lang === 'en' ? 'Hint' : 'Подсказка'}</span>
+              </button>
+            ` : ''}
+          </div>
+          <p class="lm-inline-check-prompt">${esc(L(check.prompt))}</p>
+          ${hintOpen && check.hint ? `<div class="lm-course-hint">${esc(L(check.hint))}</div>` : ''}
+          ${bodyHtml}
+          ${fbHtml}
         </div>
       `;
     }
 
+    // =========================================================================
+    // MICRO-LESSON RENDERER (Modules 1–4)
+    // =========================================================================
+    function renderModuleLessonView(sec) {
+      const lang = getLang();
+      const app = ctx.getApp();
+      const mod = CURR.MODULES_BY_ID[sec];
+      const lesson = getActiveLessonForSection(sec);
+      if (!mod || !lesson) return '';
+
+      const masteredMap = app.courseLessonMastered || {};
+      const allLessons = CURR.LESSONS;
+      const globalIdx = allLessons.findIndex(x => x.id === lesson.id);
+      const prevLesson = globalIdx > 0 ? allLessons[globalIdx - 1] : null;
+      const nextLesson = globalIdx >= 0 && globalIdx + 1 < allLessons.length ? allLessons[globalIdx + 1] : null;
+      const isLastInModule = mod.lessonIds[mod.lessonIds.length - 1] === lesson.id;
+
+      // Lesson strip inside current module (NO forced lockouts — every lesson clickable!)
+      const lessonPillsHtml = mod.lessonIds.map(id => {
+        const ls = CURR.LESSONS_BY_ID[id];
+        const active = ls.id === lesson.id;
+        const done = !!masteredMap[ls.id];
+        return `
+          <button type="button" data-course-open-lesson="${esc(ls.id)}" class="lm-pill lm-lesson-pill${active ? ' is-active' : ''}${done ? ' is-done' : ''}" aria-pressed="${active}">
+            ${done ? ICO.svg('check', 'lm-ico lm-ico-sm') : ''}
+            <span>${esc(L(ls.shortTitle))}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Soft non-blocking prerequisite links when jumping ahead
+      const missingReqs = (lesson.requires || []).filter(reqId => !masteredMap[reqId] && CURR.LESSONS_BY_ID[reqId]);
+      const prereqHtml = missingReqs.length ? `
+        <div class="lm-prereq-bar" role="note">
+          <span class="lm-prereq-lbl">${lang === 'en' ? 'Builds on:' : 'Опирается на:'}</span>
+          ${missingReqs.map(rid => {
+            const rl = CURR.LESSONS_BY_ID[rid];
+            return `<button type="button" data-course-open-lesson="${esc(rid)}" class="lm-prereq-chip">${esc(L(rl.shortTitle))}</button>`;
+          }).join('')}
+        </div>
+      ` : '';
+
+      // Terminology explained BEFORE rules!
+      const glossaryHtml = (lesson.glossary && lesson.glossary.length) ? `
+        <div class="lm-lesson-glossary">
+          <div class="lm-lesson-sec-kicker">${lang === 'en' ? 'Key Terms (explained first)' : 'Новые термины (объясняем до правил)'}</div>
+          <div class="lm-glossary-grid">
+            ${lesson.glossary.map(g => `
+              <div class="lm-glossary-item">
+                <strong>${esc(L(g.term))}</strong>
+                <span>${esc(L(g.def))}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      // Sequential concept steps (Rule -> Table -> Worked Reasoning -> Audio -> Widget -> Immediate Guided Check)
+      const stepsHtml = lesson.steps.map((st, sIdx) => {
+        const tblHtml = st.table ? `
+          <div class="lm-table-scroll" style="margin-top:8px;">
+            <table class="lm-course-table">
+              <thead><tr>${st.table.headers.map(h => `<th>${esc(L(h))}</th>`).join('')}</tr></thead>
+              <tbody>${st.table.rows.map(r => `<tr>${r.map((c, ci) => `<td${ci === 0 ? ' class="font-latin" style="font-weight:600;"' : ''}>${esc(L(c))}</td>`).join('')}</tr>`).join('')}</tbody>
+            </table>
+          </div>
+        ` : '';
+
+        const workedHtml = (st.worked && st.worked.length) ? `
+          <div class="lm-worked-box">
+            <div class="lm-worked-kicker">${lang === 'en' ? 'Step-by-step worked example' : 'Пошаговый разбор примера'}</div>
+            ${st.worked.map(w => `
+              <div class="lm-worked-item">
+                <div class="lm-worked-title font-latin">${esc(typeof w.label === 'object' ? L(w.label) : w.label)}</div>
+                <ol class="lm-worked-steps">
+                  ${w.steps.map(line => `<li>${esc(L(line))}</li>`).join('')}
+                </ol>
+              </div>
+            `).join('')}
+          </div>
+        ` : '';
+
+        const audioBtns = (st.audioIds && st.audioIds.length && typeof ctx.getAphorismById === 'function') ? `
+          <div class="lm-lesson-audio-row">
+            <span class="lm-lesson-audio-lbl">${lang === 'en' ? 'Listen to example:' : 'Послушайте пример:'}</span>
+            ${st.audioIds.map(aid => {
+              const ap = ctx.getAphorismById(aid);
+              if (!ap) return '';
+              return `
+                <button type="button" data-course-play-aph="${aid}" class="lm-pill lm-audio-chip" aria-label="${lang === 'en' ? 'Listen to' : 'Прослушать'} ${esc(ap.plain)}">
+                  ${ICO.svg('volume-2', 'lm-ico lm-ico-sm')}
+                  <span class="font-latin">${esc(ap.plain)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        ` : '';
+
+        return `
+          <section class="lm-lesson-step">
+            <div class="lm-step-head">
+              <span class="lm-step-num">${lang === 'en' ? `Step ${sIdx + 1}/${lesson.steps.length}` : `Шаг ${sIdx + 1} из ${lesson.steps.length}`}</span>
+              <h4 class="lm-step-title">${esc(L(st.title))}</h4>
+            </div>
+            <div class="lm-step-rule">${L(st.rule)}</div>
+            ${tblHtml}
+            ${workedHtml}
+            ${audioBtns}
+            ${st.widget ? renderWidget(st.widget) : ''}
+            ${renderInlineCheck(st.check, false)}
+          </section>
+        `;
+      }).join('');
+
+      const krBtnLabel = mod.krTarget === 'kr_clin'
+        ? (lang === 'en' ? 'Take Clinical KR' : 'Пройти КР по клинике')
+        : (mod.krTarget === 'prac_chem_rx'
+          ? (lang === 'en' ? 'Open Slide Practice' : 'Практикум по слайдам')
+          : (lang === 'en' ? `Take ${mod.krTarget.toUpperCase()} Check` : `Пройти ${mod.krTarget.toUpperCase().replace('KR', 'КР')}`));
+      const krCtaHtml = isLastInModule ? `
+        <button type="button" data-course-start-kr="${esc(mod.krTarget)}" class="lm-btn lm-btn-primary">
+          <span>${esc(krBtnLabel)}</span>
+          ${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}
+        </button>
+      ` : '';
+
+      return `
+        <div class="lm-panel lm-course-card lm-lesson-shell">
+          <div class="lm-course-word-pills lm-lesson-strip" data-scroll-key="lesson-pills" role="group" aria-label="${lang === 'en' ? 'Module lessons' : 'Уроки модуля'}">
+            ${lessonPillsHtml}
+          </div>
+
+          <header class="lm-lesson-header">
+            <div class="lm-lesson-meta-row">
+              <span class="lm-sem-tag">${esc(getSourceBadge(lesson.sourceTag, lang))}</span>
+              <span class="lm-lesson-time">~${lesson.estMin} ${lang === 'en' ? 'min' : 'мин'}</span>
+              ${masteredMap[lesson.id] ? `<span class="lm-status-tag is-mastered">${ICO.svg('check', 'lm-ico lm-ico-sm')} ${lang === 'en' ? 'Lesson mastered' : 'Урок освоен'}</span>` : ''}
+            </div>
+            <h3 class="lm-lesson-title">${esc(L(lesson.title))}</h3>
+            <div class="lm-lesson-goal">
+              <div><strong>${lang === 'en' ? 'Goal:' : 'Цель:'}</strong> ${esc(L(lesson.objective))}</div>
+              <div class="lm-lesson-why"><strong>${lang === 'en' ? 'Why it matters:' : 'Зачем это нужно:'}</strong> ${esc(L(lesson.motivation))}</div>
+            </div>
+            ${prereqHtml}
+          </header>
+
+          ${glossaryHtml}
+          <div class="lm-lesson-steps-stack">${stepsHtml}</div>
+          ${renderInlineCheck(lesson.masteryCheck, true)}
+
+          <footer class="lm-lesson-foot">
+            ${prevLesson ? `
+              <button type="button" data-course-open-lesson="${esc(prevLesson.id)}" class="lm-stage-nav-btn">
+                ${ICO.svg('arrow-left', 'lm-ico lm-ico-sm')}
+                <span>${esc(L(prevLesson.shortTitle))}</span>
+              </button>
+            ` : '<span></span>'}
+            <div class="lm-lesson-foot-right">
+              ${krCtaHtml}
+              ${nextLesson ? `
+                <button type="button" data-course-open-lesson="${esc(nextLesson.id)}" class="lm-stage-nav-btn${isLastInModule ? '' : ' is-accent-nav'}">
+                  <span>${esc(L(nextLesson.shortTitle))}</span>
+                  ${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}
+                </button>
+              ` : ''}
+            </div>
+          </footer>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // CUMULATIVE KR1–KR4, MOCK KR & TARGETED ERROR DRILL (Tab 5 -> Practice)
+    // =========================================================================
     function renderPracticeSection() {
       const lang = getLang();
       const app = ctx.getApp();
@@ -672,6 +985,8 @@
         ['kr2', lang === 'en' ? 'KR2 Nouns' : 'КР2 Сущ.'],
         ['kr3', lang === 'en' ? 'KR3 Adjectives' : 'КР3 Прил.'],
         ['kr4', lang === 'en' ? 'KR4 Terms' : 'КР4 Термины'],
+        ['kr_clin', lang === 'en' ? 'Sem 2 · Clinical KR' : 'Сем. 2 · КР-Клин'],
+        ['prac_chem_rx', lang === 'en' ? 'Sem 2 · Chem & Rx' : 'Сем. 2 · Хим/Рец (практ.)'],
         ['mock', T('courseMockKrBtn')],
         ['errors', `${T('courseErrorsBtn')} (${errCount})`]
       ];
@@ -686,7 +1001,7 @@
       if (ui.drillMode === 'errors' && ui.drillQueue.length === 0) {
         stageBody = `
           <div class="lm-course-empty">
-            <p>${lang === 'en' ? 'No unresolved course errors! Try a Mock Control Work or another topic.' : 'Неисправленных ошибок по курсу нет! Попробуйте пробную КР или другой раздел.'}</p>
+            <p>${lang === 'en' ? 'No unresolved KR errors! Try a Mock Control Work or review any module lesson.' : 'Неисправленных ошибок в КР нет! Попробуйте пробную КР или любой микроурок.'}</p>
             <button type="button" data-course-drill-mode="mock" class="lm-btn lm-btn-primary">${esc(T('courseMockKrBtn'))}</button>
           </div>
         `;
@@ -702,7 +1017,7 @@
         stageBody = `
           <div class="lm-course-empty">
             <div class="lm-mock-score">${okCount} / ${total} (${pct}%)</div>
-            <p>${lang === 'en' ? 'Mock Control Work complete. Missed items were added to your targeted error-repetition queue.' : 'Пробная контрольная завершена. Ошибочные задания автоматически добавлены в «Повторить ошибки».'}</p>
+            <p>${lang === 'en' ? 'Mock Control Work complete. Missed items were added to targeted retry with direct links to their lessons.' : 'Пробная контрольная завершена. Ошибочные задания добавлены в «Повторить ошибки» со ссылками на нужные уроки.'}</p>
             <div class="lm-mock-grid">${byMod}</div>
             <div class="lm-mock-actions">
               ${errCount > 0 ? `<button type="button" data-course-drill-mode="errors" class="lm-btn lm-btn-primary">${esc(T('courseErrorsBtn'))} (${errCount})</button>` : ''}
@@ -713,9 +1028,14 @@
       } else {
         const q = ui.drillQueue[ui.drillIdx] || ui.drillQueue[0];
         const posLabel = `${ui.drillIdx + 1} / ${ui.drillQueue.length}`;
-        const modLabel = q.module.toUpperCase();
+        const modLabel = q.module === 'kr_clin'
+          ? (lang === 'en' ? 'CLINICAL KR' : 'КР-КЛИН')
+          : (q.module === 'prac_chem_rx'
+            ? (lang === 'en' ? 'SLIDE PRACTICE' : 'ПРАКТИКУМ')
+            : (lang === 'en' ? q.module.toUpperCase() : q.module.toUpperCase().replace('KR', 'КР')));
         const ans = getActiveAnswer(q);
         const isDone = !!ans;
+        const linkedLesson = q.lessonId && CURR && CURR.LESSONS_BY_ID[q.lessonId];
 
         let inputHtml = '';
         if (q.kind === 'mcq') {
@@ -748,10 +1068,19 @@
         const feedbackHtml = isDone ? `
           <div class="lm-course-fb ${ans.ok ? 'is-ok' : 'is-err'}" role="status" aria-live="polite">
             <div class="lm-course-fb-head">
-              <strong>${ans.ok ? (lang === 'en' ? 'Correct!' : 'Верно!') : (lang === 'en' ? 'Needs review' : 'Ошибка — добавлено в повтор')}</strong>
-              ${q.displayAnswer ? `<span class="font-latin">${lang === 'en' ? 'Expected:' : 'Эталон:'} <strong>${esc(q.displayAnswer)}</strong></span>` : ''}
+              <strong>${ans.ok ? (lang === 'en' ? 'Correct!' : 'Верно!') : (lang === 'en' ? 'Needs review (added to Error Drill)' : 'Ошибка — добавлено в повтор')}</strong>
+              ${q.displayAnswer ? `<span class="font-latin">${lang === 'en' ? 'Expected:' : 'Эталон:'} <strong>${esc(typeof q.displayAnswer === 'object' ? L(q.displayAnswer) : q.displayAnswer)}</strong></span>` : ''}
             </div>
-            <p>${esc(L(q.explain))}</p>
+            ${!ans.ok && ans.why ? `<p class="lm-fb-why"><strong>${lang === 'en' ? 'Why:' : 'Почему ошибка:'}</strong> ${esc(ans.why)}</p>` : ''}
+            <p class="lm-fb-how"><strong>${ans.ok ? (lang === 'en' ? 'Rule:' : 'Пояснение:') : (lang === 'en' ? 'How to fix:' : 'Как правильно:')}</strong> ${esc(L(q.explain))}</p>
+            ${linkedLesson ? `
+              <div style="margin-top:8px;">
+                <button type="button" data-course-open-lesson="${esc(linkedLesson.id)}" class="lm-btn lm-btn-surface lm-btn-sm">
+                  <span>${lang === 'en' ? `Review rule in Lesson ${linkedLesson.id}` : `Повторить правило: Урок ${linkedLesson.id}`}</span>
+                  ${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}
+                </button>
+              </div>
+            ` : ''}
           </div>
         ` : '';
 
@@ -765,6 +1094,7 @@
             <div class="lm-stage-head">
               <div class="lm-card-meta">
                 <span class="lm-id-tag">${esc(modLabel)}</span>
+                <span class="lm-sem-tag">${esc(getSourceBadge(q.sourceTag, lang))}</span>
                 <span class="lm-stage-pos">${esc(posLabel)}</span>
                 ${app.courseMastered[q.id] ? `<span class="lm-status-tag is-mastered">${lang === 'en' ? 'Mastered' : 'Освоено'}</span>` : ''}
               </div>
@@ -799,7 +1129,7 @@
         <div class="lm-panel lm-course-card">
           <div class="lm-course-head-row">
             <div>
-              <h3 class="lm-course-sec-title">${lang === 'en' ? 'Practice, Mock KR & Error Drill' : 'Практика, пробная КР и повтор ошибок'}</h3>
+              <h3 class="lm-course-sec-title">${lang === 'en' ? 'KR1–KR4, Clinical KR, Slide Practice & Error Drill' : 'КР1–КР4, КР по клинике, практикум II сем. и работа над ошибками'}</h3>
               <p class="lm-course-sec-sub">${lang === 'en' ? `Mastered: ${masteredCount}/${DATA.EXERCISES.length} · Errors: ${errCount} · Keys 1–3, Enter` : `Освоено: ${masteredCount}/${DATA.EXERCISES.length} · Ошибки: ${errCount} · Клавиши 1–3, Enter`}</p>
             </div>
           </div>
@@ -809,12 +1139,14 @@
       `;
     }
 
+    // =========================================================================
+    // MAIN RENDER
+    // =========================================================================
     function render(opts) {
       const root = document.getElementById('course-app-root');
       if (!root) return;
       const o = opts || {};
 
-      // Snapshot scroll positions of horizontal pill/subtab strips before re-render!
       const savedScroll = {};
       root.querySelectorAll('[data-scroll-key]').forEach(el => {
         savedScroll[el.dataset.scrollKey] = el.scrollLeft;
@@ -824,19 +1156,39 @@
       const lang = getLang();
       const sec = app.courseSection || 'phonetics';
       const errCount = Object.keys(app.courseErrors || {}).length;
-      const masteredCount = Object.keys(app.courseMastered || {}).length;
+      const masteredKrCount = Object.keys(app.courseMastered || {}).length;
+      const lessonsTotal = CURR ? CURR.LESSONS.length : 25;
+      const lessonsDone = Object.keys(app.courseLessonMastered || {}).length;
 
-      // Keep legacy reading reference visible ONLY inside Phonetics module
+      // Legacy reading reference stays folded cleanly ONLY under Module 1 (Phonetics)
       const legacyRules = document.getElementById('phonetics-legacy-rules');
       if (legacyRules) legacyRules.classList.toggle('hidden', sec !== 'phonetics');
 
-      const subtabs = [
-        ['phonetics', T('courseSubPhonetics')],
-        ['nouns', T('courseSubNouns')],
-        ['adjectives', T('courseSubAdj')],
-        ['terms', T('courseSubTerms')],
-        ['practice', errCount > 0 ? `${T('courseSubPractice')} (${errCount})` : T('courseSubPractice')]
-      ];
+      if (sec === 'clinical' || sec === 'chem_rx') ui.activeSem = 2;
+      else if (sec !== 'practice') ui.activeSem = 1;
+      const activeSem = ui.activeSem === 2 ? 2 : 1;
+      const sem2Loaded = !!(CURR && CURR.MODULES_BY_ID.clinical);
+
+      const subtabs = activeSem === 2 && sem2Loaded
+        ? [
+          ['clinical', T('courseSubClinical')],
+          ['chem_rx', T('courseSubChemRx')],
+          ['practice', errCount > 0 ? `${T('courseSubPracticeSem2')} (${errCount})` : T('courseSubPracticeSem2')]
+        ]
+        : [
+          ['phonetics', T('courseSubPhonetics')],
+          ['nouns', T('courseSubNouns')],
+          ['adjectives', T('courseSubAdj')],
+          ['terms', T('courseSubTerms')],
+          ['practice', errCount > 0 ? `${T('courseSubPractice')} (${errCount})` : T('courseSubPractice')]
+        ];
+
+      const semSwitchHtml = sem2Loaded ? `
+        <div class="lm-course-sem-switch" role="group" aria-label="${lang === 'en' ? 'Course semester' : 'Семестр курса'}">
+          <button type="button" data-course-sem="1" class="lm-course-sem-btn${activeSem === 1 ? ' is-active' : ''}" aria-pressed="${activeSem === 1}">${esc(T('courseSem1'))}</button>
+          <button type="button" data-course-sem="2" class="lm-course-sem-btn${activeSem === 2 ? ' is-active' : ''}" aria-pressed="${activeSem === 2}">${esc(T('courseSem2'))}</button>
+        </div>
+      ` : '';
 
       const subtabsHtml = subtabs.map(([id, lbl]) => `
         <button type="button" data-course-sec="${id}" class="lm-subtab${sec === id ? ' is-active' : ''}" role="tab" aria-selected="${sec === id}" tabindex="${sec === id ? '0' : '-1'}">
@@ -844,36 +1196,55 @@
         </button>
       `).join('');
 
-      let bodyHtml = '';
-      if (sec === 'phonetics') bodyHtml = renderPhoneticsSection();
-      else if (sec === 'nouns') bodyHtml = renderNounsSection();
-      else if (sec === 'adjectives') bodyHtml = renderAdjectivesSection();
-      else if (sec === 'terms') bodyHtml = renderTermsSection();
-      else bodyHtml = renderPracticeSection();
+      // Compact Resume pill if the user has a saved lesson in another section (or next recommended lesson)
+      const savedLesson = CURR && CURR.LESSONS_BY_ID[app.courseLessonId || '1.1'];
+      const showResume = savedLesson && (sec === 'practice' || savedLesson.module !== sec);
+      const resumeHtml = showResume ? `
+        <button type="button" data-course-open-lesson="${esc(savedLesson.id)}" class="lm-course-resume-pill">
+          <span>${lang === 'en' ? `Resume: ${L(savedLesson.shortTitle)}` : `Продолжить: ${L(savedLesson.shortTitle)}`}</span>
+          ${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}
+        </button>
+      ` : '';
+
+      const bodyHtml = sec === 'practice'
+        ? renderPracticeSection()
+        : renderModuleLessonView(sec);
 
       const sem1Mastered = Object.keys(app.status || {}).filter(id => Number(id) <= 100 && app.status[id] === 'mastered').length;
+      const sem2Mastered = Object.keys(app.status || {}).filter(id => Number(id) >= 101 && app.status[id] === 'mastered').length;
+      const aphTarget = activeSem === 2 ? 'sem2-learn' : 'sem1-learn';
+      const aphLabel = activeSem === 2
+        ? `${T('courseAphorismsShortSem2')} (${sem2Mastered}/116)`
+        : `${T('courseAphorismsShort')} (${sem1Mastered}/100)`;
+      const aphTitle = activeSem === 2
+        ? (lang === 'en' ? 'Jump to Semester 2 Aphorisms (101–216)' : 'Перейти к афоризмам II семестра (101–216)')
+        : (lang === 'en' ? 'Jump to Semester 1 Aphorisms (1–100)' : 'Перейти к афоризмам I семестра (1–100)');
 
       root.innerHTML = `
         <div class="lm-course-compact-head">
           <div class="lm-course-compact-top">
             <h2 class="lm-course-title">${esc(T('courseTitle'))}</h2>
             <div class="lm-course-head-badges">
-              <span class="lm-course-progress-pill" aria-label="${lang === 'en' ? 'Course mastery' : 'Прогресс курса'}">
-                <strong>${masteredCount}/${DATA.EXERCISES.length}</strong>
+              <span class="lm-course-progress-pill" title="${lang === 'en' ? 'Mastered micro-lessons & KR exercises' : 'Пройдено микроуроков и заданий КР'}">
+                <strong>${lessonsDone}/${lessonsTotal}</strong>
+                <span class="lm-course-prog-sep">·</span>
+                <span>${lang === 'en' ? 'KR' : 'КР'} ${masteredKrCount}/${DATA.EXERCISES.length}</span>
               </span>
-              <button type="button" data-course-jump="sem1-learn" class="lm-course-aph-link" title="${lang === 'en' ? 'Jump to Semester 1 Aphorisms (1–100)' : 'Перейти к афоризмам I семестра (1–100)'}">
-                <span>${esc(T('courseAphorismsShort'))} (${sem1Mastered}/100)</span>
+              <button type="button" data-course-jump="${aphTarget}" class="lm-course-aph-link" title="${esc(aphTitle)}">
+                <span>${esc(aphLabel)}</span>
                 ${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}
               </button>
             </div>
           </div>
+
+          ${semSwitchHtml}
 
           <div class="lm-subtabs lm-course-subtabs" data-scroll-key="course-subtabs" role="tablist" aria-label="${esc(T('courseTitle'))}">
             ${subtabsHtml}
           </div>
         </div>
 
-        <div class="lm-course-body">${bodyHtml}</div>
+        <div class="lm-course-body">${resumeHtml}${bodyHtml}</div>
 
         <div class="lm-panel lm-course-sources-foot">
           <details class="lm-details" style="border-top:none;padding-top:0;">
@@ -886,7 +1257,6 @@
         </div>
       `;
 
-      // Restore horizontal strip scroll positions & gently reveal active pill!
       root.querySelectorAll('[data-scroll-key]').forEach(el => {
         const key = el.dataset.scrollKey;
         if (Object.prototype.hasOwnProperty.call(savedScroll, key)) {
@@ -901,7 +1271,15 @@
         }
       });
 
-      // Restore keyboard focus cleanly without jumping viewport
+      if (o.scrollToTop) {
+        const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        try {
+          window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+        } catch (err) {
+          window.scrollTo(0, 0);
+        }
+      }
+
       if (o.focusSelector) {
         const target = root.querySelector(o.focusSelector);
         if (target) {
@@ -910,17 +1288,65 @@
       }
     }
 
+    // =========================================================================
+    // CHECK & DRILL SUBMISSION LOGIC
+    // =========================================================================
+    function submitInlineCheck(checkId, rawVal) {
+      const found = findCheckById(checkId);
+      if (!found || ui.checkAttempt[checkId]) return;
+      const { lesson, check, isMastery } = found;
+      const lang = getLang();
+      let ok = false;
+      let why = '';
+
+      if (check.kind === 'mcq') {
+        ok = rawVal === check.answer;
+        if (!ok) {
+          const chosenOpt = (check.options || []).find(o => o.id === rawVal);
+          why = chosenOpt && chosenOpt.wrongWhy ? I18N.pick(chosenOpt.wrongWhy, lang) : '';
+        }
+      } else {
+        const cleaned = normLatinInput(rawVal);
+        ok = (check.accepted || []).some(acc => normLatinInput(acc) === cleaned);
+        if (!ok) {
+          why = findInputDiagnostic(check, rawVal, lang, I18N);
+        }
+      }
+
+      ui.checkAttempt[checkId] = { ok, chosen: rawVal, why };
+      const app = ctx.getApp();
+      if (!app.courseStepDone) app.courseStepDone = {};
+      if (!app.courseLessonMastered) app.courseLessonMastered = {};
+      if (ok) {
+        app.courseStepDone[checkId] = true;
+        if (isMastery) app.courseLessonMastered[lesson.id] = true;
+      }
+      ctx.saveState();
+      render({ focusSelector: `[data-check-box="${checkId}"]` });
+    }
+
     function submitAnswer(val) {
       const q = ui.drillQueue[ui.drillIdx];
       if (!q || getActiveAnswer(q)) return;
+      const lang = getLang();
       let ok = false;
+      let why = '';
+
       if (q.kind === 'mcq') {
         ok = val === q.answer;
+        if (!ok) {
+          const chosenOpt = (q.options || []).find(o => o.id === val);
+          why = chosenOpt && chosenOpt.wrongWhy ? I18N.pick(chosenOpt.wrongWhy, lang) : '';
+        }
       } else {
         const cleaned = normLatinInput(val);
         ok = (q.accepted || []).some(acc => normLatinInput(acc) === cleaned);
+        if (!ok) {
+          why = findInputDiagnostic(q, val, lang, I18N);
+        }
       }
-      const record = { ok, chosen: val };
+
+      const record = { ok, chosen: val, why };
       ui.drillAnswered = record;
       const app = ctx.getApp();
       if (ok) {
@@ -937,6 +1363,17 @@
       render({ focusSelector: '[data-course-drill-nav="1"]' });
     }
 
+    function openLesson(lessonId, opts) {
+      if (!CURR || !CURR.LESSONS_BY_ID[lessonId]) return;
+      const ls = CURR.LESSONS_BY_ID[lessonId];
+      const app = ctx.getApp();
+      app.courseSection = ls.module;
+      app.courseLessonId = ls.id;
+      ui.activeSem = (ls.module === 'clinical' || ls.module === 'chem_rx') ? 2 : 1;
+      ctx.saveState();
+      render(Object.assign({ centerAll: true, scrollToTop: true }, opts || {}));
+    }
+
     function navigateDrill(delta) {
       if (delta < 0 && ui.drillIdx > 0) {
         ui.drillIdx--;
@@ -948,14 +1385,9 @@
       }
       if (delta > 0) {
         if (ui.drillIdx + 1 >= ui.drillQueue.length) {
-          if (ui.drillMode === 'mock') {
-            ui.mockDone = true;
-          } else if (ui.drillMode === 'errors') {
-            // Re-evaluate remaining errors so resolved errors clear cleanly!
-            resetDrill('errors');
-          } else {
-            resetDrill(ui.drillMode);
-          }
+          if (ui.drillMode === 'mock') ui.mockDone = true;
+          else if (ui.drillMode === 'errors') resetDrill('errors');
+          else resetDrill(ui.drillMode);
         } else {
           ui.drillIdx++;
           const q = ui.drillQueue[ui.drillIdx];
@@ -971,37 +1403,103 @@
       if (!root) return;
 
       root.addEventListener('click', e => {
+        const semSwitchBtn = e.target.closest('[data-course-sem]');
+        if (semSwitchBtn) {
+          const targetSem = Number(semSwitchBtn.dataset.courseSem) === 2 ? 2 : 1;
+          ui.activeSem = targetSem;
+          const app = ctx.getApp();
+          if (targetSem === 2 && CURR && CURR.MODULES_BY_ID.clinical) {
+            app.courseSection = 'clinical';
+            const activeLs = getActiveLessonForSection('clinical');
+            if (activeLs) app.courseLessonId = activeLs.id;
+          } else {
+            app.courseSection = 'phonetics';
+            const activeLs = getActiveLessonForSection('phonetics');
+            if (activeLs) app.courseLessonId = activeLs.id;
+          }
+          ctx.saveState();
+          render({ focusSelector: `[data-course-sem="${targetSem}"]`, centerAll: true, scrollToTop: true });
+          return;
+        }
         const secBtn = e.target.closest('[data-course-sec]');
         if (secBtn) {
           const app = ctx.getApp();
           app.courseSection = secBtn.dataset.courseSec;
-          if (app.courseSection === 'practice' && !ui.drillQueue.length) resetDrill('all');
+          if (app.courseSection === 'practice') {
+            if (ui.activeSem === 2) resetDrill('kr_clin');
+            else if (!ui.drillQueue.length || ui.drillMode === 'kr_clin' || ui.drillMode === 'prac_chem_rx') resetDrill('all');
+          } else {
+            ui.activeSem = (app.courseSection === 'clinical' || app.courseSection === 'chem_rx') ? 2 : 1;
+            const activeLs = getActiveLessonForSection(app.courseSection);
+            if (activeLs) app.courseLessonId = activeLs.id;
+          }
           ctx.saveState();
-          render({ focusSelector: `[data-course-sec="${app.courseSection}"]`, centerKey: 'course-subtabs' });
+          render({ focusSelector: `[data-course-sec="${app.courseSection}"]`, centerAll: true });
+          return;
+        }
+        const openLsBtn = e.target.closest('[data-course-open-lesson]');
+        if (openLsBtn) {
+          openLesson(openLsBtn.dataset.courseOpenLesson);
+          return;
+        }
+        const krBtn = e.target.closest('[data-course-start-kr]');
+        if (krBtn) {
+          const app = ctx.getApp();
+          app.courseSection = 'practice';
+          resetDrill(krBtn.dataset.courseStartKr || 'all');
+          ctx.saveState();
+          render({ centerAll: true, scrollToTop: true });
+          return;
+        }
+        const playAph = e.target.closest('[data-course-play-aph]');
+        if (playAph && typeof ctx.playAphorismById === 'function') {
+          ctx.playAphorismById(Number(playAph.dataset.coursePlayAph));
           return;
         }
         const jumpBtn = e.target.closest('[data-course-jump]');
         if (jumpBtn) {
-          ctx.jumpToAphorisms('sem1', 'learn');
+          ctx.jumpToAphorisms(jumpBtn.dataset.courseJump === 'sem2-learn' ? 'sem2' : 'sem1', 'learn');
           return;
         }
+        // Inline micro-lesson checks
+        const lHint = e.target.closest('[data-lesson-hint]');
+        if (lHint) {
+          const cid = lHint.dataset.lessonHint;
+          ui.checkHintOpen[cid] = !ui.checkHintOpen[cid];
+          render({ focusSelector: `[data-lesson-hint="${cid}"]` });
+          return;
+        }
+        const lMcq = e.target.closest('[data-lesson-mcq]');
+        if (lMcq) {
+          submitInlineCheck(lMcq.dataset.lessonMcq, lMcq.dataset.choice);
+          return;
+        }
+        const lInpSub = e.target.closest('[data-lesson-input-submit]');
+        if (lInpSub) {
+          const cid = lInpSub.dataset.lessonInputSubmit;
+          const inp = root.querySelector(`[data-lesson-input-field="${cid}"]`);
+          if (inp && inp.value.trim()) submitInlineCheck(cid, inp.value);
+          return;
+        }
+        const lRetry = e.target.closest('[data-lesson-retry]');
+        if (lRetry) {
+          const cid = lRetry.dataset.lessonRetry;
+          delete ui.checkAttempt[cid];
+          render({ focusSelector: `[data-check-box="${cid}"]` });
+          return;
+        }
+        // Embedded widget controls
         const sylBtn = e.target.closest('[data-course-syl]');
         if (sylBtn) {
           ui.sylIdx = Number(sylBtn.dataset.courseSyl) || 0;
-          ui.sylStep = 4;
+          ui.sylStep = 1;
           render({ focusSelector: `[data-course-syl="${ui.sylIdx}"]`, centerKey: 'syl-pills' });
           return;
         }
         const sylStepBtn = e.target.closest('[data-course-syl-step]');
         if (sylStepBtn) {
-          ui.sylStep = Number(sylStepBtn.dataset.courseSylStep) || 4;
+          ui.sylStep = Number(sylStepBtn.dataset.courseSylStep) || 1;
           render({ focusSelector: `[data-course-syl-step="${ui.sylStep}"]` });
-          return;
-        }
-        const declBtn = e.target.closest('[data-course-decl-view]');
-        if (declBtn) {
-          ui.declView = declBtn.dataset.courseDeclView === 'third' ? 'third' : 'main';
-          render({ focusSelector: `[data-course-decl-view="${ui.declView}"]` });
           return;
         }
         const nfBtn = e.target.closest('[data-course-noun-filter]');
@@ -1053,6 +1551,7 @@
           render({ focusSelector: '[data-course-term-test="1"]' });
           return;
         }
+        // Cumulative KR drill controls
         const dmBtn = e.target.closest('[data-course-drill-mode]');
         if (dmBtn) {
           const m = dmBtn.dataset.courseDrillMode || 'all';
@@ -1081,36 +1580,46 @@
         }
       });
 
-      // WAI-ARIA ArrowLeft/ArrowRight on Course tablist + Enter in drill input
       root.addEventListener('keydown', e => {
         if (e.target && e.target.id === 'course-drill-input' && e.key === 'Enter') {
           e.preventDefault();
           if (e.target.value.trim()) submitAnswer(e.target.value);
           return;
         }
+        if (e.target && e.target.dataset && e.target.dataset.lessonInputField && e.key === 'Enter') {
+          e.preventDefault();
+          if (e.target.value.trim()) submitInlineCheck(e.target.dataset.lessonInputField, e.target.value);
+          return;
+        }
         const secBtn = e.target && e.target.closest && e.target.closest('[data-course-sec]');
         if (secBtn && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
           e.preventDefault();
-          const order = ['phonetics', 'nouns', 'adjectives', 'terms', 'practice'];
+          const visibleBtns = Array.from(root.querySelectorAll('[data-course-sec]'));
+          const order = visibleBtns.map(b => b.dataset.courseSec);
           const cur = order.indexOf(secBtn.dataset.courseSec);
           const nextIdx = (cur + (e.key === 'ArrowRight' ? 1 : -1) + order.length) % order.length;
           const nextSec = order[nextIdx];
           const app = ctx.getApp();
           app.courseSection = nextSec;
-          if (nextSec === 'practice' && !ui.drillQueue.length) resetDrill('all');
+          if (nextSec === 'practice') {
+            if (ui.activeSem === 2) resetDrill('kr_clin');
+            else if (!ui.drillQueue.length || ui.drillMode === 'kr_clin' || ui.drillMode === 'prac_chem_rx') resetDrill('all');
+          } else {
+            ui.activeSem = (nextSec === 'clinical' || nextSec === 'chem_rx') ? 2 : 1;
+            const activeLs = getActiveLessonForSection(nextSec);
+            if (activeLs) app.courseLessonId = activeLs.id;
+          }
           ctx.saveState();
-          render({ focusSelector: `[data-course-sec="${nextSec}"]`, centerKey: 'course-subtabs' });
+          render({ focusSelector: `[data-course-sec="${nextSec}"]`, centerAll: true });
         }
       });
 
-      // Global keyboard hotkeys 1/2/3 (MCQ choice) & Enter (Next after answer) when Course Practice is active!
       document.addEventListener('keydown', e => {
         const app = ctx.getApp();
         if (app.tab !== 'phonetics' || app.courseSection !== 'practice') return;
         if (e.metaKey || e.ctrlKey || e.altKey) return;
         const tag = document.activeElement ? document.activeElement.tagName : '';
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-        // Do not intercept if a modal is open
         if (document.querySelector('.lm-modal-backdrop:not(.hidden)')) return;
         const q = ui.drillQueue[ui.drillIdx];
         if (!q || (ui.drillMode === 'mock' && ui.mockDone) || !ui.drillQueue.length) return;
@@ -1129,10 +1638,16 @@
     }
 
     bindEvents();
-    return { render, resetDrill, getDrillState: () => ({ mode: ui.drillMode, queue: ui.drillQueue, shuffledOptions: ui.shuffledOptions }) };
+    return {
+      render,
+      resetDrill,
+      resetSession,
+      openLesson,
+      getDrillState: () => ({ mode: ui.drillMode, queue: ui.drillQueue, shuffledOptions: ui.shuffledOptions })
+    };
   }
 
-  const api = { createCourseController, normLatinInput, shuffleArray };
+  const api = { createCourseController, normLatinInput, shuffleArray, findInputDiagnostic };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }
