@@ -67,7 +67,7 @@ test('LatinSpeech enforces single-source audio exclusivity (zero overlap between
   // 1. Play aphorism MP3
   const r1 = ctrl.playAphorism(APHORISMS[0], false);
   assert.equal(r1.ok, true);
-  assert.equal(createdAudios[0].src, './audio/la/001.mp3?v5');
+  assert.equal(createdAudios[0].src, './audio/la/001.mp3?v6');
   assert.equal(createdAudios[0].paused, false);
 
   // 2. Starting vocal Gaudeamus MUST pause previous aphorism MP3 immediately
@@ -272,9 +272,10 @@ test('Lingua Medica brand, navigation order, SVG-only UI (zero emoji), typograph
   }
 
   const filesToScan = [
-    'index.html', 'css/design-system.css', 'js/app.js', 'js/icons.js',
+    'index.html', 'css/design-system.css', 'js/app.js', 'js/icons.js', 'js/i18n.js',
     'js/state.js', 'js/speech.js', 'js/aphorisms-data.js',
-    'js/gaudeamus-data.js', 'js/gaudeamus-glossary.js', 'js/gaudeamus-audio.js', 'docs/CORRECTIONS_LEDGER.md'
+    'js/gaudeamus-data.js', 'js/gaudeamus-glossary.js', 'js/gaudeamus-audio.js',
+    'js/course-data.js', 'js/course.js', 'docs/CORRECTIONS_LEDGER.md', 'docs/EDITORIAL_STYLE.md', 'docs/CURRICULUM_SOURCES.md'
   ];
   for (const rel of filesToScan) {
     const content = fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -585,4 +586,115 @@ test('All 216 Russian aphorism translations and analogues conform to documented 
   const byId = Object.fromEntries(APHORISMS.map(x => [x.id, x]));
   assert.ok(!/определенно|вперед|нелегкой|тяжелых|еще|все же/.test(APHORISMS.map(x => `${x.ru} ${x.analogue || ''}`).join(' ')), 'All key Russian ё words must use ё consistently');
   assert.ok(!/^1\.\s+Внутренним/.test(byId[2].ru) || byId[2].ru.includes(';'), '#2 must keep clean Russian punctuation');
+});
+
+test('Stage 2 Medical Latin Course data, RU/EN i18n, 6-column KR4 models, S/A diagrams and 32 exercises are valid and complete', () => {
+  const CourseData = require(path.join(ROOT, 'js', 'course-data.js'));
+  const I18n = require(path.join(ROOT, 'js', 'i18n.js'));
+  const courseJs = fs.readFileSync(path.join(ROOT, 'js', 'course.js'), 'utf8');
+  const emojiRx = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+  assert.ok(!emojiRx.test(courseJs), 'js/course.js must contain zero UI emoji');
+  assert.ok(fs.existsSync(path.join(ROOT, 'docs', 'CURRICULUM_SOURCES.md')), 'CURRICULUM_SOURCES.md must exist');
+
+  // RU/EN dictionary parity
+  const ruKeys = Object.keys(I18n.DICT.ru).sort();
+  const enKeys = Object.keys(I18n.DICT.en).sort();
+  assert.deepEqual(ruKeys, enKeys, 'RU and EN i18n dictionaries must have identical key sets');
+  assert.equal(I18n.t('navCourse', 'ru'), 'Курс');
+  assert.equal(I18n.t('navCourse', 'en'), 'Course');
+
+  // Module 1: 14 Syllable Lab items — stress must always be 2nd or 3rd from end + exact philological parity
+  assert.equal(CourseData.SYLLABLE_LAB.length, 14);
+  const labById = Object.fromEntries(CourseData.SYLLABLE_LAB.map(w => [w.id, w]));
+  assert.equal(labById['syl-trapezoideum'].ruTr, 'трапэзоИ\u0301дэум', 'Greek z in trapezoideum must transcribe as [з] with U+0301');
+  assert.equal(labById['syl-mastoideus'].syllables[0], 'mas', 'mastoideus syllabifies as mas-to-ī́-dĕ-us');
+  for (const w of CourseData.SYLLABLE_LAB) {
+    assert.ok(w.syllables.length >= 2, `Syllables too short on ${w.id}`);
+    const fromEnd = w.syllables.length - w.stressIdx;
+    assert.ok(fromEnd === 2 || fromEnd === 3, `Invalid Latin stress position (${fromEnd} from end) on ${w.id}`);
+    assert.deepEqual(w.marked.split('-'), w.syllables, `marked.split('-') must match syllables on ${w.id}`);
+    assert.match(w.ruTr, /[АЕЁИОУЫЭЮЯ]\u0301/, `ruTr must use uppercase vowel + U+0301 on ${w.id}: ${w.ruTr}`);
+    assert.ok(w.ru && w.en && w.explain.ru && w.explain.en, `Incomplete bilingual text on ${w.id}`);
+  }
+
+  // Declension III 6th column (III vowel) must explicitly state both m/f and n forms
+  const d3AccSg = CourseData.DECLENSION_III.rows.find(r => r[0] === 'Acc. sg.')[5];
+  const d3NomPl = CourseData.DECLENSION_III.rows.find(r => r[0] === 'Nom. pl.')[5];
+  const d3AccPl = CourseData.DECLENSION_III.rows.find(r => r[0] === 'Acc. pl.')[5];
+  assert.ok(d3AccSg.ru.includes('m/f: -em') && d3AccSg.ru.includes('n: = Nom.'), 'DECLENSION_III vowel Acc. sg. RU must state m/f and n');
+  assert.ok(d3AccSg.en.includes('m/f: -em') && d3AccSg.en.includes('n: = Nom.'), 'DECLENSION_III vowel Acc. sg. EN must state m/f and n');
+  assert.ok(d3NomPl.ru.includes('m/f: -es') && d3NomPl.ru.includes('n: -ia'), 'DECLENSION_III vowel Nom. pl. RU must state m/f and n');
+  assert.ok(d3AccPl.en.includes('m/f: -es') && d3AccPl.en.includes('n: -ia'), 'DECLENSION_III vowel Acc. pl. EN must state m/f and n');
+
+  // Module 2: Nouns lexicon & key philological verifications
+  assert.ok(CourseData.NOUN_LEXICON.length >= 16);
+  const byNom = Object.fromEntries(CourseData.NOUN_LEXICON.map(n => [n.nom, n]));
+  assert.equal(byNom.phalanx.thirdType, 'mixed', 'phalanx, phalangis f must be III mixed');
+  assert.equal(byNom.canalis.thirdType, 'mixed', 'canalis, is m must be III mixed');
+  assert.equal(byNom.dens.thirdType, 'mixed', 'dens, dentis m must be III mixed');
+  assert.equal(byNom.vas.decl, 'III/II', 'vas, vasis n must flag plural Decl. II heteroclite');
+  assert.equal(byNom.aquaeductus.decl, 'IV', 'aquaeductus, us m must be Decl. IV');
+  assert.ok(byNom.os && !/[А-Яа-яЁё]/.test(byNom.os.nom), 'os noun nom must contain pure Latin without embedded Cyrillic');
+  assert.equal(byNom.chiasma.ru, 'перекрёст', 'chiasma Russian gloss must use ё');
+
+  // Module 4: os trapezoideum full 5-case declension
+  const osRows = CourseData.PHRASE_DECLENSION_OS_TRAPEZOIDEUM.rows;
+  assert.equal(osRows.length, 5);
+  assert.equal(osRows[0].pl, 'ossa trapezoidea');
+  assert.equal(osRows[1].pl, 'ossium trapezoideorum');
+
+  // Module 5: 8 anatomical terms with valid 6-column rows & S/A graph integrity
+  assert.equal(CourseData.ANATOMICAL_TERMS.length, 8);
+  const termNames = CourseData.ANATOMICAL_TERMS.map(t => t.latin);
+  for (const reqTerm of [
+    'Musculi rotatores cervicis et thoracis',
+    'Hiatus canalis nervi petrosi majoris',
+    'Aditus ad antrum mastoideum',
+    'Foramina sacralia pelvina et dorsalia'
+  ]) {
+    assert.ok(termNames.includes(reqTerm), `Missing KR4 flagship term: ${reqTerm}`);
+  }
+  for (const tm of CourseData.ANATOMICAL_TERMS) {
+    assert.ok(tm.rows.length >= 2 && tm.ru && tm.en && tm.note.ru && tm.note.en);
+    const nodeIds = new Set(tm.diagram.nodes.map(n => n.id));
+    for (const ed of tm.diagram.edges) {
+      assert.ok(nodeIds.has(ed.from) && nodeIds.has(ed.to), `Broken diagram edge in ${tm.id}`);
+    }
+  }
+
+  // Practice & Mock KR bank: 32 verified exercises (8 per KR1..KR4), balanced MCQ answers, no kr1-07 diacritic spoiler
+  assert.equal(CourseData.EXERCISES.length, 32);
+  const seenEx = new Set();
+  const mcqCounts = { a: 0, b: 0, c: 0 };
+  for (const mod of ['kr1', 'kr2', 'kr3', 'kr4']) {
+    assert.equal(CourseData.EXERCISES.filter(e => e.module === mod).length, 8, `Expected 8 exercises for ${mod}`);
+  }
+  for (const ex of CourseData.EXERCISES) {
+    assert.match(ex.id, /^kr[1-4]-\d{2}$/);
+    assert.ok(!seenEx.has(ex.id), `Duplicate exercise ID: ${ex.id}`);
+    seenEx.add(ex.id);
+    assert.ok(ex.prompt.ru && ex.prompt.en && ex.hint.ru && ex.hint.en && ex.explain.ru && ex.explain.en);
+    if (ex.kind === 'mcq') {
+      assert.ok(ex.options.some(o => o.id === ex.answer), `Missing answer option on ${ex.id}`);
+      mcqCounts[ex.answer] = (mcqCounts[ex.answer] || 0) + 1;
+    } else {
+      assert.ok(Array.isArray(ex.accepted) && ex.accepted.length >= 1 && ex.displayAnswer, `Invalid input item ${ex.id}`);
+    }
+  }
+  assert.equal(mcqCounts.a, 8, 'MCQ answers must be balanced (8a/8b/8c)');
+  assert.equal(mcqCounts.b, 8, 'MCQ answers must be balanced (8a/8b/8c)');
+  assert.equal(mcqCounts.c, 8, 'MCQ answers must be balanced (8a/8b/8c)');
+  const kr107 = CourseData.EXERCISES.find(e => e.id === 'kr1-07');
+  assert.ok(kr107.options.every(o => o.label && o.label.ru && o.label.en && !/[āēīōūăĕĭŏŭ]/i.test(o.label.ru) && !/[āēīōūăĕĭŏŭ]/i.test(o.label.en)), 'kr1-07 options must not spoil length marks');
+
+  // LatinCourse deterministic Fisher-Yates shuffle + Stage 1 Exam Space hint & Skip label preservation
+  const LatinCourse = require(path.join(ROOT, 'js', 'course.js'));
+  const shuffledOpts = LatinCourse.shuffleArray(['a', 'b', 'c', 'd', 'e', 'f']);
+  assert.equal(shuffledOpts.length, 6);
+  assert.deepEqual([...shuffledOpts].sort(), ['a', 'b', 'c', 'd', 'e', 'f']);
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const appJs = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+  assert.match(html, /id="exam-reveal-label"[\s\S]*class="lm-kbd-hint"[^>]*>Space</, 'Exam reveal button must keep Space kbd hint');
+  assert.match(appJs, /setTxt\('exam-reveal-label',\s*t\('examReveal'\)\)/, 'app.js must update #exam-reveal-label without wiping .lm-kbd-hint');
+  assert.match(appJs, /setSpan\('exam-next',\s*app\.examRevealed\s*\?\s*t\('btnNext'\)\s*:\s*t\('btnSkip'\)\)/, 'app.js must keep Skip/Пропустить on #exam-next before reveal');
 });

@@ -35,6 +35,9 @@
           var s = JSON.parse(raw);
           if (s && typeof s === 'object') {
             if (s.theme === 'dark') document.documentElement.dataset.theme = 'dark';
+            if (s.lang === 'en') { document.documentElement.lang = 'en'; document.documentElement.dataset.lang = 'en'; }
+            if (s.showRuTranscription === false) document.documentElement.dataset.hideTr = '1';
+            if (s.enBannerDismissed === true) document.documentElement.dataset.hideEnBanner = '1';
             var hasMarks = (s.status && Object.keys(s.status).length > 0) || (s.starred && Object.keys(s.starred).length > 0);
             if (s.onboardingDismissed || hasMarks || s.showCardActions === false) document.documentElement.dataset.hideOnboard = '1';
             var hasHideOn = !!(s.learnHideLatin || s.learnHideRu);
@@ -62,12 +65,15 @@
   <link rel="stylesheet" href="./css/design-system.css" />
 
   <script src="./js/icons.js"></script>
+  <script src="./js/i18n.js"></script>
   <script src="./js/state.js"></script>
   <script src="./js/speech.js"></script>
   <script src="./js/aphorisms-data.js"></script>
   <script src="./js/gaudeamus-data.js"></script>
   <script src="./js/gaudeamus-glossary.js"></script>
   <script src="./js/gaudeamus-audio.js"></script>
+  <script src="./js/course-data.js"></script>
+  <script src="./js/course.js"></script>
 </head>
 <body class="has-bottom-bar">
 
@@ -98,6 +104,7 @@
             <span class="lm-stat-sems"><span class="lm-stat-mid" aria-hidden="true">·</span><span><span class="lm-stat-muted">I: </span><strong id="stat-sem1">0</strong><span class="lm-stat-muted">/100</span></span><span class="lm-stat-mid" aria-hidden="true">·</span><span><span class="lm-stat-muted">II: </span><strong id="stat-sem2">0</strong><span class="lm-stat-muted">/116</span></span></span>
           </button>
           <span class="lm-hdr-vsep" aria-hidden="true"></span>
+          <button id="btn-toggle-lang" type="button" class="lm-hdr-ghost lm-lang-btn" aria-label="Switch interface language (RU / EN)" title="Русский / English">RU</button>
           <button id="btn-toggle-theme" type="button" class="lm-hdr-ghost" aria-pressed="false" aria-label="Переключить тему оформления" title="Светлая / тёмная тема"></button>
           <button id="btn-open-settings" type="button" class="lm-hdr-ghost" aria-label="Настройки и резервная копия" title="Настройки и перенос прогресса">
             <span id="ico-settings-slot" class="lm-ico-slot" aria-hidden="true"></span>
@@ -112,7 +119,7 @@
         <button type="button" data-tab="practice" class="lm-nav-tab"><span class="lm-ico" aria-hidden="true"></span><span>Тренажёр</span></button>
         <button type="button" data-tab="exam" class="lm-nav-tab"><span class="lm-ico" aria-hidden="true"></span><span>Зачёт</span></button>
         <button type="button" data-tab="gaudeamus" class="lm-nav-tab"><span class="lm-ico" aria-hidden="true"></span><span>Gaudeamus</span></button>
-        <button type="button" data-tab="phonetics" class="lm-nav-tab"><span class="lm-ico" aria-hidden="true"></span><span>Чтение</span></button>
+        <button type="button" data-tab="phonetics" class="lm-nav-tab"><span class="lm-ico" aria-hidden="true"></span><span>Курс</span></button>
       </nav>
     </div>
 
@@ -322,6 +329,15 @@
             </button>
           </div>
 
+          <!-- International student EN-mode compact dismissible strip (shown ONLY when lang=en & not dismissed) -->
+          <div id="en-aphorism-banner" class="hidden lm-en-banner" role="note">
+            <span id="en-aphorism-banner-txt"></span>
+            <div class="lm-en-banner-acts">
+              <button id="btn-en-toggle-tr" type="button" class="lm-btn lm-btn-surface lm-en-tr-btn">Hide [RU] transcription</button>
+              <button id="btn-en-banner-close" type="button" class="lm-icon-btn lm-en-close-btn" aria-label="Dismiss notice" title="Dismiss"></button>
+            </div>
+          </div>
+
           <div id="learn-jump-notice" class="hidden lm-cross-search-banner" role="status" aria-live="polite"></div>
           <div id="learn-container" class="lm-cards-list"></div>
           <div id="learn-load-more" class="hidden lm-load-more-wrap">
@@ -384,7 +400,7 @@
                         <button id="fc-speak-la" type="button" class="lm-card-speak-btn" aria-label="Прослушать произношение на латыни" title="Прослушать латынь"></button>
                         <button id="fc-audio-more-btn" type="button" class="lm-card-more-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="fc-audio-popover" aria-label="Медленное чтение и перевод" title="Медленно и перевод"></button>
                         <div id="fc-audio-popover" class="hidden lm-popover" role="menu">
-                          <button id="fc-speak-la-slow" type="button" role="menuitem" class="lm-pop-item">Медленно (0.72×)</button>
+                          <button id="fc-speak-la-slow" type="button" role="menuitem" class="lm-pop-item">Медленно (0.8×)</button>
                           <button id="fc-speak-ru" type="button" role="menuitem" class="lm-pop-item">Озвучить перевод (RU)</button>
                         </div>
                       </div>
@@ -631,7 +647,7 @@
                           </div>
                           <div class="lm-card-audio-actions lm-stage-audio">
                             <button id="exam-speak-la" type="button" class="lm-card-speak-btn" aria-label="Прослушать произношение" title="Произношение"></button>
-                            <button id="exam-audio-more-btn" type="button" class="lm-card-more-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="exam-audio-popover" aria-label="Медленное произношение" title="Медленно (0.72×)"></button>
+                            <button id="exam-audio-more-btn" type="button" class="lm-card-more-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="exam-audio-popover" aria-label="Медленное произношение" title="Медленно (0.8×)"></button>
                           </div>
                         </div>
                       </div>
@@ -639,7 +655,7 @@
                     </div>
                   </div>
                   <div id="exam-audio-popover" class="hidden lm-popover lm-exam-audio-pop" role="menu">
-                    <button id="exam-speak-la-slow" type="button" role="menuitem" class="lm-pop-item">Медленно (0.72×)</button>
+                    <button id="exam-speak-la-slow" type="button" role="menuitem" class="lm-pop-item">Медленно (0.8×)</button>
                   </div>
                 </div>
               </div>
@@ -647,7 +663,7 @@
               <!-- Pre-reveal Primary CTA -->
               <div id="exam-reveal-wrap" class="lm-exam-reveal-wrap">
                 <button id="exam-reveal-btn" type="button" class="lm-btn lm-btn-primary lm-exam-reveal-btn">
-                  <span>Показать ответ</span>
+                  <span id="exam-reveal-label">Показать ответ</span>
                   <span class="lm-kbd-hint" aria-hidden="true">Space</span>
                 </button>
               </div>
@@ -823,21 +839,24 @@
         </section>
 
         <!-- ========================================== -->
-        <!-- TAB 5: ЧТЕНИЕ (PHONETICS)                  -->
+        <!-- TAB 5: КУРС И ЧТЕНИЕ (COURSE & PHONETICS)  -->
         <!-- ========================================== -->
-        <section id="view-phonetics" class="hidden" aria-label="Фонетика и правила чтения">
+        <section id="view-phonetics" class="hidden" aria-label="Курс медицинской латыни и фонетика">
+          <div id="course-app-root" class="lm-course-root"></div>
+
+          <div id="phonetics-legacy-rules" style="margin-top:14px;">
           <div class="lm-panel" style="margin-bottom:14px;">
-            <h2 style="font-size:1.05rem;font-weight:700;margin-bottom:6px;">Правила чтения медицинской латыни</h2>
-            <p style="font-size:13.5px;color:var(--muted);">
+            <h2 id="phon-rules-title" style="font-size:1.05rem;font-weight:700;margin-bottom:6px;">Правила чтения медицинской латыни</h2>
+            <p id="phon-rules-intro" style="font-size:13.5px;color:var(--muted);">
               Нажмите на любой пример, чтобы прослушать нормативное произношение. Знак акута (<span class="font-latin" style="font-weight:700;color:var(--ink);">á, é, í, ó, ú</span>) обозначает <strong>ударение</strong>, а макрон (<span class="font-latin" style="font-weight:700;color:var(--ink);">ā, ē, ī, ō, ū</span>) и бреве (<span class="font-latin" style="font-weight:700;color:var(--ink);">ă, ĕ, ĭ, ŏ, ŭ</span>) — <strong>долготу или краткость</strong> слога.
             </p>
 
             <details class="lm-details" style="margin-top:10px;">
-              <summary>Сравнение традиций произношения (медицинская, классическая, церковная)</summary>
+              <summary id="phon-trad-sum">Сравнение традиций произношения (медицинская, классическая, церковная)</summary>
               <div class="lm-table-wrap">
                 <table class="lm-table">
                   <thead>
-                    <tr>
+                    <tr id="phon-trad-head">
                       <th>Элемент</th>
                       <th>Медицинская (принята здесь)</th>
                       <th>Классическая</th>
@@ -858,14 +877,15 @@
             </details>
 
             <details class="lm-details" style="margin-top:8px;">
-              <summary>О системе озвучки</summary>
-              <p class="lm-details-body" style="font-size:12.5px;color:var(--muted);">
-                Все 216 афоризмов, примеры раздела «Чтение» и 35 строк гимна озвучены студийными аудиозаписями (48 кГц) с явным управлением ударением в соответствии с российской медицинской традицией и загружаются лениво по запросу. При медленном воспроизведении (0.72×) используется сохранение высоты тона. Системный синтезатор браузера используется только для озвучивания русского перевода и как резерв при отсутствии сети.
+              <summary id="phon-audio-sum">О системе озвучки</summary>
+              <p id="phon-audio-body" class="lm-details-body" style="font-size:12.5px;color:var(--muted);">
+                Все 216 афоризмов, примеры раздела «Чтение» и 35 строк гимна озвучены студийными аудиозаписями (48 кГц, 128 кбит/с), синтезированными изначально в спокойном учебном темпе с чёткими латинскими ударениями и отчётливыми предлогами (загружаются лениво по запросу). При дополнительном замедлении (0.8×) сохраняется высота тона. Системный синтезатор браузера используется только для озвучивания русского перевода и как резерв при отсутствии сети.
               </p>
             </details>
           </div>
 
           <div id="phonetics-grid" class="lm-phon-grid"></div>
+          </div>
         </section>
       </div>
     </div>
@@ -950,9 +970,9 @@
           <div>
             <label for="set-audio-rate" class="lm-field-label">Скорость речи</label>
             <select id="set-audio-rate" class="lm-select">
-              <option value="0.72">0.72× (медленно)</option>
-              <option value="0.9">0.9× (размеренно)</option>
-              <option value="1">1.0× (обычная)</option>
+              <option value="0.72">0.72× (очень медленно)</option>
+              <option value="0.9">0.9× (чуть медленнее)</option>
+              <option value="1">1.0× (спокойная норма)</option>
               <option value="1.1">1.1× (быстрее)</option>
             </select>
           </div>
@@ -966,6 +986,21 @@
               <span>Знаки ударения</span>
             </label>
           </div>
+        </div>
+
+        <div style="padding-top:12px;border-top:1px solid var(--border-soft);">
+          <div id="set-lang-heading" class="lm-field-label">Язык интерфейса / Language</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+            <div class="lm-seg-group" role="group" aria-label="Язык интерфейса / Interface language">
+              <button id="set-lang-ru" type="button" class="lm-seg is-active" aria-pressed="true">Русский (RU)</button>
+              <button id="set-lang-en" type="button" class="lm-seg" aria-pressed="false">English (EN)</button>
+            </div>
+          </div>
+          <label class="lm-check-label">
+            <input id="set-show-ru-tr" type="checkbox" checked />
+            <span id="set-show-ru-tr-lbl">Показывать русскую транскрипцию [аб инИцио]</span>
+          </label>
+          <p id="set-lang-hint" style="font-size:12px;color:var(--muted);margin-top:4px;">Латинский текст и русско-латинские задания МГУ сохраняются в обоих режимах.</p>
         </div>
 
         <div style="padding-top:12px;border-top:1px solid var(--border-soft);">

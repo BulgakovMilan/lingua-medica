@@ -57,6 +57,12 @@ test('persists hide modes, shuffle order, disclosure settings, spaced repetition
   base.gaudWordTipSeen = true;
   base.hideBarTipDismissed = true;
   base.sidebarCollapsed = true;
+  base.lang = 'en';
+  base.showRuTranscription = false;
+  base.courseSection = 'terms';
+  base.courseMastered = { 'kr1-01': true, 'kr4-02': true, 'bad-key': true };
+  base.courseErrors = { 'kr3-02': true };
+  base.enBannerDismissed = true;
   base.gaudStanzaStatus = { '1': 'mastered', '4': 'mastered' };
   base.reviewLog = LatinState.recordStudyReview({}, 15, 'review', 1000);
   base.reviewLog = LatinState.recordStudyReview(base.reviewLog, 1, 'mastered', 1000);
@@ -81,6 +87,12 @@ test('persists hide modes, shuffle order, disclosure settings, spaced repetition
   assert.equal(reloaded.gaudWordTipSeen, true);
   assert.equal(reloaded.hideBarTipDismissed, true);
   assert.equal(reloaded.sidebarCollapsed, true);
+  assert.equal(reloaded.lang, 'en');
+  assert.equal(reloaded.showRuTranscription, false);
+  assert.equal(reloaded.courseSection, 'terms');
+  assert.deepEqual(reloaded.courseMastered, { 'kr1-01': true, 'kr4-02': true });
+  assert.deepEqual(reloaded.courseErrors, { 'kr3-02': true });
+  assert.equal(reloaded.enBannerDismissed, true);
 
   // Deterministic ordering across filters without duplicates
   const sem2 = LatinState.filterAphorisms(APHORISMS, { semester: 'sem2', range: 'all' });
@@ -105,6 +117,12 @@ test('persists hide modes, shuffle order, disclosure settings, spaced repetition
   assert.equal(imp.state.showCardActions, false);
   assert.equal(imp.state.hideBarTipDismissed, true);
   assert.equal(imp.state.sidebarCollapsed, true);
+  assert.equal(imp.state.lang, 'en');
+  assert.equal(imp.state.showRuTranscription, false);
+  assert.equal(imp.state.courseSection, 'terms');
+  assert.deepEqual(imp.state.courseMastered, { 'kr1-01': true, 'kr4-02': true });
+  assert.deepEqual(imp.state.courseErrors, { 'kr3-02': true });
+  assert.equal(imp.state.enBannerDismissed, true);
   assert.equal(LatinState.importBackup('{bad json', mem2).ok, false);
   assert.equal(LatinState.importBackup('{"hello":"world"}', mem2).ok, false);
 });
@@ -272,9 +290,10 @@ test('all 216 aphorism MP3s, 35 Gaudeamus spoken MP3s and 3 open-licensed vocal 
 
 test('all JS scripts and inline boot script parse cleanly without syntax errors', () => {
   const jsFiles = [
-    'js/icons.js', 'js/state.js', 'js/speech.js',
+    'js/icons.js', 'js/i18n.js', 'js/state.js', 'js/speech.js',
     'js/aphorisms-data.js', 'js/gaudeamus-data.js',
-    'js/gaudeamus-glossary.js', 'js/gaudeamus-audio.js', 'js/app.js', 'sw.js'
+    'js/gaudeamus-glossary.js', 'js/gaudeamus-audio.js',
+    'js/course-data.js', 'js/course.js', 'js/app.js', 'sw.js'
   ];
   for (const rel of jsFiles) {
     const code = fs.readFileSync(path.join(ROOT, rel), 'utf8');

@@ -66,6 +66,12 @@
     onboardingDismissed: !!s0.onboardingDismissed,
     hideBarTipDismissed: !!s0.hideBarTipDismissed,
     sidebarCollapsed: !!s0.sidebarCollapsed,
+    lang: s0.lang === 'en' ? 'en' : 'ru',
+    showRuTranscription: s0.showRuTranscription !== false,
+    courseSection: s0.courseSection || 'phonetics',
+    courseMastered: s0.courseMastered || {},
+    courseErrors: s0.courseErrors || {},
+    enBannerDismissed: !!s0.enBannerDismissed,
     storagePersistent: loaded.persistent,
 
     // Ephemeral runtime state
@@ -501,13 +507,14 @@
     setHtml('btn-close-stats', ICO.svg('x', 'lm-ico'));
     setHtml('btn-close-settings', ICO.svg('x', 'lm-ico'));
     setHtml('btn-close-feedback', ICO.svg('x', 'lm-ico'));
+    setHtml('btn-en-banner-close', ICO.svg('x', 'lm-ico lm-ico-sm'));
 
     const navMeta = {
       learn: ['book-open', 'Учить'],
       practice: ['layers', 'Тренажёр'],
       exam: ['graduation-cap', 'Зачёт'],
       gaudeamus: ['music', 'Gaudeamus'],
-      phonetics: ['speech', 'Чтение']
+      phonetics: ['speech', 'Курс']
     };
     document.querySelectorAll('.lm-nav-tab').forEach(btn => {
       const m = navMeta[btn.dataset.tab];
@@ -540,7 +547,7 @@
     setHtml('fc-mark-mastered', `${ICO.svg('check', 'lm-ico lm-ico-sm')}<span class="lm-grade-main">Выучил</span><span class="lm-grade-cue" aria-hidden="true">→</span>`);
     setHtml('fc-speak-la', ICO.svg('volume-2', 'lm-ico'));
     setHtml('fc-audio-more-btn', ICO.svg('more-vertical', 'lm-ico'));
-    setHtml('fc-speak-la-slow', `${ICO.svg('gauge', 'lm-ico lm-ico-sm')}<span>Медленно (0.72×)</span>`);
+    setHtml('fc-speak-la-slow', `${ICO.svg('gauge', 'lm-ico lm-ico-sm')}<span>Медленно (0.8×)</span>`);
     setHtml('fc-speak-ru', `${ICO.svg('languages', 'lm-ico lm-ico-sm')}<span>Озвучить перевод (RU)</span>`);
     setHtml('fc-prev', `${ICO.svg('arrow-left', 'lm-ico lm-ico-sm')}<span>Назад</span>`);
     setHtml('fc-next', `<span>Дальше</span>${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}`);
@@ -555,7 +562,7 @@
     setHtml('exam-speak-prompt', ICO.svg('volume-2', 'lm-ico'));
     setHtml('exam-speak-la', ICO.svg('volume-2', 'lm-ico'));
     setHtml('exam-audio-more-btn', ICO.svg('more-vertical', 'lm-ico'));
-    setHtml('exam-speak-la-slow', `${ICO.svg('gauge', 'lm-ico lm-ico-sm')}<span>Медленно (0.72×)</span>`);
+    setHtml('exam-speak-la-slow', `${ICO.svg('gauge', 'lm-ico lm-ico-sm')}<span>Медленно (0.8×)</span>`);
     setHtml('exam-undo-btn', `${ICO.svg('rotate-ccw', 'lm-ico lm-ico-sm')}<span>Отменить</span>`);
     setHtml('exam-prev', `${ICO.svg('arrow-left', 'lm-ico lm-ico-sm')}<span>Назад</span>`);
     setHtml('exam-next', `<span>Пропустить</span>${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}`);
@@ -611,33 +618,36 @@
       btn.setAttribute('aria-label', hiddenFlag ? `${labelBase}: ${stateHidden} — нажмите, чтобы показать` : `${labelBase}: ${stateShown} — нажмите, чтобы скрыть`);
       btn.innerHTML = `<span class="lm-bb-top">${ICO.svg(hiddenFlag ? 'eye-off' : 'eye', 'lm-ico lm-ico-sm')}<span>${labelBase}</span></span><span class="lm-bb-state">${hiddenFlag ? stateHidden : stateShown}</span>`;
     };
-    syncMobBtn('bar-toggle-latin', app.learnHideLatin, 'Латынь', 'видна', 'скрыта');
-    syncMobBtn('bar-toggle-ru', app.learnHideRu, 'Перевод', 'виден', 'скрыт');
+    const isEn = app.lang === 'en';
+    syncMobBtn('bar-toggle-latin', app.learnHideLatin, isEn ? 'Latin' : 'Латынь', isEn ? 'shown' : 'видна', isEn ? 'hidden' : 'скрыта');
+    syncMobBtn('bar-toggle-ru', app.learnHideRu, isEn ? 'Translation' : 'Перевод', isEn ? 'shown' : 'виден', isEn ? 'hidden' : 'скрыт');
 
     const resetMob = document.getElementById('bar-reset-peeks');
     if (resetMob) {
       resetMob.classList.toggle('hidden', peekCount === 0);
-      resetMob.textContent = peekCount > 0 ? `Скрыть (${peekCount})` : 'Скрыть';
+      resetMob.textContent = peekCount > 0 ? (isEn ? `Hide (${peekCount})` : `Скрыть (${peekCount})`) : (isEn ? 'Hide' : 'Скрыть');
     }
 
     // 2. Desktop sidebar toggles (>= 1024px — single source of truth, zero duplication!)
-    const syncDeskBtn = (id, hiddenFlag, shownState, hiddenState) => {
+    const syncDeskBtn = (id, hiddenFlag, labelText, shownState, hiddenState) => {
       const btn = document.getElementById(id);
       if (!btn) return;
       btn.classList.toggle('is-hidden-on', !!hiddenFlag);
       btn.setAttribute('aria-pressed', String(!!hiddenFlag));
       const icoSlot = btn.querySelector('.lm-ht-ico');
+      const lblSpan = btn.querySelector('.lm-ht-ico + span');
       const pill = btn.querySelector('.lm-state-pill');
       if (icoSlot) icoSlot.innerHTML = ICO.svg(hiddenFlag ? 'eye-off' : 'eye', 'lm-ico lm-ico-sm');
+      if (lblSpan) lblSpan.textContent = labelText;
       if (pill) pill.textContent = hiddenFlag ? hiddenState : shownState;
     };
-    syncDeskBtn('desk-hide-latin', app.learnHideLatin, 'Видна', 'Скрыта');
-    syncDeskBtn('desk-hide-ru', app.learnHideRu, 'Виден', 'Скрыт');
+    syncDeskBtn('desk-hide-latin', app.learnHideLatin, isEn ? 'Latin' : 'Латынь', isEn ? 'Shown' : 'Видна', isEn ? 'Hidden' : 'Скрыта');
+    syncDeskBtn('desk-hide-ru', app.learnHideRu, isEn ? 'Translation' : 'Перевод', isEn ? 'Shown' : 'Виден', isEn ? 'Hidden' : 'Скрыт');
 
     const resetDesk = document.getElementById('desk-reset-peeks');
     if (resetDesk) {
       resetDesk.classList.toggle('hidden', peekCount === 0);
-      resetDesk.textContent = `Скрыть открытые (${peekCount})`;
+      resetDesk.textContent = isEn ? `Hide revealed (${peekCount})` : `Скрыть открытые (${peekCount})`;
     }
     syncHideBarTip();
   }
@@ -715,21 +725,27 @@
     const collapsedChipsWrap = document.getElementById('desktop-collapsed-chips');
     if (!chipsWrap) return;
 
+    const isEn = app.lang === 'en';
     const chips = [];
-    const rangeNames = {
+    const rangeNames = isEn ? {
+      unmastered: 'Unmastered',
+      due: 'Due for review',
+      review: 'Marked review',
+      starred: 'Difficult'
+    } : {
       unmastered: 'Невыученные',
       due: 'Пора повторить',
       review: 'Отложенные',
       starred: 'Трудные'
     };
     if (app.range !== 'all') {
-      chips.push({ kind: 'range', label: rangeNames[app.range] || `Блок ${app.range}` });
+      chips.push({ kind: 'range', label: rangeNames[app.range] || `${isEn ? 'Block' : 'Блок'} ${app.range}` });
     }
     if (app.orderMode === 'shuffled') {
-      chips.push({ kind: 'order', label: 'Вразнобой' });
+      chips.push({ kind: 'order', label: isEn ? 'Shuffled' : 'Вразнобой' });
     }
     if (app.tab !== 'learn' && app.sessionSize > 0) {
-      chips.push({ kind: 'size', label: `${app.sessionSize} карточек` });
+      chips.push({ kind: 'size', label: isEn ? `${app.sessionSize} cards` : `${app.sessionSize} карточек` });
     }
 
     if (badge) {
@@ -742,16 +758,16 @@
     const deskChips = [];
     const showSidebarTab = (app.tab === 'learn' || app.tab === 'practice' || app.tab === 'exam');
     if (showSidebarTab) {
-      if (app.semester === 'sem1') deskChips.push({ kind: 'sem', label: 'I семестр' });
-      else if (app.semester === 'sem2') deskChips.push({ kind: 'sem', label: 'II семестр' });
+      if (app.semester === 'sem1') deskChips.push({ kind: 'sem', label: isEn ? 'Semester I' : 'I семестр' });
+      else if (app.semester === 'sem2') deskChips.push({ kind: 'sem', label: isEn ? 'Semester II' : 'II семестр' });
       if (app.tab === 'learn' && app.learnSearch && app.learnSearch.trim()) {
         const q = app.learnSearch.trim();
-        deskChips.push({ kind: 'search', label: `Поиск: «${q.length > 18 ? q.slice(0, 18) + '…' : q}»` });
+        deskChips.push({ kind: 'search', label: isEn ? `Search: “${q.length > 18 ? q.slice(0, 18) + '…' : q}”` : `Поиск: «${q.length > 18 ? q.slice(0, 18) + '…' : q}»` });
       }
       for (const ch of chips) deskChips.push(ch);
       if (app.tab === 'learn') {
-        if (app.learnHideLatin) deskChips.push({ kind: 'hide-la', label: 'Латынь скрыта' });
-        if (app.learnHideRu) deskChips.push({ kind: 'hide-ru', label: 'Перевод скрыт' });
+        if (app.learnHideLatin) deskChips.push({ kind: 'hide-la', label: isEn ? 'Latin hidden' : 'Латынь скрыта' });
+        if (app.learnHideRu) deskChips.push({ kind: 'hide-ru', label: isEn ? 'Translation hidden' : 'Перевод скрыт' });
       }
     }
     if (railBadge) {
@@ -770,15 +786,15 @@
       } else {
         collapsedChipsWrap.classList.remove('hidden');
         const filterChipsHtml = deskChips.map(ch => `
-          <button type="button" data-clear-chip="${ch.kind}" class="lm-chip-active" aria-label="Сбросить: ${escapeHtml(ch.label)}">
+          <button type="button" data-clear-chip="${ch.kind}" class="lm-chip-active" aria-label="${isEn ? 'Clear' : 'Сбросить'}: ${escapeHtml(ch.label)}">
             <span>${escapeHtml(ch.label)}</span>
             ${ICO.svg('x', 'lm-ico lm-ico-sm')}
           </button>
         `).join('');
         const resetPeeksHtml = deskPeekCount > 0 ? `
-          <button type="button" data-reset-peeks="1" class="lm-chip-restore" aria-label="Скрыть все открытые ответы">
+          <button type="button" data-reset-peeks="1" class="lm-chip-restore" aria-label="${isEn ? 'Hide all revealed answers' : 'Скрыть все открытые ответы'}">
             ${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}
-            <span>Скрыть открытые (${deskPeekCount})</span>
+            <span>${isEn ? `Hide revealed (${deskPeekCount})` : `Скрыть открытые (${deskPeekCount})`}</span>
           </button>
         ` : '';
         collapsedChipsWrap.innerHTML = filterChipsHtml + resetPeeksHtml;
@@ -796,15 +812,15 @@
     }
     chipsWrap.classList.remove('hidden');
     const filterHtml = chips.map(ch => `
-      <button type="button" data-clear-chip="${ch.kind}" class="lm-chip-active" aria-label="Сбросить фильтр: ${escapeHtml(ch.label)}">
+      <button type="button" data-clear-chip="${ch.kind}" class="lm-chip-active" aria-label="${isEn ? 'Clear filter' : 'Сбросить фильтр'}: ${escapeHtml(ch.label)}">
         <span>${escapeHtml(ch.label)}</span>
         ${ICO.svg('x', 'lm-ico lm-ico-sm')}
       </button>
     `).join('');
     const restoreHtml = showRestoreChip ? `
-      <button type="button" data-restore-actions="1" class="lm-chip-restore" aria-label="Вернуть кнопки отметок на карточки">
+      <button type="button" data-restore-actions="1" class="lm-chip-restore" aria-label="${isEn ? 'Show card mark buttons' : 'Вернуть кнопки отметок на карточки'}">
         ${ICO.svg('eye', 'lm-ico lm-ico-sm')}
-        <span>Отметки скрыты · Показать</span>
+        <span>${isEn ? 'Marks hidden · Show' : 'Отметки скрыты · Показать'}</span>
       </button>
     ` : '';
     chipsWrap.innerHTML = filterHtml + restoreHtml;
@@ -841,10 +857,11 @@
       el.setAttribute('aria-checked', String(!!checked));
       el.innerHTML = `${ICO.svg(checked ? 'check-circle' : (offIcon || 'book-marked'), 'lm-ico lm-ico-sm')}<span>${label}</span>`;
     };
-    syncMobCheck('mob-toggle-card-actions', app.showCardActions, 'Кнопки отметок на карточках', false, 'eye-off');
-    syncMobCheck('mob-expand-dicts', app.showAllDicts, app.showAllDicts ? 'Свернуть словари' : 'Раскрыть словари', false);
-    syncMobCheck('mob-toggle-rules', app.showAllRules, 'Правила чтения', false);
-    syncMobCheck('mob-toggle-analogues', app.showAllAnalogues, 'Русские аналоги', false);
+    const isEn = app.lang === 'en';
+    syncMobCheck('mob-toggle-card-actions', app.showCardActions, isEn ? 'Mark buttons on cards' : 'Кнопки отметок на карточках', false, 'eye-off');
+    syncMobCheck('mob-expand-dicts', app.showAllDicts, isEn ? (app.showAllDicts ? 'Collapse glossaries' : 'Expand glossaries') : (app.showAllDicts ? 'Свернуть словари' : 'Раскрыть словари'), false);
+    syncMobCheck('mob-toggle-rules', app.showAllRules, isEn ? 'Reading rules' : 'Правила чтения', false);
+    syncMobCheck('mob-toggle-analogues', app.showAllAnalogues, isEn ? 'Russian analogues' : 'Русские аналоги', false);
 
     const searchEl = document.getElementById('learn-search');
     if (searchEl) {
@@ -887,7 +904,7 @@
       mobOrderBtn.classList.toggle('has-active', isShuf);
       mobOrderBtn.setAttribute('aria-pressed', String(isShuf));
       if (mobOrderIco) mobOrderIco.innerHTML = ICO.svg(isShuf ? 'shuffle' : 'list-ordered', 'lm-ico lm-ico-sm');
-      if (mobOrderLbl) mobOrderLbl.textContent = isShuf ? 'Вразнобой' : 'По порядку';
+      if (mobOrderLbl) mobOrderLbl.textContent = isShuf ? (isEn ? 'Shuffled' : 'Вразнобой') : (isEn ? 'In order' : 'По порядку');
     }
     const mobMoreWrap = document.getElementById('mobile-more-wrap');
     if (mobMoreWrap) mobMoreWrap.classList.toggle('hidden', app.tab !== 'learn');
@@ -1018,7 +1035,7 @@
 
   function updateDeckCountLabel(count) {
     const n = typeof count === 'number' ? count : getOrderedAphorisms().length;
-    const text = `${n} фраз`;
+    const text = app.lang === 'en' ? `${n} items` : `${n} фраз`;
     const deckCountEl = document.getElementById('deck-count');
     if (deckCountEl) deckCountEl.textContent = text;
     const mobCountEl = document.getElementById('mob-deck-count');
@@ -1111,7 +1128,10 @@
     }
 
     const duePill = document.querySelector('#range-pills [data-range="due"]');
-    if (duePill) duePill.textContent = p.dueCount > 0 ? `Пора повторить (${p.dueCount})` : 'Пора повторить';
+    if (duePill) {
+      const dueLbl = app.lang === 'en' ? 'Due for review' : 'Пора повторить';
+      duePill.textContent = p.dueCount > 0 ? `${dueLbl} (${p.dueCount})` : dueLbl;
+    }
 
     // Show calm first-visit onboarding ONLY if 0 any marks, not dismissed, and card actions are visible
     const onboardEl = document.getElementById('onboarding-strip');
@@ -1240,13 +1260,13 @@
         ${popOpen ? `
           <div class="lm-popover" role="menu">
             <button type="button" role="menuitem" data-speak-slow="${it.id}" class="lm-pop-item">
-              ${ICO.svg('gauge', 'lm-ico lm-ico-sm')}<span>Медленно (0.72×)</span>
+              ${ICO.svg('gauge', 'lm-ico lm-ico-sm')}<span>${app.lang === 'en' ? 'Slow (0.8×)' : 'Медленно (0.8×)'}</span>
             </button>
             <button type="button" role="menuitem" data-speak-ru="${it.id}" class="lm-pop-item">
-              ${ICO.svg('languages', 'lm-ico lm-ico-sm')}<span>Озвучить перевод (RU)</span>
+              ${ICO.svg('languages', 'lm-ico lm-ico-sm')}<span>${app.lang === 'en' ? 'Read translation (RU)' : 'Озвучить перевод (RU)'}</span>
             </button>
             <button type="button" role="menuitem" data-copy-item="${it.id}" class="lm-pop-item">
-              ${ICO.svg('copy', 'lm-ico lm-ico-sm')}<span>Скопировать фразу</span>
+              ${ICO.svg('copy', 'lm-ico lm-ico-sm')}<span>${app.lang === 'en' ? 'Copy phrase' : 'Скопировать фразу'}</span>
             </button>
             ${markItemsHtml}
           </div>` : ''}
@@ -1270,13 +1290,26 @@
     const analogueOpen = !!it.analogue && !ruMasked && isCardDrawerOpen(it.id, 'analogue');
 
     const cardStateCls = st === 'mastered' ? 'is-mastered' : (st === 'review' ? 'is-review' : '');
+    const en = app.lang === 'en';
+    const lblSem = en ? `Sem ${it.semester}` : `${it.semester} сем.`;
+    const lblMastered = en ? 'Mastered' : 'Выучил';
+    const lblReview = en ? 'Review' : 'Повтор';
+    const lblHard = en ? 'Hard' : 'Трудное';
+    const lblShowRu = en ? 'Show translation' : 'Показать перевод';
+    const lblHideRu = en ? 'Hide translation' : 'Скрыть перевод';
+    const lblShowLa = en ? 'Show Latin' : 'Показать латынь';
+    const lblHideLa = en ? 'Hide Latin' : 'Скрыть латынь';
+    const lblDict = en ? 'Glossary' : 'Разбор';
+    const lblRules = en ? `Rules (${it.rules.length})` : `Правила (${it.rules.length})`;
+    const lblAnalogue = en ? 'Analogue' : 'Аналог';
+
     const statusPill = !showActions
       ? (st === 'mastered'
-          ? '<span class="lm-status-tag is-mastered">Выучил</span>'
-          : (st === 'review' ? '<span class="lm-status-tag is-review">На повтор</span>' : ''))
+          ? `<span class="lm-status-tag is-mastered">${lblMastered}</span>`
+          : (st === 'review' ? `<span class="lm-status-tag is-review">${lblReview}</span>` : ''))
       : '';
     const starPill = (!showActions && starred)
-      ? '<span class="lm-status-tag is-starred">Трудное</span>'
+      ? `<span class="lm-status-tag is-starred">${lblHard}</span>`
       : '';
 
     const hasChips = it.dict.length > 0 || (it.rules.length > 0 && !latinMasked) || (!!it.analogue && !ruMasked) || !!it.note;
@@ -1287,28 +1320,28 @@
         <div class="lm-card-head">
           <div class="lm-card-meta ${!showActions ? 'can-wrap' : ''}">
             <span class="lm-id-tag">#${it.id}</span>
-            <span class="lm-sem-tag">${it.semester} сем.</span>
+            <span class="lm-sem-tag">${lblSem}</span>
             ${statusPill}
             ${starPill}
           </div>
           ${showActions ? `
             <div class="lm-card-head-actions" role="group" aria-label="Отметки для афоризма #${it.id}">
-              <button type="button" data-toggle-master="${it.id}" class="lm-head-act ${st === 'mastered' ? 'is-mastered' : ''}" aria-pressed="${st === 'mastered'}" aria-label="Отметить #${it.id} как выученный" title="Выучил">
+              <button type="button" data-toggle-master="${it.id}" class="lm-head-act ${st === 'mastered' ? 'is-mastered' : ''}" aria-pressed="${st === 'mastered'}" aria-label="Отметить #${it.id} как выученный" title="${lblMastered}">
                 <span class="lm-head-act-pill">
                   ${ICO.svg(st === 'mastered' ? 'check-circle' : 'check', 'lm-ico')}
-                  <span class="lm-head-act-lbl">Выучил</span>
+                  <span class="lm-head-act-lbl">${lblMastered}</span>
                 </span>
               </button>
-              <button type="button" data-toggle-review="${it.id}" class="lm-head-act ${st === 'review' ? 'is-review' : ''}" aria-pressed="${st === 'review'}" aria-label="Отложить #${it.id} на повторение" title="На повтор">
+              <button type="button" data-toggle-review="${it.id}" class="lm-head-act ${st === 'review' ? 'is-review' : ''}" aria-pressed="${st === 'review'}" aria-label="Отложить #${it.id} на повторение" title="${lblReview}">
                 <span class="lm-head-act-pill">
                   ${ICO.svg('rotate-cw', 'lm-ico')}
-                  <span class="lm-head-act-lbl">Повтор</span>
+                  <span class="lm-head-act-lbl">${lblReview}</span>
                 </span>
               </button>
-              <button type="button" data-toggle-star="${it.id}" class="lm-head-act ${starred ? 'is-starred' : ''}" aria-pressed="${starred}" aria-label="Отметить #${it.id} как трудный" title="Трудное">
+              <button type="button" data-toggle-star="${it.id}" class="lm-head-act ${starred ? 'is-starred' : ''}" aria-pressed="${starred}" aria-label="Отметить #${it.id} как трудный" title="${lblHard}">
                 <span class="lm-head-act-pill">
                   ${ICO.svg(starred ? 'star-filled' : 'star', 'lm-ico')}
-                  <span class="lm-head-act-lbl">Трудное</span>
+                  <span class="lm-head-act-lbl">${lblHard}</span>
                 </span>
               </button>
             </div>
@@ -1317,20 +1350,20 @@
 
         ${ruMasked ? `
           <button type="button" data-peek-ru="${it.id}" aria-expanded="false" class="lm-hidden-trigger">
-            <span style="display:inline-flex;align-items:center;gap:8px;">${ICO.svg('eye-off', 'lm-ico')}<span>Показать перевод</span></span>
+            <span style="display:inline-flex;align-items:center;gap:8px;">${ICO.svg('eye-off', 'lm-ico')}<span>${lblShowRu}</span></span>
             ${ICO.svg('eye', 'lm-ico lm-ico-sm')}
           </button>
         ` : `
           <div class="lm-ru-block">
             <div class="lm-ru-title">${escapeHtml(it.ru)}</div>
-            ${hideRu ? `<button type="button" data-peek-ru="${it.id}" aria-expanded="true" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть перевод</span></button>` : ''}
+            ${hideRu ? `<button type="button" data-peek-ru="${it.id}" aria-expanded="true" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>${lblHideRu}</span></button>` : ''}
           </div>
         `}
 
         ${latinMasked ? `
           <div class="lm-hidden-la-row">
             <button type="button" data-peek-latin="${it.id}" aria-expanded="false" class="lm-hidden-trigger">
-              <span style="display:inline-flex;align-items:center;gap:8px;">${ICO.svg('eye-off', 'lm-ico')}<span>Показать латынь</span></span>
+              <span style="display:inline-flex;align-items:center;gap:8px;">${ICO.svg('eye-off', 'lm-ico')}<span>${lblShowLa}</span></span>
               ${ICO.svg('eye', 'lm-ico lm-ico-sm')}
             </button>
             ${buildLearnCardAudioHtml(it, popOpen, st, starred)}
@@ -1344,7 +1377,7 @@
               </div>
               ${buildLearnCardAudioHtml(it, popOpen, st, starred)}
             </div>
-            ${hideLatin ? `<button type="button" data-peek-latin="${it.id}" aria-expanded="true" class="lm-rehide-btn lm-rehide-bar">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть латынь</span></button>` : ''}
+            ${hideLatin ? `<button type="button" data-peek-latin="${it.id}" aria-expanded="true" class="lm-rehide-btn lm-rehide-bar">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>${lblHideLa}</span></button>` : ''}
           </div>
         `}
 
@@ -1353,21 +1386,21 @@
             ${it.dict.length ? `
               <button type="button" data-toggle-drawer="dict:${it.id}" aria-expanded="${dictOpen}" class="lm-chip-toggle ${dictOpen ? 'is-open' : ''}">
                 <span class="lm-chip-pill">
-                  <span>Разбор</span>
+                  <span>${lblDict}</span>
                   <span class="lm-chip-chev" aria-hidden="true"></span>
                 </span>
               </button>` : ''}
             ${(it.rules.length && !latinMasked) ? `
               <button type="button" data-toggle-drawer="rules:${it.id}" aria-expanded="${rulesOpen}" class="lm-chip-toggle ${rulesOpen ? 'is-open' : ''}">
                 <span class="lm-chip-pill">
-                  <span>Правила (${it.rules.length})</span>
+                  <span>${lblRules}</span>
                   <span class="lm-chip-chev" aria-hidden="true"></span>
                 </span>
               </button>` : ''}
             ${(it.analogue && !ruMasked) ? `
               <button type="button" data-toggle-drawer="analogue:${it.id}" aria-expanded="${analogueOpen}" class="lm-chip-toggle ${analogueOpen ? 'is-open' : ''}">
                 <span class="lm-chip-pill">
-                  <span>Аналог</span>
+                  <span>${lblAnalogue}</span>
                   <span class="lm-chip-chev" aria-hidden="true"></span>
                 </span>
               </button>` : ''}
@@ -2038,24 +2071,25 @@
     // Oral RU->LA assessment reads Russian prompt silently (no unnecessary Russian question audio!)
     if (speakPromptBtn) speakPromptBtn.classList.toggle('hidden', app.examDir !== 'laru');
 
+    const isEn = app.lang === 'en';
     if (app.examDir === 'laru') {
-      kicker.textContent = 'Назовите перевод на русском';
+      kicker.textContent = isEn ? 'Say translation aloud' : 'Назовите перевод на русском';
       mainEl.className = 'lm-stage-latin';
       mainEl.innerHTML = formatLatinText(getLatinDisplay(item));
       anEl.classList.add('hidden');
       return;
     }
 
-    kicker.textContent = 'Назовите на латыни вслух';
+    kicker.textContent = isEn ? 'Say in Latin aloud' : 'Назовите на латыни вслух';
     mainEl.className = 'lm-stage-prompt';
     if (app.promptMode === 'analogue' && item.analogue) {
       mainEl.textContent = item.analogue;
-      anEl.textContent = 'Назовите латинский оригинал';
+      anEl.textContent = isEn ? 'Say the Latin original' : 'Назовите латинский оригинал';
       anEl.classList.remove('hidden');
     } else {
       mainEl.textContent = item.ru;
       if (app.promptMode === 'both' && item.analogue) {
-        anEl.textContent = `Аналог: ${item.analogue}`;
+        anEl.textContent = `${isEn ? 'Analogue' : 'Аналог'}: ${item.analogue}`;
         anEl.classList.remove('hidden');
       } else {
         anEl.classList.add('hidden');
@@ -2160,7 +2194,7 @@
     }
 
     document.getElementById('exam-num').textContent = '#' + item.id;
-    document.getElementById('exam-sem-badge').textContent = `${item.semester} сем.`;
+    document.getElementById('exam-sem-badge').textContent = app.lang === 'en' ? `Sem ${item.semester}` : `${item.semester} сем.`;
     document.getElementById('exam-pos').textContent = `${app.examIdx + 1} / ${app.deck.length}`;
     setStatusTag(document.getElementById('exam-status-badge'), item.id);
     updateExamStarBtn(item.id);
@@ -2171,7 +2205,7 @@
     if (undoBtn) undoBtn.classList.toggle('hidden', !app.lastExamUndo);
 
     const nextBtn = document.getElementById('exam-next');
-    if (nextBtn) nextBtn.innerHTML = `<span>Пропустить</span>${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}`;
+    if (nextBtn) nextBtn.innerHTML = `<span>${app.lang === 'en' ? 'Skip' : 'Пропустить'}</span>${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}`;
 
     const preHints = document.getElementById('exam-pre-hints');
     if (preHints) preHints.classList.remove('hidden');
@@ -2203,7 +2237,7 @@
     document.getElementById('exam-reveal-wrap').classList.add('hidden');
     document.getElementById('exam-answer-wrap').classList.remove('hidden');
     const nextBtn = document.getElementById('exam-next');
-    if (nextBtn) nextBtn.innerHTML = `<span>Дальше</span>${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}`;
+    if (nextBtn) nextBtn.innerHTML = `<span>${app.lang === 'en' ? 'Next' : 'Дальше'}</span>${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}`;
 
     document.getElementById('exam-latin').innerHTML = formatLatinText(getLatinDisplay(item));
     const abbrEl = document.getElementById('exam-abbr');
@@ -2390,7 +2424,7 @@
           <div class="lm-gloss-head">
             <div class="lm-gloss-row-head">
               <span class="lm-word-card-word font-latin">${formatLatinText(entry.w)}</span>
-              ${entry.tr ? `<span class="lm-word-card-tr">[${formatTranscription(entry.tr)}]</span>` : ''}
+              ${entry.tr ? `<span class="lm-word-card-tr tr-line">[${formatTranscription(entry.tr)}]</span>` : ''}
             </div>
             <button type="button" data-gaud-gloss-close="${key}" class="lm-icon-btn" style="margin:-6px -6px -6px 0;" aria-label="Скрыть перевод слова">
               ${ICO.svg('x', 'lm-ico lm-ico-sm')}
@@ -2452,7 +2486,7 @@
               <div class="lm-gloss-row ${glState.highlightIdx === idx ? 'is-highlighted' : ''}">
                 <div class="lm-gloss-row-head">
                   <span class="lm-word-card-word font-latin">${formatLatinText(entry.w)}</span>
-                  ${entry.tr ? `<span class="lm-word-card-tr">[${formatTranscription(entry.tr)}]</span>` : ''}
+                  ${entry.tr ? `<span class="lm-word-card-tr tr-line">[${formatTranscription(entry.tr)}]</span>` : ''}
                   <span style="color:var(--muted);">—</span>
                   <span class="lm-word-card-ctx">${escapeHtml(entry.ctx)}</span>
                 </div>
@@ -2642,31 +2676,67 @@
   // TAB 5: ЧТЕНИЕ (PHONETICS)
   // ==========================================================================
   const PHONETICS_RULES = [
-    { title: 'Буква C — [ц] или [к]', desc: 'Перед e, i, y и дифтонгами ae, oe читается как [ц]. В остальных случаях — как [к].', exampleIds: [8, 31, 69] },
-    { title: 'Сочетание ti + гласная → [ци]', desc: 'Слог ti перед гласной читается как [ци]. Исключение: после s, t, x и под ударением — [ти].', exampleIds: [1, 48, 179] },
-    { title: 'Дифтонги ae, oe → [э] и au → [ау]', desc: 'Двугласные ae и oe сливаются в [э] (кроме раздельного oë — poë́tĭca). Дифтонг au произносится в один слог [ау].', exampleIds: [4, 16, 104] },
-    { title: 'Буква S между гласными → [з]', desc: 'Между двумя гласными буква s озвончается в [з]. В начале слова, перед согласной и при ss — глухо [с].', exampleIds: [27, 131, 171] },
-    { title: 'Диграфы ch, ph, th, rh и буква H', desc: 'ch → [х], ph → [ф], th → [т], rh → [р]. Отдельная h даёт придыхательный звук [г / х].', exampleIds: [10, 47, 58, 81] },
-    { title: 'Сочетания qu → [кв], ngu → [нгв], su → [св]', desc: 'Перед гласной u после q, ng (а также в словах consuetūdo, suāvis) читается как [в].', exampleIds: [14, 103, 37] },
-    { title: 'Мягкое L и энклитика -que', desc: 'Латинское l мягкое перед согласными и в конце слова ([ль]). Энклитика -que перетягивает ударение на предыдущий слог.', exampleIds: [7, 45, 197] },
-    { title: 'Правило ударения в латыни', desc: 'В 2-сложных словах ударение на 1-м слоге. В словах от 3 слогов — на 2-м с конца, если он долгий, иначе на 3-м.', exampleIds: [18, 146, 180] }
+    {
+      title: { ru: 'Буква C — [ц] или [к]', en: 'Letter C — [ts] or [k]' },
+      desc: { ru: 'Перед e, i, y и дифтонгами ae, oe читается как [ц]. В остальных случаях — как [к].', en: 'Before e, i, y, ae, oe pronounced [ts]. Elsewhere pronounced [k].' },
+      exampleIds: [8, 31, 69]
+    },
+    {
+      title: { ru: 'Сочетание ti + гласная → [ци]', en: 'ti + vowel → [tsi]' },
+      desc: { ru: 'Слог ti перед гласной читается как [ци]. Исключение: после s, t, x и под ударением — [ти].', en: 'Before a vowel, ti reads [tsi]. Exceptions: after s, t, x or when stressed — [ti].' },
+      exampleIds: [1, 48, 179]
+    },
+    {
+      title: { ru: 'Дифтонги ae, oe → [э] и au → [ау]', en: 'Diphthongs ae, oe → [e] and au → [au]' },
+      desc: { ru: 'Двугласные ae и oe сливаются в [э] (кроме раздельного oë — poë́tĭca). Дифтонг au произносится в один слог [ау].', en: 'Diphthongs ae and oe merge into [e] (unless split by trema: oë). Diphthong au is one syllable [au].' },
+      exampleIds: [4, 16, 104]
+    },
+    {
+      title: { ru: 'Буква S между гласными → [з]', en: 'Intervocalic S → [z]' },
+      desc: { ru: 'Между двумя гласными буква s озвончается в [з]. В начале слова, перед согласной и при ss — глухо [с].', en: 'Between two vowels, s voices to [z]. Initially, before a consonant, and in ss — voiceless [s].' },
+      exampleIds: [27, 131, 171]
+    },
+    {
+      title: { ru: 'Диграфы ch, ph, th, rh и буква H', en: 'Digraphs ch, ph, th, rh & letter H' },
+      desc: { ru: 'ch → [х], ph → [ф], th → [т], rh → [р]. Отдельная h даёт придыхательный звук [г / х].', en: 'ch → [kh], ph → [f], th → [t], rh → [r]. Standalone h is aspirated [h].' },
+      exampleIds: [10, 47, 58, 81]
+    },
+    {
+      title: { ru: 'Сочетания qu → [кв], ngu → [нгв], su → [св]', en: 'Clusters qu → [kv], ngu → [ngv], su → [sv]' },
+      desc: { ru: 'Перед гласной u после q, ng (а также в словах consuetūdo, suāvis) читается как [в].', en: 'Before a vowel, u after q, ng (and in consuetūdo, suāvis) is pronounced [v].' },
+      exampleIds: [14, 103, 37]
+    },
+    {
+      title: { ru: 'Мягкое L и энклитика -que', en: 'Soft L & enclitic -que' },
+      desc: { ru: 'Латинское l мягкое перед согласными и в конце слова ([ль]). Энклитика -que перетягивает ударение на предыдущий слог.', en: 'Latin l is palatalized before consonants and word-finally. Enclitic -que pulls stress to the preceding syllable.' },
+      exampleIds: [7, 45, 197]
+    },
+    {
+      title: { ru: 'Правило ударения в латыни', en: 'Latin Stress Rule' },
+      desc: { ru: 'В 2-сложных словах ударение на 1-м слоге. В словах от 3 слогов — на 2-м с конца, если он долгий, иначе на 3-м.', en: 'Two-syllable words stress the 1st syllable. Longer words stress the 2nd from the end if long, else the 3rd.' },
+      exampleIds: [18, 146, 180]
+    }
   ];
 
   function renderPhonetics() {
+    if (courseCtrl) courseCtrl.render();
     const grid = document.getElementById('phonetics-grid');
-    if (grid.dataset.rendered === '1') return;
-    grid.dataset.rendered = '1';
+    const langKey = app.lang === 'en' ? 'en' : 'ru';
+    if (grid.dataset.renderedLang === langKey) return;
+    grid.dataset.renderedLang = langKey;
     grid.innerHTML = PHONETICS_RULES.map(rule => {
       const examples = rule.exampleIds.map(id => APHORISMS.find(x => x.id === id)).filter(Boolean);
+      const rTitle = rule.title[langKey] || rule.title.ru;
+      const rDesc = rule.desc[langKey] || rule.desc.ru;
       return `
         <div class="lm-panel" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
           <div>
-            <h3 style="font-size:15px;font-weight:700;color:var(--accent-text);">${escapeHtml(rule.title)}</h3>
-            <p style="margin-top:5px;font-size:13px;color:var(--muted);">${escapeHtml(rule.desc)}</p>
+            <h3 style="font-size:15px;font-weight:700;color:var(--accent-text);">${escapeHtml(rTitle)}</h3>
+            <p style="margin-top:5px;font-size:13px;color:var(--muted);">${escapeHtml(rDesc)}</p>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;">
             ${examples.map(ex => `
-              <button type="button" data-phon-play="${ex.id}" class="lm-phon-ex" aria-label="Прослушать #${ex.id} ${escapeHtml(ex.plain)}">
+              <button type="button" data-phon-play="${ex.id}" class="lm-phon-ex" aria-label="${langKey === 'en' ? 'Play' : 'Прослушать'} #${ex.id} ${escapeHtml(ex.plain)}">
                 <div style="flex:1 1 auto;min-width:0;overflow:hidden;">
                   <div class="font-latin" style="font-size:14.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">#${ex.id} · ${formatLatinText(ex.latin)}</div>
                   <div class="tr-line" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">[${formatTranscription(ex.tr)}]</div>
@@ -4504,8 +4574,16 @@
       }
       Object.assign(app, res.state);
       app.learnHideDict = false;
+      app.lang = res.state.lang === 'en' ? 'en' : 'ru';
+      app.showRuTranscription = res.state.showRuTranscription !== false;
+      app.courseSection = res.state.courseSection || 'phonetics';
+      app.courseMastered = res.state.courseMastered || {};
+      app.courseErrors = res.state.courseErrors || {};
+      app.enBannerDismissed = !!res.state.enBannerDismissed;
       clearAllStageUndo();
+      if (courseCtrl && courseCtrl.resetDrill) courseCtrl.resetDrill();
       app.storagePersistent = res.persistent;
+      applyLanguageAndTranscription();
       syncControlsFromState();
       if (speechCtrl.getState().activeKind !== 'vocal') {
         app.activeVocalTrackId = getPreferredVocalTrackId();
@@ -4535,12 +4613,16 @@
     app.reviewLog = {};
     app.streak = 0;
     app.gaudStanzaStatus = {};
+    app.courseMastered = {};
+    app.courseErrors = {};
     app.sessionWrongIds = [];
+    if (courseCtrl && courseCtrl.resetDrill) courseCtrl.resetDrill();
     saveState();
     updateStats();
     rebuildDeck({ preservePosition: false });
+    if (courseCtrl) courseCtrl.render();
     closeModal(settingsModal);
-    showToast('Прогресс сброшен');
+    showToast(app.lang === 'en' ? 'Progress cleared' : 'Прогресс сброшен');
   });
 
   // Feedback Modal
@@ -4712,14 +4794,18 @@
       const keepExamRevealed = app.examRevealed;
       Object.assign(app, fresh);
       app.learnHideDict = false;
+      app.enBannerDismissed = !!fresh.enBannerDismissed;
       clearAllStageUndo();
+      if (courseCtrl && courseCtrl.resetDrill) courseCtrl.resetDrill();
       app.examRevealed = keepExamRevealed;
+      applyLanguageAndTranscription();
       syncControlsFromState();
       if (speechCtrl.getState().activeKind !== 'vocal') {
         app.activeVocalTrackId = getPreferredVocalTrackId();
         updateVocalPlayerUI({ active: false });
       }
       updateStats();
+      if (courseCtrl && app.tab === 'phonetics') courseCtrl.render();
     }
   });
 
@@ -4779,8 +4865,334 @@
     });
   }
 
+  // --- Stage 2: Bilingual RU/EN Interface, Optional RU Transcription & Semester Course ---
+  const I18N = window.LatinI18n;
+  const courseCtrl = window.LatinCourse ? window.LatinCourse.createCourseController({
+    getApp: () => app,
+    saveState,
+    formatLatinText,
+    formatTranscription,
+    jumpToAphorisms: (sem, targetTab) => {
+      if (sem) applySemester(sem, false);
+      setTab(targetTab || 'learn', true);
+    }
+  }) : null;
+
+  function applyLanguageAndTranscription() {
+    if (!I18N) return;
+    const lang = I18N.normalizeLang(app.lang);
+    const t = (k) => I18N.t(k, lang);
+    document.documentElement.lang = lang;
+    document.documentElement.dataset.lang = lang;
+    if (app.showRuTranscription === false) document.documentElement.dataset.hideTr = '1';
+    else delete document.documentElement.dataset.hideTr;
+    if (app.enBannerDismissed) document.documentElement.dataset.hideEnBanner = '1';
+    else delete document.documentElement.dataset.hideEnBanner;
+
+    const langBtn = document.getElementById('btn-toggle-lang');
+    if (langBtn) {
+      langBtn.textContent = lang === 'en' ? 'EN' : 'RU';
+      langBtn.setAttribute('aria-label', t('langSwitchLabel'));
+      langBtn.title = t('langSwitchLabel');
+    }
+    const setRuBtn = document.getElementById('set-lang-ru');
+    const setEnBtn = document.getElementById('set-lang-en');
+    if (setRuBtn && setEnBtn) {
+      setRuBtn.classList.toggle('is-active', lang === 'ru');
+      setRuBtn.setAttribute('aria-pressed', String(lang === 'ru'));
+      setEnBtn.classList.toggle('is-active', lang === 'en');
+      setEnBtn.setAttribute('aria-pressed', String(lang === 'en'));
+    }
+    const trCb = document.getElementById('set-show-ru-tr');
+    if (trCb) trCb.checked = app.showRuTranscription !== false;
+    const trLbl = document.getElementById('set-show-ru-tr-lbl');
+    if (trLbl) trLbl.textContent = t('settingTrLabel');
+    const langHint = document.getElementById('set-lang-hint');
+    if (langHint) langHint.textContent = t('settingLangHint');
+
+    // Update primary 5 nav tab labels (preserve icons!)
+    const tabMap = {
+      learn: t('navLearn'),
+      practice: t('navPractice'),
+      exam: t('navExam'),
+      gaudeamus: t('navGaudeamus'),
+      phonetics: t('navCourse')
+    };
+    document.querySelectorAll('.lm-nav-tab').forEach(btn => {
+      const span = btn.querySelector('span:last-child');
+      if (span && tabMap[btn.dataset.tab]) span.textContent = tabMap[btn.dataset.tab];
+    });
+
+    const setTxt = (id, text) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    };
+    const setSelTxt = (sel, text) => {
+      const el = document.querySelector(sel);
+      if (el) el.textContent = text;
+    };
+    const setSpan = (id, text) => {
+      const el = document.getElementById(id);
+      const sp = el && el.querySelector('span:not(.lm-ico):not(.lm-grade-cue):not(.lm-opts-dot):not(#ico-fc-opts-slot):not(#ico-exam-opts-slot):not(.lm-kbd-hint)');
+      if (sp) sp.textContent = text;
+    };
+    const setBrandSub = document.querySelector('.lm-brand-sub');
+    if (setBrandSub) {
+      setBrandSub.innerHTML = lang === 'en'
+        ? 'Medical Latin<span class="lm-brand-sub-ext"> · Semesters 1–2</span>'
+        : 'Медицинская латынь<span class="lm-brand-sub-ext"> · 1–2 семестр</span>';
+    }
+    setSelTxt('.lm-hdr-settings-lbl', t('settingsBtn'));
+    setTxt('settings-title', t('settingsTitle'));
+    setTxt('stats-title', t('statsTitle'));
+    const searchInp = document.getElementById('learn-search');
+    if (searchInp) searchInp.placeholder = t('searchPlaceholder');
+
+    // Sidebar & filter panel labels
+    setSelTxt('.lm-sidebar-desk-title', t('sidebarTitle'));
+    setSelTxt('#btn-sidebar-collapse span:last-child', t('sidebarCollapse'));
+    setSelTxt('.lm-sidebar-expand-lbl', t('sidebarPanel'));
+    setSelTxt('#semester-pills [data-sem="all"]', t('semAll'));
+    setSelTxt('#semester-pills [data-sem="sem1"]', t('sem1'));
+    setSelTxt('#semester-pills [data-sem="sem2"]', t('sem2'));
+    setSelTxt('#filter-details-body > .lm-rail-section:nth-child(1) .lm-rail-label > span:first-child', t('orderTitle'));
+    setSpan('btn-order-ordered', t('orderOrdered'));
+    setSpan('btn-order-shuffled', t('orderShuffled'));
+    setSpan('btn-order-reshuffle', t('orderReshuffle'));
+    setSelTxt('#desktop-hide-controls .lm-rail-label span', t('hideSectionTitle'));
+    setSelTxt('#desk-hide-tip > span', lang === 'en' ? 'Mask Latin or Translation for self-testing' : 'Скрывайте Латынь или Перевод для самопроверки');
+    setTxt('btn-desk-hide-tip-ok', lang === 'en' ? 'Got it' : 'Понятно');
+    setSelTxt('label[for="select-session-size"]', t('sessionSizeTitle'));
+    setSelTxt('#select-session-size option[value="0"]', t('sessionAll'));
+    setSelTxt('#select-session-size option[value="10"]', t('session10'));
+    setSelTxt('#select-session-size option[value="20"]', t('session20'));
+    setSelTxt('#select-session-size option[value="40"]', t('session40'));
+    setSelTxt('#range-pills [data-range="all"]', t('statusAll'));
+    setSelTxt('#range-pills [data-range="unmastered"]', t('statusUnmastered'));
+    setSelTxt('#range-pills [data-range="due"]', t('statusDue'));
+    setSelTxt('#range-pills [data-range="review"]', t('statusReview'));
+    setSelTxt('#range-pills [data-range="starred"]', t('statusStarred'));
+    const railSections = document.querySelectorAll('#filter-details-body > .lm-rail-section');
+    if (railSections[2]) {
+      const lbl = railSections[2].querySelector('.lm-rail-label span');
+      if (lbl) lbl.textContent = t('statusTitle');
+    }
+    if (railSections[3]) {
+      const lbl = railSections[3].querySelector('.lm-rail-label span');
+      if (lbl) lbl.textContent = t('rangesTitle');
+    }
+    setSelTxt('#desktop-view-details > summary', t('viewPrintSummary'));
+    setSelTxt('#opt-show-card-actions + span', t('optShowActions'));
+    setSelTxt('#opt-show-dicts + span', t('optShowDicts'));
+    setSelTxt('#opt-show-rules + span', t('optShowRules'));
+    setSelTxt('#opt-show-analogues + span', t('optShowAnalogues'));
+    setSpan('btn-print-list', t('printList'));
+    setSpan('mob-print-list', t('printList'));
+
+    // Practice & Exam chrome labels (NEVER overwrite .lm-kbd-hint!)
+    setSpan('pmode-cards', t('pmodeCards'));
+    setSpan('pmode-tiles', t('pmodeTiles'));
+    setSpan('pmode-type', t('pmodeType'));
+    setSelTxt('#fc-toggle-opts .lm-stage-mini-lbl', t('optionsBtn'));
+    setSelTxt('#exam-toggle-opts .lm-stage-mini-lbl', t('optionsBtn'));
+    setSelTxt('#fc-opts-drawer .lm-stage-opts-lbl', t('directionLbl'));
+    setSpan('btn-practice-to-exam', t('goToExam'));
+    setSpan('fc-mark-review', t('btnReview'));
+    setSpan('fc-mark-mastered', t('btnMastered'));
+    setSpan('fc-prev', t('btnPrev'));
+    setSpan('fc-next', t('btnNext'));
+    setSpan('fc-undo-btn', t('btnUndo'));
+    setSpan('b-prev', t('btnPrev'));
+    setSpan('b-skip', t('btnSkip'));
+    setSpan('b-type-hint', t('btnFirstLetters'));
+    setTxt('b-check-tiles', t('btnCheck'));
+    setTxt('b-check-type', t('btnCheck'));
+    setTxt('b-clear', t('btnClear'));
+    setTxt('exam-reveal-label', t('examReveal'));
+    setSpan('exam-prev', t('btnPrev'));
+    setSpan('exam-next', app.examRevealed ? t('btnNext') : t('btnSkip'));
+    setSpan('exam-undo-btn', t('btnUndo'));
+    setSelTxt('#fc-chip-dict .lm-chip-pill > span:first-child', t('btnDict'));
+    setSelTxt('#fc-chip-rules .lm-chip-pill > span:first-child', t('btnRules'));
+    setSelTxt('#exam-chip-dict .lm-chip-pill > span:first-child', t('btnDict'));
+    setSelTxt('#exam-chip-rules .lm-chip-pill > span:first-child', t('btnRules'));
+    setSelTxt('#exam-chip-note .lm-chip-pill > span:first-child', lang === 'en' ? 'Note' : 'Примечание');
+    setSelTxt('#exam-hint-letters .lm-chip-pill > span:last-child', t('btnFirstLetters'));
+    setSelTxt('#exam-hint-dict .lm-chip-pill > span:last-child', t('btnDict'));
+    setSelTxt('#exam-answer-panel .lm-surface-hint', lang === 'en' ? 'Swipe ← Forgot · → Mastered · or rate below' : 'Свайп ← Не помню · → Выучил · или оцените ниже');
+    setTxt('fc-tap-hint', lang === 'en' ? 'Tap — answer · Swipe ← Review · → Mastered' : 'Нажмите — ответ · Свайп ← Повтор · → Выучил');
+    setTxt('fc-swipe-left-badge', t('btnReview'));
+    setTxt('fc-swipe-right-badge', t('btnMastered'));
+    setTxt('exam-swipe-left-badge', t('examAgain'));
+    setTxt('exam-swipe-right-badge', t('examGood'));
+
+    // Exam 3-tier rating buttons (preserve .lm-kbd-hint 1 / 2 / 3!)
+    const setRateBtn = (id, mainText, subText) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      const main = btn.querySelector('.lm-rate-main');
+      const kbd = main && main.querySelector('.lm-kbd-hint');
+      const sub = btn.querySelector('.lm-rate-sub');
+      if (main) {
+        main.textContent = mainText;
+        if (kbd) main.appendChild(kbd);
+      }
+      if (sub) sub.textContent = subText;
+    };
+    setRateBtn('exam-rate-again', t('examAgain'), t('examAgainSub'));
+    setRateBtn('exam-rate-hard', t('examHard'), t('examHardSub'));
+    setRateBtn('exam-rate-good', t('examGood'), t('examGoodSub'));
+
+    // Settings modal labels (including localized speech-rate options!)
+    setSelTxt('label[for="set-audio-rate"]', t('settingRateLbl'));
+    setSelTxt('#set-audio-rate option[value="0.72"]', lang === 'en' ? '0.72× (very slow)' : '0.72× (очень медленно)');
+    setSelTxt('#set-audio-rate option[value="0.9"]', lang === 'en' ? '0.9× (slower)' : '0.9× (чуть медленнее)');
+    setSelTxt('#set-audio-rate option[value="1"]', lang === 'en' ? '1.0× (calm standard)' : '1.0× (спокойная норма)');
+    setSelTxt('#set-audio-rate option[value="1.1"]', lang === 'en' ? '1.1× (faster)' : '1.1× (быстрее)');
+    setSpan('fc-speak-la-slow', lang === 'en' ? 'Slow (0.8×)' : 'Медленно (0.8×)');
+    setSpan('fc-speak-ru', lang === 'en' ? 'Read translation (RU)' : 'Озвучить перевод (RU)');
+    setSpan('exam-speak-la-slow', lang === 'en' ? 'Slow (0.8×)' : 'Медленно (0.8×)');
+    setSelTxt('#set-auto-speak + span', t('settingAutoSpeak'));
+    setSelTxt('#set-show-stress + span', t('settingStress'));
+    setTxt('set-lang-heading', t('settingLangLabel'));
+    const setSections = document.querySelectorAll('#settings-modal .lm-field-label');
+    if (setSections[2]) setSections[2].textContent = t('settingCardsHead');
+    if (setSections[3]) {
+      setSections[3].textContent = t('settingBackupHead');
+      const bkP = setSections[3].nextElementSibling;
+      if (bkP && bkP.tagName === 'P') bkP.textContent = t('settingBackupHint');
+    }
+    if (setSections[4]) setSections[4].textContent = t('settingResetHead');
+    setSpan('btn-export-progress', lang === 'en' ? 'Export JSON' : 'Экспорт JSON');
+    setSpan('btn-import-progress', lang === 'en' ? 'Import JSON' : 'Импорт JSON');
+    setSelTxt('#set-show-card-actions + span', t('optShowActions'));
+    setSelTxt('#set-show-dicts + span', t('btnDict'));
+    setSelTxt('#set-show-rules + span', t('optShowRules'));
+    setSelTxt('#set-show-analogues + span', t('optShowAnalogues'));
+    setSelTxt('#reset-confirm-row > span', t('settingResetHint'));
+    setTxt('btn-ask-reset', t('settingResetBtn'));
+    setSelTxt('#reset-double-check > span', lang === 'en' ? 'Confirm progress reset' : 'Подтвердите сброс прогресса');
+    setTxt('btn-cancel-reset', lang === 'en' ? 'Cancel' : 'Отмена');
+    setTxt('btn-do-reset', lang === 'en' ? 'Yes, reset' : 'Да, сбросить');
+    setTxt('btn-save-settings', t('settingDoneBtn'));
+
+    // Legacy Phonetics Rules section headers
+    setTxt('phon-rules-title', lang === 'en' ? 'Medical Latin Reading Rules (Audio Examples)' : 'Правила чтения медицинской латыни');
+    const phonIntro = document.getElementById('phon-rules-intro');
+    if (phonIntro) {
+      phonIntro.innerHTML = lang === 'en'
+        ? 'Tap any example to hear standard Medical Latin pronunciation. The acute (<span class="font-latin" style="font-weight:700;color:var(--ink);">á, é, í, ó, ú</span>) marks <strong>stress</strong>; macron (<span class="font-latin" style="font-weight:700;color:var(--ink);">ā, ē, ī, ō, ū</span>) and breve (<span class="font-latin" style="font-weight:700;color:var(--ink);">ă, ĕ, ĭ, ŏ, ŭ</span>) mark <strong>vowel length</strong>.'
+        : 'Нажмите на любой пример, чтобы прослушать нормативное произношение. Знак акута (<span class="font-latin" style="font-weight:700;color:var(--ink);">á, é, í, ó, ú</span>) обозначает <strong>ударение</strong>, а макрон (<span class="font-latin" style="font-weight:700;color:var(--ink);">ā, ē, ī, ō, ū</span>) и бреве (<span class="font-latin" style="font-weight:700;color:var(--ink);">ă, ĕ, ĭ, ŏ, ŭ</span>) — <strong>долготу или краткость</strong> слога.';
+    }
+    setTxt('phon-trad-sum', lang === 'en' ? 'Pronunciation traditions (Medical, Classical, Ecclesiastical)' : 'Сравнение традиций произношения (медицинская, классическая, церковная)');
+    const phonHead = document.getElementById('phon-trad-head');
+    if (phonHead) {
+      phonHead.innerHTML = lang === 'en'
+        ? '<th>Feature</th><th>Medical (used here)</th><th>Classical</th><th>Ecclesiastical</th>'
+        : '<th>Элемент</th><th>Медицинская (принята здесь)</th><th>Классическая</th><th>Церковная</th>';
+    }
+    setTxt('phon-audio-sum', lang === 'en' ? 'About the audio engine' : 'О системе озвучки');
+    setTxt('phon-audio-body', lang === 'en'
+      ? 'All 216 aphorisms, reading examples, and 35 Gaudeamus lines use pre-recorded 48 kHz studio narration rendered natively at a calm pedagogical pace with clear Medical Latin stress and articulation (lazy-loaded on demand). Extra-slow mode (0.8×) preserves pitch; browser TTS is used only for Russian translation and offline fallback.'
+      : 'Все 216 афоризмов, примеры раздела «Чтение» и 35 строк гимна озвучены студийными аудиозаписями (48 кГц, 128 кбит/с), синтезированными изначально в спокойном учебном темпе с чёткими латинскими ударениями и отчётливыми предлогами (загружаются лениво по запросу). При дополнительном замедлении (0.8×) сохраняется высота тона. Системный синтезатор браузера используется только для озвучивания русского перевода и как резерв при отсутствии сети.');
+
+    // Footer
+    setSelTxt('.lm-footer > span', t('footerNote'));
+    setTxt('btn-open-feedback', t('footerFeedback'));
+
+    // EN international student compact dismissible strip on Learn
+    const enBanner = document.getElementById('en-aphorism-banner');
+    const enBannerTxt = document.getElementById('en-aphorism-banner-txt');
+    const enTrBtn = document.getElementById('btn-en-toggle-tr');
+    if (enBanner && enBannerTxt) {
+      enBanner.classList.toggle('hidden', lang !== 'en' || !!app.enBannerDismissed);
+      enBannerTxt.textContent = t('enAphorismBanner');
+      if (enTrBtn) {
+        enTrBtn.textContent = app.showRuTranscription === false
+          ? 'Show [RU]'
+          : 'Hide [RU]';
+      }
+    }
+
+    // Mobile filter button, onboarding strip & hide-bar tip
+    const mobFiltSpan = document.querySelector('#btn-toggle-mobile-filters .lm-filter-label');
+    if (mobFiltSpan) mobFiltSpan.textContent = t('filtersBtn');
+    const obTitle = document.querySelector('#onboarding-strip .lm-onboarding-title');
+    if (obTitle) obTitle.textContent = lang === 'en' ? 'Mark cards in the top-right:' : 'Отмечайте карточки сверху справа:';
+    const obLeg = document.querySelector('#onboarding-strip .lm-onboard-legend');
+    if (obLeg) {
+      obLeg.innerHTML = lang === 'en'
+        ? `<span class="lm-onboard-pill is-mastered">${ICO.svg('check', 'lm-ico lm-ob-ico')}Mastered</span><span class="lm-onboard-pill is-review">${ICO.svg('rotate-cw', 'lm-ico lm-ob-ico')}Review</span><span class="lm-onboard-pill is-starred">${ICO.svg('star', 'lm-ico lm-ob-ico')}Hard</span>`
+        : `<span class="lm-onboard-pill is-mastered">${ICO.svg('check', 'lm-ico lm-ob-ico')}Выучил</span><span class="lm-onboard-pill is-review">${ICO.svg('rotate-cw', 'lm-ico lm-ob-ico')}Повтор</span><span class="lm-onboard-pill is-starred">${ICO.svg('star', 'lm-ico lm-ob-ico')}Трудное</span>`;
+    }
+    const obSub = document.querySelector('#onboarding-strip .lm-onboarding-sub');
+    if (obSub) {
+      obSub.innerHTML = lang === 'en'
+        ? 'Learn → Trainer → Exam · Hide mark buttons — <span class="lm-ob-where-mob">in “⋯”</span><span class="lm-ob-where-desk">in “Card View” on the left</span><span class="lm-ob-where-desk-col">in “Panel → Card View”</span>'
+        : 'Учить → Тренажёр → Зачёт · Скрыть кнопки — <span class="lm-ob-where-mob">в «⋯»</span><span class="lm-ob-where-desk">в «Вид карточек» слева</span><span class="lm-ob-where-desk-col">в «Панель → Вид карточек»</span>';
+    }
+    const obOk = document.getElementById('btn-onboard-dismiss');
+    if (obOk) obOk.textContent = lang === 'en' ? 'Got it' : 'Понятно';
+    const hideTipTxt = document.querySelector('#hide-bar-tip .lm-hide-tip-text');
+    if (hideTipTxt) {
+      hideTipTxt.innerHTML = lang === 'en'
+        ? '<strong>Self-test:</strong> mask Latin or Translation with the buttons below'
+        : '<strong>Самопроверка:</strong> скрывайте Латынь или Перевод кнопками внизу';
+    }
+    const hideTipOk = document.getElementById('btn-hide-bar-tip-ok');
+    if (hideTipOk) hideTipOk.textContent = lang === 'en' ? 'Got it' : 'Понятно';
+
+    updateDeckCountLabel();
+    updateStats();
+    syncVisibilityControls();
+    renderActiveFilterChips();
+    if (app.tab === 'phonetics') renderPhonetics();
+  }
+
+  function setLanguage(nextLang) {
+    app.lang = nextLang === 'en' ? 'en' : 'ru';
+    saveState();
+    applyLanguageAndTranscription();
+    syncControlsFromState();
+    renderCurrentTab();
+    syncHeaderHeightVar();
+    showToast(app.lang === 'en' ? 'Interface switched to English' : 'Интерфейс переключён на русский');
+  }
+
+  const enBannerCloseBtn = document.getElementById('btn-en-banner-close');
+  if (enBannerCloseBtn) {
+    enBannerCloseBtn.addEventListener('click', () => {
+      app.enBannerDismissed = true;
+      document.documentElement.dataset.hideEnBanner = '1';
+      const b = document.getElementById('en-aphorism-banner');
+      if (b) b.classList.add('hidden');
+      saveState();
+      focusFirstLearnControl();
+    });
+  }
+
+  const langToggleBtn = document.getElementById('btn-toggle-lang');
+  if (langToggleBtn) {
+    langToggleBtn.addEventListener('click', () => setLanguage(app.lang === 'en' ? 'ru' : 'en'));
+  }
+  const setLangRuBtn = document.getElementById('set-lang-ru');
+  const setLangEnBtn = document.getElementById('set-lang-en');
+  if (setLangRuBtn) setLangRuBtn.addEventListener('click', () => setLanguage('ru'));
+  if (setLangEnBtn) setLangEnBtn.addEventListener('click', () => setLanguage('en'));
+
+  function setShowRuTranscription(val) {
+    app.showRuTranscription = !!val;
+    saveState();
+    applyLanguageAndTranscription();
+  }
+  const setTrCb = document.getElementById('set-show-ru-tr');
+  if (setTrCb) setTrCb.addEventListener('change', e => setShowRuTranscription(e.target.checked));
+  const enTrBtn = document.getElementById('btn-en-toggle-tr');
+  if (enTrBtn) enTrBtn.addEventListener('click', () => setShowRuTranscription(!app.showRuTranscription));
+
   // --- Boot ---
   initStaticIcons();
+  applyLanguageAndTranscription();
   app.activeVocalTrackId = getPreferredVocalTrackId();
   syncControlsFromState();
   updateVocalPlayerUI({ active: false });

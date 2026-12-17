@@ -7,7 +7,7 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const AUDIO_VER = 'v5';
+  const AUDIO_VER = 'v6';
 
   function formatId3(id) {
     return String(id).padStart(3, '0');
@@ -37,8 +37,9 @@
 
   /**
    * Unified single-source audio engine for Lingua Medica:
-   * - Plays studio pre-rendered 48 kHz medical Latin MP3s (Silero v5 RU calm male voice 'eugene'
-   *   with explicit '+' stress, -2.0 dBTP headroom and fade-in/out mastering) for all 216 aphorisms and 35 Gaudeamus lines.
+   * - Plays studio pre-rendered 48 kHz 128 kbps medical Latin MP3s (Silero v5_6_ru calm warm voice 'xenia'
+   *   at native pedagogical pace 70% / 58% on short function words, explicit '+' stress, -18 dBFS RMS / -1.5 dBTP
+   *   headroom and zero-clipping mastering) for all 216 aphorisms and 35 Gaudeamus lines.
    * - Plays real open-licensed vocal recordings for Gaudeamus with exact
    *   [start, end] range playback, precision boundary stop guard, looping, seeking, and live line tracking.
    * - Uses system ru-RU speechSynthesis ONLY for Russian translations and as an honest
@@ -446,7 +447,8 @@
       const u = new UtteranceCtor(String(text || '').trim());
       u.lang = 'ru-RU';
       if (ruVoice) u.voice = ruVoice;
-      u.rate = Math.max(0.6, Math.min(1.3, Number(rate) || 0.95));
+      const baseRuRate = Number(rate) || 1.0;
+      u.rate = Math.max(0.65, Math.min(1.15, Number((baseRuRate * 0.9).toFixed(2))));
       activeAudioKind = 'tts';
       isPaused = false;
       onShowBar(label || 'Перевод (RU)');
@@ -475,7 +477,8 @@
 
     function playAphorism(item, slow, opts) {
       if (!item) return { ok: false, reason: 'NO_ITEM' };
-      const baseRate = slow ? 0.72 : (getRate() || 1.0);
+      const prefRate = getRate() || 1.0;
+      const baseRate = slow ? Math.min(0.8, prefRate) : prefRate;
       const mask = !!(opts && opts.maskLabel);
       const textTitle = mask ? `#${item.id} · Латинское произношение` : item.plain;
       const label = (slow ? 'Медленно: ' : '') + textTitle;
@@ -488,7 +491,8 @@
 
     function playGaudeamusLineRead(stanzaNo, lineObj, slow, opts) {
       if (!lineObj) return { ok: false, reason: 'NO_LINE' };
-      const baseRate = slow ? 0.75 : (getRate() || 1.0);
+      const prefRate = getRate() || 1.0;
+      const baseRate = slow ? Math.min(0.8, prefRate) : prefRate;
       const mask = !!(opts && opts.maskLabel);
       const label = mask
         ? `Чтение: Куплет ${stanzaNo}, строка ${lineObj.lineNo}`

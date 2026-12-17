@@ -23,6 +23,8 @@
   const VALID_CARD_DIRS = new Set(['rula', 'laru']);
   const VALID_GAUD_MODES = new Set(['read', 'hide-ru', 'train-la']);
   const VALID_GAUD_TRACK_MODES = new Set(['loc1917', 'caltech2024', 'leonhardt1902']);
+  const VALID_LANGS = new Set(['ru', 'en']);
+  const VALID_COURSE_SECTIONS = new Set(['phonetics', 'nouns', 'adjectives', 'terms', 'practice']);
   const SEM1_BLOCKS = new Set(['1-20', '21-40', '41-60', '61-80', '81-100']);
   const SEM2_BLOCKS = new Set(['101-120', '121-140', '141-160', '161-180', '181-200', '201-216']);
   const VALID_RANGES = new Set([
@@ -88,6 +90,12 @@
       onboardingDismissed: false,
       hideBarTipDismissed: false,
       sidebarCollapsed: false,
+      enBannerDismissed: false,
+      lang: 'ru',
+      showRuTranscription: true,
+      courseSection: 'phonetics',
+      courseMastered: {},
+      courseErrors: {},
       updatedAt: null
     };
   }
@@ -268,6 +276,12 @@
       onboardingDismissed: typeof raw.onboardingDismissed === 'boolean' ? raw.onboardingDismissed : def.onboardingDismissed,
       hideBarTipDismissed: typeof raw.hideBarTipDismissed === 'boolean' ? raw.hideBarTipDismissed : def.hideBarTipDismissed,
       sidebarCollapsed: typeof raw.sidebarCollapsed === 'boolean' ? raw.sidebarCollapsed : def.sidebarCollapsed,
+      enBannerDismissed: typeof raw.enBannerDismissed === 'boolean' ? raw.enBannerDismissed : def.enBannerDismissed,
+      lang: VALID_LANGS.has(raw.lang) ? raw.lang : def.lang,
+      showRuTranscription: typeof raw.showRuTranscription === 'boolean' ? raw.showRuTranscription : def.showRuTranscription,
+      courseSection: VALID_COURSE_SECTIONS.has(raw.courseSection) ? raw.courseSection : def.courseSection,
+      courseMastered: sanitizeBoolMap(raw.courseMastered, /^kr[1-4]-\d{2}$/),
+      courseErrors: sanitizeBoolMap(raw.courseErrors, /^kr[1-4]-\d{2}$/),
       updatedAt: typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? raw.updatedAt : null
     };
   }
@@ -363,7 +377,8 @@
       (candidate.status && typeof candidate.status === 'object') ||
       (candidate.starred && typeof candidate.starred === 'object') ||
       (candidate.gaudStanzaStatus && typeof candidate.gaudStanzaStatus === 'object') ||
-      (candidate.reviewLog && typeof candidate.reviewLog === 'object');
+      (candidate.reviewLog && typeof candidate.reviewLog === 'object') ||
+      (candidate.courseMastered && typeof candidate.courseMastered === 'object');
     if (!isWrapped && !hasProgressKeys) {
       return { ok: false, error: 'Файл не содержит данных прогресса Lingua Medica.' };
     }
