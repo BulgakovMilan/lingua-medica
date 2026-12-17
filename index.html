@@ -106,6 +106,11 @@
         </a>
 
         <div class="lm-top-actions">
+          <button id="btn-open-jump" type="button" class="lm-hdr-ghost lm-jump-hdr-btn" aria-label="Быстрый переход по платформе (Ctrl+K)" title="Быстрый переход (Ctrl+K)">
+            <span id="ico-hdr-jump-slot" class="lm-ico-slot" aria-hidden="true"></span>
+            <span class="lm-jump-hdr-lbl">Поиск</span>
+            <kbd class="lm-hdr-kbd" aria-hidden="true">Ctrl K</kbd>
+          </button>
           <button id="btn-open-stats" type="button" class="lm-stat-btn" aria-label="Открыть статистику изучения" title="Статистика изучения">
             <svg class="lm-stat-ring" viewBox="0 0 22 22" aria-hidden="true">
               <circle class="lm-stat-ring-track" cx="11" cy="11" r="8" fill="none" stroke="var(--border)" stroke-width="2.4"/>
@@ -519,9 +524,10 @@
 
             <div id="practice-summary" class="hidden lm-summary-card"></div>
 
-            <div id="fc-empty" class="hidden lm-panel" style="text-align:center;padding:28px;">
-              <p style="font-weight:700;margin-bottom:6px;">В этой выборке карточек нет</p>
-              <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Измените семестр, блок или сбросьте активный фильтр.</p>
+            <div id="fc-empty" class="hidden lm-panel lm-empty-card">
+              <div class="lm-empty-ico" id="ico-fc-empty" aria-hidden="true"></div>
+              <p id="fc-empty-title" class="lm-empty-title">В этой выборке карточек нет</p>
+              <p id="fc-empty-desc" class="lm-empty-desc">Измените семестр, блок или сбросьте активный фильтр.</p>
               <button id="fc-reset-filter" type="button" class="lm-btn lm-btn-primary">Сбросить фильтры</button>
             </div>
           </div>
@@ -585,8 +591,10 @@
 
             <div id="builder-summary" class="hidden lm-summary-card"></div>
 
-            <div id="b-empty" class="hidden lm-panel" style="text-align:center;padding:28px;">
-              <p style="font-weight:700;margin-bottom:6px;">Нет доступных выражений</p>
+            <div id="b-empty" class="hidden lm-panel lm-empty-card">
+              <div class="lm-empty-ico" id="ico-b-empty" aria-hidden="true"></div>
+              <p id="b-empty-title" class="lm-empty-title">Нет доступных выражений</p>
+              <p id="b-empty-desc" class="lm-empty-desc">Измените семестр, блок или сбросьте активный фильтр.</p>
               <button id="b-reset-filter" type="button" class="lm-btn lm-btn-primary">Сбросить фильтры</button>
             </div>
           </div>
@@ -643,7 +651,7 @@
                 <button id="exam-dir-laru" type="button" class="lm-seg-pill-btn" aria-pressed="false">LA → RU</button>
               </div>
               <label class="lm-switch-inline" for="opt-show-stress">
-                <span class="lm-switch-inline-lbl">Ударения</span>
+                <span id="opt-show-stress-lbl" class="lm-switch-inline-lbl">Ударения</span>
                 <span class="lm-switch-ctrl">
                   <input id="opt-show-stress" type="checkbox" role="switch" class="lm-switch-input" checked />
                   <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
@@ -794,9 +802,10 @@
 
           <div id="exam-summary" class="hidden lm-summary-card"></div>
 
-          <div id="exam-empty" class="hidden lm-panel" style="text-align:center;padding:28px;">
-            <p style="font-weight:700;margin-bottom:6px;">В выбранной группе нет карточек</p>
-            <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Выберите другой семестр, блок или сбросьте активный фильтр.</p>
+          <div id="exam-empty" class="hidden lm-panel lm-empty-card">
+            <div class="lm-empty-ico" id="ico-exam-empty" aria-hidden="true"></div>
+            <p id="exam-empty-title" class="lm-empty-title">В выбранной группе нет карточек</p>
+            <p id="exam-empty-desc" class="lm-empty-desc">Выберите другой семестр, блок или сбросьте активный фильтр.</p>
             <button id="exam-reset-filter" type="button" class="lm-btn lm-btn-primary">Сбросить фильтры</button>
           </div>
         </section>
@@ -820,15 +829,15 @@
               </div>
               <button id="gaud-player-opts-btn" type="button" class="lm-icon-btn lm-vocal-opts-btn" aria-expanded="false" aria-controls="gaud-player-opts-popover" aria-label="Выбор записи и настройки плеера" title="Запись и настройки плеера">
                 <span id="ico-gaud-opts-slot" aria-hidden="true"></span>
-                <span class="lm-btn-label-md">Плеер</span>
+                <span id="gaud-player-opts-lbl" class="lm-btn-label-md">Плеер</span>
                 <span id="gaud-opts-dot" class="hidden lm-opt-dot" aria-hidden="true"></span>
               </button>
             </div>
 
-            <!-- Integrated Audio Settings Popover (Verified Recordings, Loop, Auto-scroll) -->
+            <!-- Integrated Audio Settings Popover (Verified Recordings, WAI-ARIA Loop & Auto-scroll switches) -->
             <div id="gaud-player-opts-popover" class="hidden lm-player-popover" role="region" aria-label="Выбор записи и настройки воспроизведения гимна">
               <div class="lm-pop-section">
-                <div class="lm-rail-label"><span>Вокальное исполнение (PD / CC0)</span></div>
+                <div class="lm-rail-label"><span id="gaud-track-sec-lbl">Вокальное исполнение (PD / CC0)</span></div>
                 <div class="lm-track-list" id="gaud-track-pills" role="group" aria-label="Выбор вокальной записи">
                   <button id="gaud-track-1917" type="button" data-gaud-track="loc1917" class="lm-track-opt is-active" aria-pressed="true">
                     <span class="lm-track-opt-title">Баритон и оркестр (1917) <span class="lm-track-default-tag">по умолчанию</span></span>
@@ -844,14 +853,18 @@
                   </button>
                 </div>
               </div>
-              <div class="lm-pop-toggles">
-                <button id="gaud-loop-toggle" type="button" class="lm-toggle-pill" aria-pressed="false" title="Зациклить выбранную строку или куплет">
-                  <span class="lm-toggle-dot" aria-hidden="true"></span>
-                  <span id="gaud-loop-label">Повтор фрагмента: выкл</span>
+              <div class="lm-pop-toggles lm-pop-switch-card">
+                <button id="gaud-loop-toggle" type="button" role="switch" aria-checked="false" class="lm-switch-row lm-pop-switch" title="Зациклить выбранную строку или куплет">
+                  <span id="gaud-loop-label" class="lm-switch-row-title">Повтор фрагмента</span>
+                  <span class="lm-switch-ctrl" aria-hidden="true">
+                    <span class="lm-switch-track"><span class="lm-switch-thumb"></span></span>
+                  </span>
                 </button>
-                <button id="gaud-autoscroll-toggle" type="button" class="lm-toggle-pill is-on" aria-pressed="true" title="Автоматически прокручивать текст за звучащей строкой">
-                  <span class="lm-toggle-dot" aria-hidden="true"></span>
-                  <span id="gaud-autoscroll-label">Автопрокрутка при пении: вкл</span>
+                <button id="gaud-autoscroll-toggle" type="button" role="switch" aria-checked="true" class="lm-switch-row lm-pop-switch is-on" title="Автоматически прокручивать текст за звучащей строкой">
+                  <span id="gaud-autoscroll-label" class="lm-switch-row-title">Автопрокрутка при пении</span>
+                  <span class="lm-switch-ctrl" aria-hidden="true">
+                    <span class="lm-switch-track"><span class="lm-switch-thumb"></span></span>
+                  </span>
                 </button>
               </div>
             </div>
@@ -889,14 +902,14 @@
                 </button>
                 <div id="gaud-text-opts-popover" class="lm-gaud-text-opts is-collapsed-mobile" role="region" aria-label="Настройки ударений гимна">
                   <label class="lm-switch-inline" for="gaud-show-stress">
-                    <span class="lm-switch-inline-lbl">Ударения в тексте</span>
+                    <span id="gaud-show-stress-lbl" class="lm-switch-inline-lbl">Ударения в тексте</span>
                     <span class="lm-switch-ctrl">
                       <input id="gaud-show-stress" type="checkbox" role="switch" class="lm-switch-input" checked />
                       <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
                     </span>
                   </label>
                   <label class="lm-switch-inline" for="gaud-show-docx-accents" title="Дополнительные ритмические акценты из учебного конспекта курса и мелодии">
-                    <span class="lm-switch-inline-lbl">Ударения при пении</span>
+                    <span id="gaud-show-docx-lbl" class="lm-switch-inline-lbl">Ударения при пении</span>
                     <span class="lm-switch-ctrl">
                       <input id="gaud-show-docx-accents" type="checkbox" role="switch" class="lm-switch-input" />
                       <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
@@ -918,7 +931,7 @@
           <!-- Archival Sources & Licenses Disclosure (Clean footer below Stanza 7) -->
           <div class="lm-panel" style="margin-top:14px;">
             <details id="gaud-license-details" class="lm-details" style="border-top:none;padding-top:0;">
-              <summary>Источники и лицензии вокальных записей</summary>
+              <summary id="gaud-license-summary">Источники и лицензии вокальных записей</summary>
               <div id="gaud-license-info" class="lm-details-body" style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;"></div>
             </details>
           </div>
@@ -958,7 +971,7 @@
                       <th>Церковная</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody id="phon-trad-body">
                     <tr><td class="font-latin" style="font-weight:600;">c перед e, i, y, ae, oe</td><td style="font-weight:600;">[ц]</td><td>[к]</td><td>[ч]</td></tr>
                     <tr><td class="font-latin" style="font-weight:600;">ti + гласная</td><td style="font-weight:600;">[ци] (кроме s/t/x и под ударением)</td><td>[ти]</td><td>[ци]</td></tr>
                     <tr><td class="font-latin" style="font-weight:600;">ae, oe</td><td style="font-weight:600;">[э]</td><td>[аэ], [оэ]</td><td>[э]</td></tr>
@@ -989,15 +1002,19 @@
 
     <!-- Footer -->
     <footer class="lm-footer">
-      <span>Lingua Medica — независимая учебная платформа по медицинской латыни (не является официальным ресурсом какого-либо университета).</span>
-      <button id="btn-open-feedback" type="button" style="text-decoration:underline;color:var(--muted);min-height:44px;padding:0 4px;">Сообщить о неточности</button>
+      <span id="footer-note-txt">Lingua Medica — независимая учебная платформа по медицинской латыни (не является официальным ресурсом какого-либо университета).</span>
+      <div class="lm-footer-links">
+        <button id="btn-open-jump-foot" type="button" class="lm-footer-link lm-footer-jump-mob">Быстрый переход</button>
+        <button id="btn-open-shortcuts" type="button" class="lm-footer-link lm-footer-kbd-desk">Клавиши (?)</button>
+        <button id="btn-open-feedback" type="button" class="lm-footer-link">Сообщить о неточности</button>
+      </div>
     </footer>
   </main>
 
   <!-- Fixed Zero-CLS Floating Audio Dock (Visible at any scroll position!) -->
   <div id="tts-player-bar" class="hidden lm-audio-dock" role="region" aria-label="Воспроизведение аудио">
     <div class="lm-audio-now">
-      <span class="lm-pulse-dot" aria-hidden="true"></span>
+      <span id="tts-eq-bars" class="lm-eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
       <span id="tts-now-playing" class="lm-audio-label">Воспроизведение…</span>
     </div>
     <div class="lm-seg-group" style="flex-shrink:0;">
@@ -1019,7 +1036,7 @@
   <!-- Contextual Floating "К поющей строке" Pill (when user scrolled manually during Gaudeamus) -->
   <button id="gaud-follow-pill" type="button" class="hidden lm-follow-pill" aria-label="Вернуться к поющей строке и возобновить автопрокрутку">
     <span id="ico-follow-slot" aria-hidden="true"></span>
-    <span>К поющей строке</span>
+    <span id="gaud-follow-lbl">К поющей строке</span>
   </button>
 
   <!-- First-visit Anchored Cue for Floating Bottom Hide Bar (<1024px, Zero-CLS, appears cleanly after onboarding-strip!) -->
@@ -1256,12 +1273,51 @@
         <button id="btn-close-feedback" type="button" class="lm-sheet-close-btn" aria-label="Закрыть окно"></button>
       </div>
       <div class="lm-modal-body">
-        <p style="font-size:13px;color:var(--muted);margin:0 0 10px;">Укажите номер карточки (например, #15) или куплет Gaudeamus и описание замечания. Персональные данные не собираются.</p>
+        <p id="feedback-desc" style="font-size:13px;color:var(--muted);margin:0 0 10px;">Укажите номер карточки (например, #15) или куплет Gaudeamus и описание замечания. Персональные данные не собираются.</p>
         <label for="feedback-text" class="sr-only">Описание неточности</label>
         <textarea id="feedback-text" rows="4" class="lm-textarea" placeholder="Например: #… — уточнить ударение или перевод…"></textarea>
       </div>
       <div class="lm-modal-foot">
         <button id="btn-copy-feedback" type="button" class="lm-btn lm-btn-primary lm-sheet-done-btn">Скопировать заметку</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Adaptive Sheet / Dialog: Global Quick-Jump Palette (Ctrl/Cmd+K; 21st.dev @lumesec/px-command #44961) -->
+  <div id="quick-jump-modal" role="dialog" aria-modal="true" aria-labelledby="quick-jump-title" class="hidden lm-modal-backdrop lm-jump-backdrop">
+    <div class="lm-modal lm-sheet lm-jump-sheet">
+      <div class="lm-sheet-grabber-wrap" data-sheet-grabber aria-hidden="true"><span class="lm-sheet-grabber"></span></div>
+      <div class="lm-modal-head lm-jump-head">
+        <h3 id="quick-jump-title" class="sr-only">Быстрый переход по платформе</h3>
+        <div class="lm-jump-input-row">
+          <span id="ico-jump-search" class="lm-jump-search-ico" aria-hidden="true"></span>
+          <input id="quick-jump-input" type="search" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="quick-jump-list" autocomplete="off" spellcheck="false"
+            placeholder="Номер (#147), латынь, перевод, куплет или урок (5.1)…" class="lm-jump-input" />
+          <button id="quick-jump-clear" type="button" class="hidden lm-jump-clear" aria-label="Очистить запрос"></button>
+        </div>
+        <button id="btn-close-jump" type="button" class="lm-sheet-close-btn" aria-label="Закрыть быстрый переход"></button>
+      </div>
+      <div class="lm-modal-body lm-jump-body">
+        <div id="quick-jump-list" role="listbox" aria-label="Результаты быстрого перехода" class="lm-jump-list"></div>
+      </div>
+      <div id="quick-jump-foot" class="lm-jump-foot" aria-hidden="true">
+        <span><kbd class="lm-kbd">↑</kbd> <kbd class="lm-kbd">↓</kbd> выбор</span>
+        <span><kbd class="lm-kbd">Enter</kbd> перейти</span>
+        <span><kbd class="lm-kbd">Esc</kbd> закрыть</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Adaptive Sheet / Dialog: Keyboard Shortcuts Guide (? ; 21st.dev @xevrion/xevrion-shortcut-sheet #49922) -->
+  <div id="shortcuts-modal" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" class="hidden lm-modal-backdrop">
+    <div class="lm-modal lm-sheet">
+      <div class="lm-sheet-grabber-wrap" data-sheet-grabber aria-hidden="true"><span class="lm-sheet-grabber"></span></div>
+      <div class="lm-modal-head">
+        <h3 id="shortcuts-title" class="lm-modal-title">Горячие клавиши</h3>
+        <button id="btn-close-shortcuts" type="button" class="lm-sheet-close-btn" aria-label="Закрыть справку по клавишам"></button>
+      </div>
+      <div class="lm-modal-body">
+        <div id="shortcuts-modal-body" class="lm-shortcuts-wrap"></div>
       </div>
     </div>
   </div>

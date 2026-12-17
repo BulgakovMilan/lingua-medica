@@ -957,5 +957,59 @@ test('Round 19: Adaptive Settings sheet, WAI-ARIA switches, isolated nav spring 
   assert.match(css, /max-height:\s*90vh;\s*max-height:\s*90dvh;/);
   assert.match(css, /\[data-theme="dark"\]\s*\.lm-course-sem-btn\.is-active\s*\{[\s\S]*color:\s*#FFFFFF;/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.lm-sheet/);
-  assert.match(swJs, /lingua-medica-v19/);
+  assert.match(swJs, /lingua-medica-v20/);
+});
+
+test('Round 19B (v20): Quick-Jump Ctrl+K, Shortcuts sheet, Actionable Stats Hub, Equalizer, Unified Gaudeamus Switches & EN parity', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'css', 'design-system.css'), 'utf8');
+  const appJs = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+
+  // 1. All 5 Adaptive Sheet modals have grabbers and ghost close buttons
+  for (const id of ['stats-modal', 'settings-modal', 'feedback-modal', 'quick-jump-modal', 'shortcuts-modal']) {
+    const idx = html.indexOf(`id="${id}"`);
+    assert.ok(idx !== -1, `Missing modal ${id}`);
+    const chunk = html.slice(idx, idx + 1200);
+    assert.match(chunk, /lm-sheet/, `${id} must use .lm-sheet`);
+    assert.match(chunk, /data-sheet-grabber/, `${id} must include mobile drag grabber`);
+    assert.match(chunk, /lm-sheet-close-btn/, `${id} must include ghost close button`);
+  }
+
+  // 2. Global Quick-Jump ARIA combobox/listbox + Ctrl/Cmd+K + Shortcuts (?)
+  assert.match(html, /id="quick-jump-input"[^>]*role="combobox"[^>]*aria-controls="quick-jump-list"/);
+  assert.match(html, /id="quick-jump-list"[^>]*role="listbox"/);
+  assert.match(appJs, /e\.code === 'KeyK'/);
+  assert.match(appJs, /openQuickJumpModal/);
+  assert.match(appJs, /openShortcutsModal/);
+  assert.match(appJs, /aria-activedescendant/);
+
+  // 3. Actionable Stats Hub with Course lessons + KR + clickable jump cards
+  assert.match(appJs, /data-stats-jump="sem1"/);
+  assert.match(appJs, /data-stats-jump="course"/);
+  assert.match(appJs, /lm-stats-dualbar/);
+
+  // 4. 3-bar GPU equalizer + active speaking card feedback + unified Gaudeamus WAI-ARIA switches (zero invalid aria-pressed on role="switch"!)
+  assert.match(html, /id="tts-eq-bars" class="lm-eq-bars"/);
+  assert.match(css, /@keyframes lm-eq-bounce\b/);
+  assert.match(css, /\.lm-eq-bars\.is-paused span/);
+  assert.match(appJs, /function setSpeakingAphorism\(/);
+  assert.match(html, /id="gaud-loop-toggle"[^>]*role="switch"[^>]*aria-checked="false"/);
+  assert.match(html, /id="gaud-autoscroll-toggle"[^>]*role="switch"[^>]*aria-checked="true"/);
+  for (const m of html.matchAll(/<[^>]+role="switch"[^>]*>/g)) {
+    assert.ok(!/aria-pressed=/.test(m[0]), `WAI-ARIA role="switch" must NOT carry aria-pressed: ${m[0]}`);
+  }
+
+  // 5. Context-aware empty states, EN parity, accurate 1.1-6.3 range, combobox tabindex="-1" & theme action fix
+  assert.match(appJs, /data-empty-clear-search="1"/);
+  assert.match(appJs, /function syncStageEmptyCard\(/);
+  assert.match(appJs, /function getGaudTrackDisplay\(/);
+  assert.match(appJs, /function renderGaudeamusLicenseInfo\(/);
+  assert.match(appJs, /role="option" tabindex="-1"/);
+  assert.match(appJs, /1\.1–6\.3/);
+  assert.ok(!/1\.1–6\.5/.test(appJs), 'Course lesson range must be accurate (1.1–6.3, not 1.1–6.5)');
+  assert.match(appJs, /applyTheme\(app\.theme === 'dark' \? 'light' : 'dark'\)/);
+  assert.match(appJs, /Grade in Trainer \(Review \/ Mastered\)/);
+  assert.match(appJs, /Grade in Exam \(Forgot \/ Hesitated \/ Mastered\)/);
+  assert.match(appJs, /Irving S\. Gilmore Collection \/ Internet Archive \(irvinggilmore06\)/);
+  assert.ok(!/UCSB Cylinder/i.test(appJs), '1902 recording attribution must cite Irving S. Gilmore Collection, not UCSB Cylinder');
 });

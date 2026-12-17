@@ -441,9 +441,33 @@
     window.addEventListener('blur', () => { if (dragging) onEnd(true); });
     window.addEventListener('resize', () => { if (dragging && window.innerWidth >= 640) onEnd(true); }, { passive: true });
   }
-  ['stats-modal', 'settings-modal', 'feedback-modal'].forEach(id => {
+  ['stats-modal', 'settings-modal', 'feedback-modal', 'quick-jump-modal', 'shortcuts-modal'].forEach(id => {
     bindSheetDragDismiss(document.getElementById(id));
   });
+
+  function setSpeakingAphorism(id) {
+    const prevId = app.speakingAphorismId || null;
+    if (prevId === id) return;
+    if (prevId !== null) {
+      const prevArt = document.querySelector(`#learn-container article[data-item-id="${prevId}"]`);
+      if (prevArt) {
+        prevArt.classList.remove('is-speaking');
+        const prevBtn = prevArt.querySelector(`[data-speak-la="${prevId}"]`);
+        if (prevBtn) prevBtn.classList.remove('is-speaking');
+      }
+    }
+    app.speakingAphorismId = id || null;
+    if (id) {
+      const curArt = document.querySelector(`#learn-container article[data-item-id="${id}"]`);
+      if (curArt) {
+        curArt.classList.add('is-speaking');
+        const curBtn = curArt.querySelector(`[data-speak-la="${id}"]`);
+        if (curBtn) curBtn.classList.add('is-speaking');
+      }
+    }
+  }
+
+  let pendingSpeakingId = null;
 
   // --- Unified Audio Controller ---
   const speechCtrl = LatinSpeech.createController({
@@ -452,13 +476,20 @@
       hideResumeBar();
       const bar = document.getElementById('tts-player-bar');
       const lbl = document.getElementById('tts-now-playing');
-      if (lbl) lbl.textContent = label || 'Воспроизведение…';
+      const eq = document.getElementById('tts-eq-bars');
+      setSpeakingAphorism(pendingSpeakingId);
+      pendingSpeakingId = null;
+      if (lbl) lbl.textContent = label || (app.lang === 'en' ? 'Playing…' : 'Воспроизведение…');
+      if (eq) eq.classList.remove('is-paused');
       if (bar) bar.classList.remove('hidden');
       syncHideBarTip();
     },
     onHideBar: () => {
       const bar = document.getElementById('tts-player-bar');
       if (bar) bar.classList.add('hidden');
+      const eq = document.getElementById('tts-eq-bars');
+      if (eq) eq.classList.remove('is-paused');
+      setSpeakingAphorism(null);
       if (speechCtrl.getState().activeKind !== 'vocal') {
         setActiveSingingHighlight(null);
       }
@@ -466,12 +497,16 @@
     },
     onPauseState: (paused) => {
       const btn = document.getElementById('tts-btn-pause');
-      const want = paused ? 'play' : 'pause';
+      const eq = document.getElementById('tts-eq-bars');
+      if (eq) eq.classList.toggle('is-paused', !!paused);
+      const isEn = app.lang === 'en';
+      const want = (paused ? 'play' : 'pause') + ':' + (isEn ? 'en' : 'ru');
       if (btn && btn.dataset.iconState !== want) {
         btn.dataset.iconState = want;
         btn.innerHTML = paused
-          ? `${ICO.svg('play', 'lm-ico lm-ico-sm')}<span>Продолжить</span>`
-          : `${ICO.svg('pause', 'lm-ico lm-ico-sm')}<span>Пауза</span>`;
+          ? `${ICO.svg('play', 'lm-ico lm-ico-sm')}<span>${isEn ? 'Resume' : 'Продолжить'}</span>`
+          : `${ICO.svg('pause', 'lm-ico lm-ico-sm')}<span>${isEn ? 'Pause' : 'Пауза'}</span>`;
+        btn.setAttribute('aria-label', paused ? (isEn ? 'Resume' : 'Продолжить') : (isEn ? 'Pause' : 'Пауза'));
       }
       syncVocalPlayerButton();
     },
@@ -500,10 +535,12 @@
     if (stopBtn) stopBtn.classList.toggle('hidden', !isVocalActive);
     if (!btn) return;
     const want = (isVocalActive && !st.isPaused) ? 'pause' : 'play';
-    if (btn.dataset.iconState === want && btn.querySelector('svg')) return;
-    btn.dataset.iconState = want;
+    const isEn = app.lang === 'en';
+    const wantKey = want + ':' + (isEn ? 'en' : 'ru');
+    if (btn.dataset.iconState === wantKey && btn.querySelector('svg')) return;
+    btn.dataset.iconState = wantKey;
     btn.innerHTML = want === 'pause' ? ICO.svg('pause', 'lm-ico lm-ico-lg') : ICO.svg('play', 'lm-ico lm-ico-lg');
-    btn.setAttribute('aria-label', want === 'pause' ? 'Пауза' : 'Воспроизвести вокальную запись');
+    btn.setAttribute('aria-label', want === 'pause' ? (isEn ? 'Pause' : 'Пауза') : (isEn ? 'Play vocal recording' : 'Воспроизвести вокальную запись'));
   }
 
   function getPreferredVocalTrackId() {
@@ -574,6 +611,18 @@
     updateFollowPill();
   }
 
+  function getGaudTrackDisplay(tid, isEn) {
+    const tr = GAUD_AUDIO.TRACKS[tid];
+    if (!tr) return { shortLabel: isEn ? 'Baritone & Orchestra (1917)' : 'Баритон и оркестр (1917)', coverage: isEn ? 'st. 1–3, 7' : 'купл. 1–3, 7', year: isEn ? '1917' : '1917 г.' };
+    if (!isEn) return { shortLabel: tr.shortLabel, coverage: tr.coverageLabel || '', year: tr.year || '' };
+    const enMap = {
+      loc1917: { shortLabel: 'Baritone & Orchestra (1917)', coverage: 'st. 1–3, 7', year: '1917' },
+      caltech2024: { shortLabel: 'Choir, Brass & Organ (2024)', coverage: 'st. 1, 2, 4', year: '2024' },
+      leonhardt1902: { shortLabel: 'Baritone & Piano (1902)', coverage: 'st. 1, 4, 5', year: '1902' }
+    };
+    return enMap[tid] || { shortLabel: tr.shortLabel, coverage: tr.coverageLabel || '', year: tr.year || '' };
+  }
+
   let lastSubText = '';
   let lastCurTimeStr = '';
   let lastDurTimeStr = '';
@@ -583,6 +632,7 @@
     const tCur = document.getElementById('gaud-time-cur');
     const tDur = document.getElementById('gaud-time-dur');
     const sub = document.getElementById('gaud-player-subtitle');
+    const isEn = app.lang === 'en';
 
     if (info && info.trackId && GAUD_AUDIO.TRACKS[info.trackId]) {
       if (app.activeVocalTrackId !== info.trackId) {
@@ -590,6 +640,7 @@
         updateGaudeamusTrackButtons();
       }
       const tr = GAUD_AUDIO.TRACKS[info.trackId];
+      const disp = getGaudTrackDisplay(info.trackId, isEn);
       const dur = info.duration || tr.duration || 0;
       const curSec = info.time || 0;
       if (scrub && !app.isScrubbing) {
@@ -605,19 +656,25 @@
       if (tDur && durStr !== lastDurTimeStr) { tDur.textContent = durStr; lastDurTimeStr = durStr; }
 
       if (sub) {
-        const yearTag = tr.year || (info.trackId === 'loc1917' ? '1917 г.' : '1902 г.');
-        const covTag = tr.coverageLabel || '';
-        const loopTag = app.gaudLoopLine ? ' · Повтор' : '';
+        const yearTag = disp.year;
+        const covTag = disp.coverage;
+        const loopTag = app.gaudLoopLine ? (isEn ? ' · Loop' : ' · Повтор') : '';
         const seg = GAUD_AUDIO.findActiveSegment(info.trackId, curSec);
-        let nextSub = `${tr.shortLabel} · ${covTag}${loopTag}`;
+        let nextSub = `${disp.shortLabel} · ${covTag}${loopTag}`;
         if (info.active && seg) {
-          nextSub = `Куплет ${seg.stanza}, стр. ${seg.lineNo}${seg.bis ? ' (bis)' : ''} · ${yearTag}${loopTag}`;
+          nextSub = isEn
+            ? `Stanza ${seg.stanza}, line ${seg.lineNo}${seg.bis ? ' (bis)' : ''} · ${yearTag}${loopTag}`
+            : `Куплет ${seg.stanza}, стр. ${seg.lineNo}${seg.bis ? ' (bis)' : ''} · ${yearTag}${loopTag}`;
           setActiveSingingHighlight(`${seg.stanza}:${seg.lineNo}`);
         } else if (info.active && info.trackId === 'caltech2024' && curSec >= 251 && curSec <= 320) {
-          nextSub = `Финал записи: Alma Mater floreat · ${yearTag}${loopTag}`;
+          nextSub = isEn
+            ? `Finale: Alma Mater floreat · ${yearTag}${loopTag}`
+            : `Финал записи: Alma Mater floreat · ${yearTag}${loopTag}`;
           setActiveSingingHighlight(null);
         } else if (info.active && info.stanza && info.lineNo) {
-          nextSub = `Куплет ${info.stanza}, стр. ${info.lineNo} · ${yearTag}${loopTag}`;
+          nextSub = isEn
+            ? `Stanza ${info.stanza}, line ${info.lineNo} · ${yearTag}${loopTag}`
+            : `Куплет ${info.stanza}, стр. ${info.lineNo} · ${yearTag}${loopTag}`;
           setActiveSingingHighlight(`${info.stanza}:${info.lineNo}`);
         } else {
           setActiveSingingHighlight(null);
@@ -636,6 +693,7 @@
       setActiveSingingHighlight(null);
       const tid = getPreferredVocalTrackId();
       const tr = GAUD_AUDIO.TRACKS[tid];
+      const disp = getGaudTrackDisplay(tid, isEn);
       const dur = (tr && tr.duration) || 186;
       if (scrub && !app.isScrubbing) {
         const maxStr = String(Math.ceil(dur));
@@ -646,10 +704,8 @@
       const durStr = formatTime(dur);
       if (tDur && durStr !== lastDurTimeStr) { tDur.textContent = durStr; lastDurTimeStr = durStr; }
       if (sub) {
-        const loopTag = app.gaudLoopLine ? ' · Повтор' : '';
-        const idleSub = tr
-          ? `${tr.shortLabel} · ${tr.coverageLabel}${loopTag}`
-          : `Баритон и оркестр (1917) · купл. 1–3, 7${loopTag}`;
+        const loopTag = app.gaudLoopLine ? (isEn ? ' · Loop' : ' · Повтор') : '';
+        const idleSub = `${disp.shortLabel} · ${disp.coverage}${loopTag}`;
         if (idleSub !== lastSubText) { sub.textContent = idleSub; lastSubText = idleSub; }
       }
       updateFollowPill();
@@ -678,6 +734,14 @@
     setHtml('btn-close-stats', ICO.svg('x', 'lm-ico'));
     setHtml('btn-close-settings', ICO.svg('x', 'lm-ico'));
     setHtml('btn-close-feedback', ICO.svg('x', 'lm-ico'));
+    setHtml('btn-close-jump', ICO.svg('x', 'lm-ico'));
+    setHtml('btn-close-shortcuts', ICO.svg('x', 'lm-ico'));
+    setHtml('ico-hdr-jump-slot', ICO.svg('search', 'lm-ico lm-ico-sm'));
+    setHtml('ico-jump-search', ICO.svg('search', 'lm-ico lm-ico-sm'));
+    setHtml('quick-jump-clear', ICO.svg('x', 'lm-ico lm-ico-sm'));
+    setHtml('ico-fc-empty', ICO.svg('filter', 'lm-ico'));
+    setHtml('ico-b-empty', ICO.svg('filter', 'lm-ico'));
+    setHtml('ico-exam-empty', ICO.svg('filter', 'lm-ico'));
     setHtml('btn-en-banner-close', ICO.svg('x', 'lm-ico lm-ico-sm'));
 
     const navMeta = {
@@ -749,12 +813,23 @@
     setHtml('btn-export-progress', `${ICO.svg('download', 'lm-ico lm-ico-sm')}<span>Экспорт JSON</span>`);
     setHtml('btn-import-progress', `${ICO.svg('upload', 'lm-ico lm-ico-sm')}<span>Импорт JSON</span>`);
 
-    // Gaudeamus open-licensed archival & concert recordings disclosure
+    renderGaudeamusLicenseInfo(app.lang === 'en');
+  }
+
+  function renderGaudeamusLicenseInfo(isEn) {
     const licBox = document.getElementById('gaud-license-info');
-    if (licBox) {
-      const t1 = GAUD_AUDIO.TRACKS.loc1917;
-      const t2024 = GAUD_AUDIO.TRACKS.caltech2024;
-      const t2 = GAUD_AUDIO.TRACKS.leonhardt1902;
+    if (!licBox) return;
+    const t1 = GAUD_AUDIO.TRACKS.loc1917;
+    const t2024 = GAUD_AUDIO.TRACKS.caltech2024;
+    const t2 = GAUD_AUDIO.TRACKS.leonhardt1902;
+    if (isEn) {
+      licBox.innerHTML = `
+        <div><strong>Default — Baritone &amp; Orchestra (1917, stanzas 1, 2, 3, 7):</strong> Arthur Herschmann (baritone) &amp; King’s Orchestra (cond. Edward T. King), recorded Feb 15, 1917 (Columbia A2226 / matrix 47360). Archive: <a href="${t1.archiveUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">Library of Congress National Jukebox / Internet Archive</a>. License: <a href="${t1.licenseUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t1.license)}</a>.</div>
+        <div><strong>Modern concert recording — Choir, Brass &amp; Organ (2024, stanzas 1, 2, 4 + Alma Mater finale):</strong> Caltech Convocation Brass, Percussion, Organ &amp; Caltech Glee Club (arr. Leslie Joseph Deutsch), 2024. Source: <a href="${t2024.archiveUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">IMSLP #1007037</a>. License: <a href="${t2024.licenseUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t2024.license)}</a>.</div>
+        <div><strong>Historical recording — Baritone &amp; Piano (1902, stanzas 1, 4, 5):</strong> Robert Leonhardt (baritone) with piano accompaniment, recorded 1902 (Gramophone 42037, matrix 2759 B). Archive: <a href="${t2.archiveUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">Irving S. Gilmore Collection / Internet Archive (irvinggilmore06)</a>. License: <a href="${t2.licenseUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t2.license)}</a>.</div>
+        <div><strong>Stanza 6 (Vivat et res publica):</strong> no open-licensed (PD/CC) vocal recording is currently available; partial tracks are never presented as a complete 7-stanza recording — standard spoken Medical Latin narration is provided for all 5 lines.</div>
+      `;
+    } else {
       licBox.innerHTML = `
         <div><strong>По умолчанию — ${escapeHtml(t1.shortLabel)} (куплеты 1, 2, 3, 7):</strong> ${escapeHtml(t1.performer)}, ${escapeHtml(t1.recorded)}. Архив: <a href="${t1.archiveUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t1.archive)}</a>. Лицензия: <a href="${t1.licenseUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t1.license)}</a>.</div>
         <div><strong>Современное исполнение — ${escapeHtml(t2024.shortLabel)} (куплеты 1, 2, 4 + финал Alma Mater):</strong> ${escapeHtml(t2024.performer)}, ${escapeHtml(t2024.recorded)}. Источник: <a href="${t2024.archiveUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t2024.archive)}</a>. Лицензия: <a href="${t2024.licenseUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${escapeHtml(t2024.license)}</a>.</div>
@@ -1205,15 +1280,15 @@
     const loopLbl = document.getElementById('gaud-loop-label');
     if (loopBtn) {
       loopBtn.classList.toggle('is-on', app.gaudLoopLine);
-      loopBtn.setAttribute('aria-pressed', String(app.gaudLoopLine));
-      if (loopLbl) loopLbl.textContent = app.gaudLoopLine ? 'Повтор фрагмента: вкл' : 'Повтор фрагмента: выкл';
+      loopBtn.setAttribute('aria-checked', String(app.gaudLoopLine));
+      if (loopLbl) loopLbl.textContent = app.lang === 'en' ? 'Loop segment' : 'Повтор фрагмента';
     }
     const autoBtn = document.getElementById('gaud-autoscroll-toggle');
     const autoLbl = document.getElementById('gaud-autoscroll-label');
     if (autoBtn) {
       autoBtn.classList.toggle('is-on', app.gaudAutoScroll);
-      autoBtn.setAttribute('aria-pressed', String(app.gaudAutoScroll));
-      if (autoLbl) autoLbl.textContent = app.gaudAutoScroll ? 'Автопрокрутка при пении: вкл' : 'Автопрокрутка при пении: выкл';
+      autoBtn.setAttribute('aria-checked', String(app.gaudAutoScroll));
+      if (autoLbl) autoLbl.textContent = app.lang === 'en' ? 'Auto-scroll while singing' : 'Автопрокрутка при пении';
     }
 
     updateGaudeamusTrackButtons();
@@ -1305,7 +1380,8 @@
     syncControlsFromState();
     rebuildDeck({ preservePosition: true });
     saveState();
-    showToast(app.orderMode === 'shuffled' ? 'Режим: вразнобой' : 'Режим: по порядку');
+    const isEn = app.lang === 'en';
+    showToast(app.orderMode === 'shuffled' ? (isEn ? 'Order: shuffled' : 'Режим: вразнобой') : (isEn ? 'Order: sequential' : 'Режим: по порядку'));
   }
 
   function reshuffleOrder() {
@@ -1317,7 +1393,7 @@
     rebuildDeck({ preservePosition: false });
     saveState();
     if (app.tab === 'learn') window.scrollTo(0, 0);
-    showToast('Сформирован новый случайный порядок');
+    showToast(app.lang === 'en' ? 'New random order created' : 'Сформирован новый случайный порядок');
   }
 
   function applySemester(newSem, notify) {
@@ -1332,8 +1408,11 @@
     saveState();
     if (app.tab === 'learn') window.scrollTo(0, 0);
     if (notify !== false) {
-      const lbl = newSem === 'sem1' ? '1 семестр (1–100)' : (newSem === 'sem2' ? '2 семестр (101–216)' : 'Все выражения (1–216)');
-      showToast(`${lbl}: ${getOrderedAphorisms().length} шт.`);
+      const isEn = app.lang === 'en';
+      const lbl = isEn
+        ? (newSem === 'sem1' ? 'Semester 1 (1–100)' : (newSem === 'sem2' ? 'Semester 2 (101–216)' : 'All phrases (1–216)'))
+        : (newSem === 'sem1' ? '1 семестр (1–100)' : (newSem === 'sem2' ? '2 семестр (101–216)' : 'Все выражения (1–216)'));
+      showToast(`${lbl}: ${getOrderedAphorisms().length}${isEn ? '' : ' шт.'}`);
     }
   }
 
@@ -1348,11 +1427,11 @@
     saveState();
     if (app.tab === 'learn') window.scrollTo(0, 0);
     if (notify !== false) {
-      const names = {
-        all: 'Весь выбор', unmastered: 'Невыученные', due: 'Пора повторить',
-        review: 'Отложенные', starred: 'Трудные'
-      };
-      showToast(`${names[newRange] || ('Блок ' + newRange)}: ${getOrderedAphorisms().length} шт.`);
+      const isEn = app.lang === 'en';
+      const names = isEn
+        ? { all: 'All items', unmastered: 'Unmastered', due: 'Due for review', review: 'Marked review', starred: 'Difficult' }
+        : { all: 'Весь выбор', unmastered: 'Невыученные', due: 'Пора повторить', review: 'Отложенные', starred: 'Трудные' };
+      showToast(`${names[newRange] || ((isEn ? 'Block ' : 'Блок ') + newRange)}: ${getOrderedAphorisms().length}${isEn ? '' : ' шт.'}`);
     }
   }
 
@@ -1461,11 +1540,12 @@
 
   function setStatusTag(el, id) {
     const st = app.status[id];
+    const isEn = app.lang === 'en';
     if (st === 'mastered') {
-      el.textContent = 'Выучил';
+      el.textContent = isEn ? 'Mastered' : 'Выучил';
       el.className = 'lm-status-tag is-mastered';
     } else if (st === 'review') {
-      el.textContent = 'На повтор';
+      el.textContent = isEn ? 'Review' : 'На повтор';
       el.className = 'lm-status-tag is-review';
     } else {
       el.className = 'hidden lm-status-tag';
@@ -1493,37 +1573,39 @@
   }
 
   function buildLearnCardAudioHtml(it, popOpen, st, starred) {
+    const en = app.lang === 'en';
+    const isSpeaking = app.speakingAphorismId === it.id;
     const markItemsHtml = (!app.showCardActions) ? `
       <div class="lm-pop-sep" role="separator"></div>
       <button type="button" role="menuitemcheckbox" aria-checked="${st === 'mastered'}" data-pop-master="${it.id}" class="lm-pop-item ${st === 'mastered' ? 'is-mastered' : ''}">
-        ${ICO.svg(st === 'mastered' ? 'check-circle' : 'check', 'lm-ico lm-ico-sm')}<span>${st === 'mastered' ? 'Снять «Выучил»' : 'Отметить: Выучил'}</span>
+        ${ICO.svg(st === 'mastered' ? 'check-circle' : 'check', 'lm-ico lm-ico-sm')}<span>${st === 'mastered' ? (en ? 'Unmark Mastered' : 'Снять «Выучил»') : (en ? 'Mark Mastered' : 'Отметить: Выучил')}</span>
       </button>
       <button type="button" role="menuitemcheckbox" aria-checked="${st === 'review'}" data-pop-review="${it.id}" class="lm-pop-item ${st === 'review' ? 'is-review' : ''}">
-        ${ICO.svg('rotate-cw', 'lm-ico lm-ico-sm')}<span>${st === 'review' ? 'Снять с повтора' : 'На повтор'}</span>
+        ${ICO.svg('rotate-cw', 'lm-ico lm-ico-sm')}<span>${st === 'review' ? (en ? 'Remove from review' : 'Снять с повтора') : (en ? 'Mark for review' : 'На повтор')}</span>
       </button>
       <button type="button" role="menuitemcheckbox" aria-checked="${starred}" data-pop-star="${it.id}" class="lm-pop-item ${starred ? 'is-starred' : ''}">
-        ${ICO.svg(starred ? 'star-filled' : 'star', 'lm-ico lm-ico-sm')}<span>${starred ? 'Убрать из трудных' : 'Трудное'}</span>
+        ${ICO.svg(starred ? 'star-filled' : 'star', 'lm-ico lm-ico-sm')}<span>${starred ? (en ? 'Remove from difficult' : 'Убрать из трудных') : (en ? 'Mark difficult' : 'Трудное')}</span>
       </button>
     ` : '';
 
     return `
       <div class="lm-card-audio-actions">
-        <button type="button" data-speak-la="${it.id}" class="lm-card-speak-btn" aria-label="Прослушать латинское произношение #${it.id}" title="Прослушать латынь">
+        <button type="button" data-speak-la="${it.id}" class="lm-card-speak-btn${isSpeaking ? ' is-speaking' : ''}" aria-label="${en ? `Listen to Latin pronunciation #${it.id}` : `Прослушать латинское произношение #${it.id}`}" title="${en ? 'Listen in Latin' : 'Прослушать латынь'}">
           ${ICO.svg('volume-2', 'lm-ico')}
         </button>
-        <button type="button" data-toggle-pop="${it.id}" class="lm-card-more-btn" aria-haspopup="menu" aria-expanded="${popOpen}" aria-label="Дополнительные действия для афоризма #${it.id}" title="${app.showCardActions ? 'Медленно, перевод, копировать' : 'Медленно, перевод, копировать, отметки'}">
+        <button type="button" data-toggle-pop="${it.id}" class="lm-card-more-btn" aria-haspopup="menu" aria-expanded="${popOpen}" aria-label="${en ? `More actions for #${it.id}` : `Дополнительные действия для афоризма #${it.id}`}" title="${en ? 'Slow, translation, copy' : (app.showCardActions ? 'Медленно, перевод, копировать' : 'Медленно, перевод, копировать, отметки')}">
           ${ICO.svg('more-vertical', 'lm-ico')}
         </button>
         ${popOpen ? `
           <div class="lm-popover" role="menu">
             <button type="button" role="menuitem" data-speak-slow="${it.id}" class="lm-pop-item">
-              ${ICO.svg('gauge', 'lm-ico lm-ico-sm')}<span>${app.lang === 'en' ? 'Slow (0.8×)' : 'Медленно (0.8×)'}</span>
+              ${ICO.svg('gauge', 'lm-ico lm-ico-sm')}<span>${en ? 'Slow (0.8×)' : 'Медленно (0.8×)'}</span>
             </button>
             <button type="button" role="menuitem" data-speak-ru="${it.id}" class="lm-pop-item">
-              ${ICO.svg('languages', 'lm-ico lm-ico-sm')}<span>${app.lang === 'en' ? 'Read translation (RU)' : 'Озвучить перевод (RU)'}</span>
+              ${ICO.svg('languages', 'lm-ico lm-ico-sm')}<span>${en ? 'Read translation (RU)' : 'Озвучить перевод (RU)'}</span>
             </button>
             <button type="button" role="menuitem" data-copy-item="${it.id}" class="lm-pop-item">
-              ${ICO.svg('copy', 'lm-ico lm-ico-sm')}<span>${app.lang === 'en' ? 'Copy phrase' : 'Скопировать фразу'}</span>
+              ${ICO.svg('copy', 'lm-ico lm-ico-sm')}<span>${en ? 'Copy phrase' : 'Скопировать фразу'}</span>
             </button>
             ${markItemsHtml}
           </div>` : ''}
@@ -1546,7 +1628,10 @@
     const rulesOpen = it.rules.length > 0 && !latinMasked && isCardDrawerOpen(it.id, 'rules');
     const analogueOpen = !!it.analogue && !ruMasked && isCardDrawerOpen(it.id, 'analogue');
 
-    const cardStateCls = st === 'mastered' ? 'is-mastered' : (st === 'review' ? 'is-review' : '');
+    const cardStateCls = [
+      st === 'mastered' ? 'is-mastered' : (st === 'review' ? 'is-review' : ''),
+      app.speakingAphorismId === it.id ? 'is-speaking' : ''
+    ].filter(Boolean).join(' ');
     const en = app.lang === 'en';
     const lblSem = en ? `Sem ${it.semester}` : `${it.semester} сем.`;
     const lblMastered = en ? 'Mastered' : 'Выучил';
@@ -1559,6 +1644,7 @@
     const lblDict = en ? 'Glossary' : 'Разбор';
     const lblRules = en ? `Rules (${it.rules.length})` : `Правила (${it.rules.length})`;
     const lblAnalogue = en ? 'Analogue' : 'Аналог';
+    const lblNote = en ? 'Note' : 'Примечание';
 
     const statusPill = !showActions
       ? (st === 'mastered'
@@ -1660,10 +1746,10 @@
                 </span>
               </button>` : ''}
             ${it.note ? `
-              <button type="button" data-toggle-note="${it.id}" aria-expanded="${noteOpen}" class="lm-chip-toggle lm-chip-note ${noteOpen ? 'is-open' : ''}" aria-label="Учебное примечание к #${it.id}">
+              <button type="button" data-toggle-note="${it.id}" aria-expanded="${noteOpen}" class="lm-chip-toggle lm-chip-note ${noteOpen ? 'is-open' : ''}" aria-label="${en ? `Study note for #${it.id}` : `Учебное примечание к #${it.id}`}">
                 <span class="lm-chip-pill">
                   ${ICO.svg('info', 'lm-ico lm-ico-sm')}
-                  <span>Примечание</span>
+                  <span>${lblNote}</span>
                   <span class="lm-chip-chev" aria-hidden="true"></span>
                 </span>
               </button>` : ''}
@@ -1679,21 +1765,21 @@
               <div class="lm-card-drawers">
                 ${dictOpen ? `
                   <div>
-                    ${openSectionsCount > 1 ? '<div class="lm-drawer-sec-title">Словарный разбор</div>' : ''}
+                    ${openSectionsCount > 1 ? `<div class="lm-drawer-sec-title">${en ? 'Glossary' : 'Словарный разбор'}</div>` : ''}
                     <ul class="lm-dict-list font-latin">
                       ${it.dict.map(line => `<li>• ${escapeHtml(line)}</li>`).join('')}
                     </ul>
                   </div>` : ''}
                 ${rulesOpen ? `
                   <div>
-                    ${openSectionsCount > 1 ? '<div class="lm-drawer-sec-title">Правила чтения</div>' : ''}
+                    ${openSectionsCount > 1 ? `<div class="lm-drawer-sec-title">${en ? 'Reading rules' : 'Правила чтения'}</div>` : ''}
                     <div class="lm-rule-chips">
                       ${it.rules.map(r => `<span class="lm-rule-chip">${escapeHtml(r)}</span>`).join('')}
                     </div>
                   </div>` : ''}
                 ${analogueOpen ? `
                   <div>
-                    ${openSectionsCount > 1 ? '<div class="lm-drawer-sec-title">Русский аналог</div>' : ''}
+                    ${openSectionsCount > 1 ? `<div class="lm-drawer-sec-title">${en ? 'Russian analogue' : 'Русский аналог'}</div>` : ''}
                     <div style="font-style:italic;font-size:13.5px;color:var(--muted);">${escapeHtml(it.analogue)}</div>
                   </div>` : ''}
               </div>
@@ -1751,7 +1837,12 @@
     if (loadWrap) {
       loadWrap.classList.toggle('hidden', remaining <= 0);
       const btn = document.getElementById('btn-load-more');
-      if (btn && remaining > 0) btn.textContent = `Показать ещё (${Math.min(LEARN_CHUNK_SIZE, remaining)} из ${remaining})`;
+      if (btn && remaining > 0) {
+        const nextN = Math.min(LEARN_CHUNK_SIZE, remaining);
+        btn.textContent = app.lang === 'en'
+          ? `Show more (${nextN} of ${remaining})`
+          : `Показать ещё (${nextN} из ${remaining})`;
+      }
     }
   }
 
@@ -1807,15 +1898,17 @@
 
     updateDeckCountLabel(filtered.length);
 
+    const isEn = app.lang === 'en';
     if (jumpNotice) {
       if (jumpedItem) {
-        jumpNotice.innerHTML = `<span>Быстрый переход к <strong>#${jumpedItem.id}</strong> (${jumpedItem.semester}-й семестр, вне текущего фильтра).</span>`;
+        jumpNotice.innerHTML = isEn
+          ? `<span>Quick jump to <strong>#${jumpedItem.id}</strong> (Semester ${jumpedItem.semester}, outside current filter).</span>`
+          : `<span>Быстрый переход к <strong>#${jumpedItem.id}</strong> (${jumpedItem.semester}-й семестр, вне текущего фильтра).</span>`;
         jumpNotice.classList.remove('hidden');
       } else if (crossMatchesCount > 0) {
-        jumpNotice.innerHTML = `
-          <span>В других блоках или семестре найдено ещё <strong>${crossMatchesCount}</strong> совп.</span>
-          <button type="button" id="btn-widen-search" class="lm-btn lm-btn-primary">Показать все совпадения</button>
-        `;
+        jumpNotice.innerHTML = isEn
+          ? `<span>Found <strong>${crossMatchesCount}</strong> more matches in other blocks or semester.</span><button type="button" id="btn-widen-search" class="lm-btn lm-btn-primary">Show all matches</button>`
+          : `<span>В других блоках или семестре найдено ещё <strong>${crossMatchesCount}</strong> совп.</span><button type="button" id="btn-widen-search" class="lm-btn lm-btn-primary">Показать все совпадения</button>`;
         jumpNotice.classList.remove('hidden');
       } else {
         jumpNotice.classList.add('hidden');
@@ -1828,11 +1921,75 @@
     app.learnRenderedCount = 0;
 
     if (!filtered.length) {
+      const hasQuery = q.trim().length > 0;
+      const hasFilter = app.semester !== 'all' || app.range !== 'all';
+      let icoName = 'search';
+      let icoCls = '';
+      let title = '';
+      let desc = '';
+      if (hasQuery) {
+        icoName = 'search';
+        title = isEn
+          ? `No matches for “${escapeHtml(q.trim())}”`
+          : `По запросу «${escapeHtml(q.trim())}» ничего не найдено`;
+        desc = isEn
+          ? 'Search by card number (#147), Latin phrase (no stress needed), or Russian translation.'
+          : 'Ищите по номеру (#147), латыни (можно без ударений) или русскому переводу.';
+      } else if (app.range === 'due') {
+        const hasProgress = Object.keys(app.status || {}).length > 0 || Object.keys(app.reviewLog || {}).length > 0;
+        if (hasProgress) {
+          icoName = 'check-circle';
+          icoCls = ' is-ok';
+          title = isEn ? 'All due reviews completed' : 'Все повторения на сегодня выполнены';
+          desc = isEn
+            ? 'Come back later for spaced review or switch to all 216 aphorisms.'
+            : 'Возвращайтесь позже для интервального повторения или откройте все афоризмы.';
+        } else {
+          icoName = 'clock';
+          title = isEn ? 'No reviews scheduled yet' : 'Повторений пока нет';
+          desc = isEn
+            ? 'Start marking cards in Learn or Trainer — spaced review will schedule them here.'
+            : 'Начните отмечать карточки в «Учить» или «Тренажёре» — система сама подскажет, когда повторить.';
+        }
+      } else if (app.range === 'unmastered') {
+        icoName = 'check-circle';
+        icoCls = ' is-ok';
+        title = isEn ? 'All phrases in this set are mastered' : 'Все афоризмы в этой выборке выучены';
+        desc = isEn
+          ? 'Switch semester or review the full list to reinforce memory.'
+          : 'Откройте другой семестр или проверьте себя в разделе «Зачёт».';
+      } else if (app.range === 'starred') {
+        icoName = 'star';
+        title = isEn ? 'No difficult phrases marked yet' : 'Трудных афоризмов пока нет';
+        desc = isEn
+          ? 'Mark tricky expressions with the star button to collect them here.'
+          : 'Отмечайте сложные выражения звёздочкой, чтобы быстро возвращаться к ним.';
+      } else if (app.range === 'review') {
+        icoName = 'rotate-cw';
+        title = isEn ? 'No phrases marked for review' : 'Отложенных карточек пока нет';
+        desc = isEn
+          ? 'Use the Review button on any card to add it to this list.'
+          : 'Отмечайте нужные афоризмы кнопкой «Повтор», чтобы собрать их здесь.';
+      } else {
+        icoName = 'filter';
+        title = isEn ? 'No cards match this filter' : 'По текущему фильтру ничего не найдено';
+        desc = isEn
+          ? 'Change semester or block, or reset active filters to view all 216 aphorisms.'
+          : 'Измените семестр, блок или сбросьте фильтры, чтобы увидеть все афоризмы.';
+      }
+      const actionsHtml = hasQuery
+        ? `
+          <button type="button" data-empty-clear-search="1" class="lm-btn lm-btn-primary">${isEn ? 'Clear search' : 'Очистить поиск'}</button>
+          ${hasFilter ? `<button type="button" data-empty-reset="1" class="lm-btn lm-btn-surface">${isEn ? 'Show all 216' : 'Показать все 216'}</button>` : ''}
+        `
+        : `<button type="button" data-empty-reset="1" class="lm-btn lm-btn-primary">${isEn ? 'Show all 216' : 'Показать все 216'}</button>`;
+
       container.innerHTML = `
-        <div class="lm-panel" style="text-align:center;padding:28px;">
-          <p style="font-weight:700;margin-bottom:6px;">По текущему фильтру ничего не найдено</p>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Сбросьте активный фильтр или очистите поиск, чтобы увидеть все афоризмы.</p>
-          <button type="button" data-empty-reset="1" class="lm-btn lm-btn-primary">Сбросить фильтры</button>
+        <div class="lm-panel lm-empty-card">
+          <div class="lm-empty-ico${icoCls}" aria-hidden="true">${ICO.svg(icoName, 'lm-ico')}</div>
+          <p class="lm-empty-title">${title}</p>
+          <p class="lm-empty-desc">${desc}</p>
+          <div class="lm-empty-acts">${actionsHtml}</div>
         </div>`;
       if (loadWrap) loadWrap.classList.add('hidden');
       return;
@@ -1867,27 +2024,71 @@
     else renderBuilder();
   }
 
+  function syncStageEmptyCard(prefix) {
+    const isEn = app.lang === 'en';
+    const icoEl = document.getElementById(`ico-${prefix}-empty`);
+    const titleEl = document.getElementById(`${prefix}-empty-title`);
+    const descEl = document.getElementById(`${prefix}-empty-desc`);
+    const btnEl = document.getElementById(`${prefix}-reset-filter`);
+    let icoName = 'filter';
+    let isOk = false;
+    let title = isEn ? 'No cards in this selection' : 'В этой выборке карточек нет';
+    let desc = isEn ? 'Change semester or block, or reset the active filter.' : 'Измените семестр, блок или сбросьте активный фильтр.';
+    if (app.range === 'due') {
+      const hasProgress = Object.keys(app.status || {}).length > 0 || Object.keys(app.reviewLog || {}).length > 0;
+      if (hasProgress) {
+        icoName = 'check-circle'; isOk = true;
+        title = isEn ? 'All due reviews completed' : 'Все повторения на сегодня выполнены';
+        desc = isEn ? 'Switch to all cards to continue studying.' : 'Откройте всю выборку, чтобы продолжить занятие.';
+      } else {
+        icoName = 'clock';
+        title = isEn ? 'No reviews scheduled yet' : 'Повторений пока нет';
+        desc = isEn ? 'Start marking cards in Learn or Trainer first, or open all cards.' : 'Начните отмечать карточки в «Учить» или откройте всю выборку.';
+      }
+    } else if (app.range === 'unmastered') {
+      icoName = 'check-circle'; isOk = true;
+      title = isEn ? 'All cards in this set mastered' : 'Все карточки этой выборки выучены';
+      desc = isEn ? 'Try another semester or switch to all cards.' : 'Перейдите к другому семестру или откройте все карточки.';
+    } else if (app.range === 'starred') {
+      icoName = 'star';
+      title = isEn ? 'No difficult cards marked yet' : 'Трудных карточек пока нет';
+      desc = isEn ? 'Star tricky phrases to drill them here.' : 'Отмечайте сложные фразы звёздочкой, чтобы тренировать их здесь.';
+    } else if (app.range === 'review') {
+      icoName = 'rotate-cw';
+      title = isEn ? 'No cards marked for review' : 'Отложенных карточек пока нет';
+      desc = isEn ? 'Mark cards for review or open the full deck.' : 'Откладывайте фразы на повтор или откройте всю колоду.';
+    }
+    if (icoEl) {
+      icoEl.innerHTML = ICO.svg(icoName, 'lm-ico');
+      icoEl.classList.toggle('is-ok', isOk);
+    }
+    if (titleEl) titleEl.textContent = title;
+    if (descEl) descEl.textContent = desc;
+    if (btnEl) btnEl.textContent = isEn ? 'Reset filters' : 'Сбросить фильтры';
+  }
+
   function renderPracticeSummary() {
     const sum = document.getElementById('practice-summary');
     const wrap = document.getElementById('flashcard-wrap');
     if (!sum || !wrap) return;
     wrap.classList.add('hidden');
     sum.classList.remove('hidden');
+    const isEn = app.lang === 'en';
     const masteredInDeck = app.deck.filter(it => app.status[it.id] === 'mastered').length;
     const reviewInDeck = app.deck.filter(it => app.status[it.id] === 'review').length;
     sum.innerHTML = `
-      <h3 style="font-size:1.15rem;font-weight:700;">Круг карточек завершён</h3>
-      <p style="font-size:13px;color:var(--muted);margin-top:4px;">Вы просмотрели всю выбранную колоду.</p>
+      <h3 style="font-size:1.15rem;font-weight:700;">${isEn ? 'Flashcard round complete' : 'Круг карточек завершён'}</h3>
+      <p style="font-size:13px;color:var(--muted);margin-top:4px;">${isEn ? 'You reviewed the entire selected deck.' : 'Вы просмотрели всю выбранную колоду.'}</p>
       <div class="lm-summary-metrics">
-        <div class="lm-stat-card"><div class="lm-stat-val">${app.deck.length}</div><div class="lm-stat-lbl">Карточек</div></div>
-        <div class="lm-stat-card"><div class="lm-stat-val" style="color:var(--ok);">${masteredInDeck}</div><div class="lm-stat-lbl">Выучил</div></div>
-        <div class="lm-stat-card"><div class="lm-stat-val" style="color:var(--warn);">${reviewInDeck}</div><div class="lm-stat-lbl">На повтор</div></div>
+        <div class="lm-stat-card"><div class="lm-stat-val">${app.deck.length}</div><div class="lm-stat-lbl">${isEn ? 'Cards' : 'Карточек'}</div></div>
+        <div class="lm-stat-card"><div class="lm-stat-val" style="color:var(--ok);">${masteredInDeck}</div><div class="lm-stat-lbl">${isEn ? 'Mastered' : 'Выучил'}</div></div>
+        <div class="lm-stat-card"><div class="lm-stat-val" style="color:var(--warn);">${reviewInDeck}</div><div class="lm-stat-lbl">${isEn ? 'Review' : 'На повтор'}</div></div>
       </div>
       <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px;">
-        ${app.lastPracticeUndo ? '<button type="button" id="btn-fc-sum-undo" class="lm-btn lm-btn-surface">Отменить последнюю оценку</button>' : ''}
-        <button type="button" id="btn-fc-restart" class="lm-btn lm-btn-primary">Новый круг</button>
-        <button type="button" id="btn-fc-shuffle-restart" class="lm-btn lm-btn-surface">Перемешать и повторить</button>
-        <button type="button" id="btn-fc-to-exam" class="lm-btn lm-btn-ink">Перейти к зачёту</button>
+        ${app.lastPracticeUndo ? `<button type="button" id="btn-fc-sum-undo" class="lm-btn lm-btn-surface">${isEn ? 'Undo last grade' : 'Отменить последнюю оценку'}</button>` : ''}
+        <button type="button" id="btn-fc-restart" class="lm-btn lm-btn-primary">${isEn ? 'New round' : 'Новый круг'}</button>
+        <button type="button" id="btn-fc-shuffle-restart" class="lm-btn lm-btn-surface">${isEn ? 'Shuffle & repeat' : 'Перемешать и повторить'}</button>
+        <button type="button" id="btn-fc-to-exam" class="lm-btn lm-btn-ink">${isEn ? 'Open Oral Exam' : 'Перейти к зачёту'}</button>
       </div>
     `;
     const sumUndoBtn = document.getElementById('btn-fc-sum-undo');
@@ -2003,6 +2204,7 @@
     if (sum) sum.classList.add('hidden');
     if (!app.deck.length) {
       wrap.classList.add('hidden');
+      syncStageEmptyCard('fc');
       empty.classList.remove('hidden');
       return;
     }
@@ -2037,8 +2239,9 @@
       if (renderOpts && renderOpts.animateEnter) replayAnimClass(surf, 'is-entering');
     }
 
+    const isEn = app.lang === 'en';
     document.getElementById('fc-num').textContent = '#' + item.id;
-    document.getElementById('fc-sem-badge').textContent = `${item.semester} сем.`;
+    document.getElementById('fc-sem-badge').textContent = isEn ? `Sem ${item.semester}` : `${item.semester} сем.`;
     document.getElementById('card-pos').textContent = `${app.cardIdx + 1} / ${app.deck.length}`;
     setStatusTag(document.getElementById('fc-status-badge'), item.id);
 
@@ -2078,19 +2281,19 @@
     const rulesEl = document.getElementById('fc-rules');
 
     if (showingLatin) {
-      sideLabel.textContent = 'Латинское выражение';
+      sideLabel.textContent = isEn ? 'Latin phrase' : 'Латинское выражение';
       mainEl.className = 'lm-stage-latin';
       mainEl.innerHTML = formatLatinText(getLatinDisplay(item));
-      subEl.textContent = item.abbr ? `Сокращение: ${item.abbr}` : '';
+      subEl.textContent = item.abbr ? `${isEn ? 'Abbreviation' : 'Сокращение'}: ${item.abbr}` : '';
       subEl.classList.toggle('hidden', !item.abbr);
       trEl.innerHTML = '[' + formatTranscription(item.tr) + ']';
       trEl.classList.remove('hidden');
       rulesEl.innerHTML = item.rules.map(r => `<span class="lm-rule-chip">${escapeHtml(r)}</span>`).join('');
     } else {
-      sideLabel.textContent = 'Перевод на русский';
+      sideLabel.textContent = isEn ? 'Russian translation' : 'Перевод на русский';
       mainEl.className = 'lm-stage-prompt';
       mainEl.textContent = item.ru;
-      subEl.textContent = item.analogue ? `Аналог: ${item.analogue}` : '';
+      subEl.textContent = item.analogue ? `${isEn ? 'Analogue' : 'Аналог'}: ${item.analogue}` : '';
       subEl.classList.toggle('hidden', !item.analogue);
       trEl.classList.add('hidden');
       rulesEl.innerHTML = '';
@@ -2100,7 +2303,7 @@
     syncFlashcardDrawers(item, { instant: true });
     document.getElementById('fc-dict').innerHTML = item.dict.length
       ? item.dict.map(line => `<li>• ${escapeHtml(line)}</li>`).join('')
-      : '<li style="color:var(--muted);">Словарные формы не указаны</li>';
+      : `<li style="color:var(--muted);">${isEn ? 'No dictionary entries listed' : 'Словарные формы не указаны'}</li>`;
     if (renderOpts && renderOpts.animateFlip) {
       replayAnimClass(document.getElementById('fc-flip-zone'), 'is-flip-pulse');
     }
@@ -2130,8 +2333,9 @@
       saveState();
       renderFlashcard({ animateEnter: true });
     }
-    showToast(targetStatus === 'mastered' ? 'Отмечено: Выучил' : 'Отложено: На повтор', {
-      actionLabel: 'Отменить',
+    const isEn = app.lang === 'en';
+    showToast(targetStatus === 'mastered' ? (isEn ? 'Marked: Mastered' : 'Отмечено: Выучил') : (isEn ? 'Marked: Review' : 'Отложено: На повтор'), {
+      actionLabel: isEn ? 'Undo' : 'Отменить',
       durationMs: 4200,
       onAction: undoLastPracticeGrade
     });
@@ -2154,7 +2358,7 @@
     updateStats();
     saveState();
     renderFlashcard();
-    showToast('Оценка отменена');
+    showToast(app.lang === 'en' ? 'Grade undone' : 'Оценка отменена');
     const retFocus = document.getElementById('fc-flip-btn') || document.getElementById('fc-mark-review');
     if (retFocus) try { retFocus.focus({ preventScroll: true }); } catch (e) {}
   }
@@ -2167,18 +2371,20 @@
     sum.classList.remove('hidden');
     const total = Math.max(1, app.builderSessionTotal || app.deck.length);
     const pct = Math.round((app.builderSessionGood / total) * 100);
+    const isEn = app.lang === 'en';
+    const modeTitle = app.practiceMode === 'tiles' ? (isEn ? 'Build' : 'Собрать') : (isEn ? 'Type' : 'Написать');
     sum.innerHTML = `
-      <h3 style="font-size:1.15rem;font-weight:700;">Круг практики завершён</h3>
-      <p style="font-size:13px;color:var(--muted);margin-top:4px;">Вы прошли всю выбранную колоду в режиме «${app.practiceMode === 'tiles' ? 'Собрать' : 'Написать'}».</p>
+      <h3 style="font-size:1.15rem;font-weight:700;">${isEn ? 'Practice round complete' : 'Круг практики завершён'}</h3>
+      <p style="font-size:13px;color:var(--muted);margin-top:4px;">${isEn ? `You completed the selected deck in “${modeTitle}” mode.` : `Вы прошли всю выбранную колоду в режиме «${modeTitle}».`}</p>
       <div class="lm-summary-metrics">
-        <div class="lm-stat-card"><div class="lm-stat-val">${app.deck.length}</div><div class="lm-stat-lbl">Карточек</div></div>
-        <div class="lm-stat-card"><div class="lm-stat-val" style="color:var(--ok);">${app.builderSessionGood}</div><div class="lm-stat-lbl">Верно</div></div>
-        <div class="lm-stat-card"><div class="lm-stat-val" style="color:var(--accent-text);">${pct}%</div><div class="lm-stat-lbl">Точность</div></div>
+        <div class="lm-stat-card"><div class="lm-stat-val">${app.deck.length}</div><div class="lm-stat-lbl">${isEn ? 'Cards' : 'Карточек'}</div></div>
+        <div class="lm-stat-card"><div class="lm-stat-val" style="color:var(--ok);">${app.builderSessionGood}</div><div class="lm-stat-lbl">${isEn ? 'Correct' : 'Верно'}</div></div>
+        <div class="lm-stat-card"><div class="lm-stat-val" style="color:var(--accent-text);">${pct}%</div><div class="lm-stat-lbl">${isEn ? 'Accuracy' : 'Точность'}</div></div>
       </div>
       <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px;">
-        <button type="button" id="btn-b-restart" class="lm-btn lm-btn-primary">Новый круг</button>
-        <button type="button" id="btn-b-shuffle-restart" class="lm-btn lm-btn-surface">Перемешать и повторить</button>
-        <button type="button" id="btn-b-to-exam" class="lm-btn lm-btn-ink">Перейти к зачёту</button>
+        <button type="button" id="btn-b-restart" class="lm-btn lm-btn-primary">${isEn ? 'New round' : 'Новый круг'}</button>
+        <button type="button" id="btn-b-shuffle-restart" class="lm-btn lm-btn-surface">${isEn ? 'Shuffle & repeat' : 'Перемешать и повторить'}</button>
+        <button type="button" id="btn-b-to-exam" class="lm-btn lm-btn-ink">${isEn ? 'Open Oral Exam' : 'Перейти к зачёту'}</button>
       </div>
     `;
     document.getElementById('btn-b-restart').addEventListener('click', () => {
@@ -2200,6 +2406,7 @@
     if (sum) sum.classList.add('hidden');
     if (!app.deck.length) {
       card.classList.add('hidden');
+      syncStageEmptyCard('b');
       empty.classList.remove('hidden');
       return;
     }
@@ -2214,12 +2421,17 @@
     const item = app.deck[app.builderIdx];
     app.builderItemId = item.id;
 
+    const isEn = app.lang === 'en';
     document.getElementById('b-num').textContent = '#' + item.id;
     const bSem = document.getElementById('b-sem-badge');
-    if (bSem) bSem.textContent = `${item.semester} сем.`;
+    if (bSem) bSem.textContent = isEn ? `Sem ${item.semester}` : `${item.semester} сем.`;
     document.getElementById('b-pos').textContent = `${app.builderIdx + 1} / ${app.deck.length}`;
     const bModeLbl = document.getElementById('b-mode-label');
-    if (bModeLbl) bModeLbl.textContent = app.practiceMode === 'type' ? 'Напишите по-латыни' : 'Соберите фразу';
+    if (bModeLbl) {
+      bModeLbl.textContent = app.practiceMode === 'type'
+        ? (isEn ? 'Type in Latin' : 'Напишите по-латыни')
+        : (isEn ? 'Build the phrase' : 'Соберите фразу');
+    }
     const bStar = document.getElementById('b-star');
     if (bStar) {
       const starred = !!app.starred[item.id];
@@ -2230,7 +2442,7 @@
     document.getElementById('b-ru').textContent = item.ru;
     const an = document.getElementById('b-analogue');
     if (item.analogue) {
-      an.textContent = `Аналог: ${item.analogue}`;
+      an.textContent = `${isEn ? 'Analogue' : 'Аналог'}: ${item.analogue}`;
       an.classList.remove('hidden');
     } else {
       an.classList.add('hidden');
@@ -2267,7 +2479,7 @@
     const selZone = document.getElementById('b-selected-zone');
     const bankZone = document.getElementById('b-bank-zone');
     if (!app.builderSelected.length) {
-      selZone.innerHTML = '<span style="font-size:12.5px;color:var(--muted);">Нажимайте на слова ниже по порядку</span>';
+      selZone.innerHTML = `<span style="font-size:12.5px;color:var(--muted);">${app.lang === 'en' ? 'Tap the words below in order' : 'Нажимайте на слова ниже по порядку'}</span>`;
     } else {
       selZone.innerHTML = app.builderSelected.map((tok, pos) =>
         `<button type="button" data-unselect="${pos}" class="lm-tile lm-tile-picked">${escapeHtml(tok.text)}</button>`
@@ -2286,6 +2498,7 @@
     const diffEl = document.getElementById('b-fb-diff');
     box.classList.remove('hidden');
 
+    const isEn = app.lang === 'en';
     if (isCorrect) {
       app.builderSessionGood++;
       app.streak++;
@@ -2293,7 +2506,7 @@
       box.style.background = 'var(--ok-soft)';
       box.style.borderColor = 'var(--ok-border)';
       titleEl.style.color = 'var(--ok)';
-      titleEl.textContent = 'Верно';
+      titleEl.textContent = isEn ? 'Correct' : 'Верно';
       diffEl.innerHTML = '';
       if (app.autoSpeak) speechCtrl.playAphorism(item, false);
     } else {
@@ -2302,11 +2515,11 @@
       box.style.background = 'var(--warn-soft)';
       box.style.borderColor = 'var(--warn-border)';
       titleEl.style.color = 'var(--warn)';
-      titleEl.textContent = 'Есть неточность';
+      titleEl.textContent = isEn ? 'Check spelling' : 'Есть неточность';
       const uWords = LatinState.normalizeLatin(userText).split(' ').filter(Boolean);
       const tWords = LatinState.normalizeLatin(item.plain).split(' ').filter(Boolean);
       diffEl.innerHTML = uWords.length
-        ? 'Ваш ответ: ' + uWords.map((w, i) =>
+        ? (isEn ? 'Your answer: ' : 'Ваш ответ: ') + uWords.map((w, i) =>
             w === tWords[i]
               ? `<span style="color:var(--ok);font-weight:700;">${escapeHtml(w)}</span>`
               : `<span style="color:var(--accent-text);text-decoration:line-through;">${escapeHtml(w)}</span>`
@@ -2339,12 +2552,13 @@
     const startAt = Date.now();
     track.classList.remove('hidden');
     txt.classList.remove('hidden');
+    const secUnit = app.lang === 'en' ? 's' : 'с';
     bar.style.width = '100%';
-    txt.textContent = `${app.timerSec} с`;
+    txt.textContent = `${app.timerSec} ${secUnit}`;
     app.timerHandle = setInterval(() => {
       const rem = Math.max(0, totalMs - (Date.now() - startAt));
       bar.style.width = ((rem / totalMs) * 100).toFixed(1) + '%';
-      txt.textContent = `${Math.ceil(rem / 1000)} с`;
+      txt.textContent = `${Math.ceil(rem / 1000)} ${app.lang === 'en' ? 's' : 'с'}`;
       if (rem <= 0) {
         stopExamTimer();
         revealExamAnswer();
@@ -2356,7 +2570,8 @@
     const btn = document.getElementById('exam-drill-errors');
     if (!btn) return;
     if (app.sessionWrongIds.length > 0 && !app.drillingErrors) {
-      btn.innerHTML = `${ICO.svg('rotate-cw', 'lm-ico lm-ico-sm')}<span>Ошибки (${app.sessionWrongIds.length})</span>`;
+      const lbl = app.lang === 'en' ? `Mistakes (${app.sessionWrongIds.length})` : `Ошибки (${app.sessionWrongIds.length})`;
+      btn.innerHTML = `${ICO.svg('rotate-cw', 'lm-ico lm-ico-sm')}<span>${lbl}</span>`;
       btn.classList.remove('hidden');
     } else {
       btn.classList.add('hidden');
@@ -2454,24 +2669,25 @@
     const pct = Math.round((app.examSessionGood / total) * 100);
     const wrongItems = app.sessionWrongIds.map(id => APHORISMS.find(x => x.id === id)).filter(Boolean);
 
+    const isEn = app.lang === 'en';
     sum.innerHTML = `
-      <h3 style="font-size:1.2rem;font-weight:700;">${app.drillingErrors ? 'Работа над ошибками завершена' : 'Круг зачёта завершён'}</h3>
-      <p style="font-size:13px;color:var(--muted);margin-top:4px;">Итоги текущего занятия:</p>
+      <h3 style="font-size:1.2rem;font-weight:700;">${app.drillingErrors ? (isEn ? 'Mistake drill complete' : 'Работа над ошибками завершена') : (isEn ? 'Exam round complete' : 'Круг зачёта завершён')}</h3>
+      <p style="font-size:13px;color:var(--muted);margin-top:4px;">${isEn ? 'Session results:' : 'Итоги текущего занятия:'}</p>
       <div class="lm-summary-metrics">
-        <div class="lm-stat-card"><div class="lm-stat-val">${app.examSessionTotal}</div><div class="lm-stat-lbl">Ответов</div></div>
-        <div class="lm-stat-card"><div class="lm-stat-val" style="color:var(--ok);">${pct}%</div><div class="lm-stat-lbl">Уверенно</div></div>
-        <div class="lm-stat-card"><div class="lm-stat-val" style="color:var(--warn);">${wrongItems.length}</div><div class="lm-stat-lbl">На повтор</div></div>
+        <div class="lm-stat-card"><div class="lm-stat-val">${app.examSessionTotal}</div><div class="lm-stat-lbl">${isEn ? 'Answers' : 'Ответов'}</div></div>
+        <div class="lm-stat-card"><div class="lm-stat-val" style="color:var(--ok);">${pct}%</div><div class="lm-stat-lbl">${isEn ? 'Confident' : 'Уверенно'}</div></div>
+        <div class="lm-stat-card"><div class="lm-stat-val" style="color:var(--warn);">${wrongItems.length}</div><div class="lm-stat-lbl">${isEn ? 'Review' : 'На повтор'}</div></div>
       </div>
       ${wrongItems.length ? `
         <div class="lm-summary-errors">
-          <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;">Выражения с затруднениями:</div>
+          <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;">${isEn ? 'Needs review:' : 'Выражения с затруднениями:'}</div>
           ${wrongItems.map(it => `<div style="padding:4px 0;border-bottom:1px solid var(--border-soft);font-size:13px;"><strong>#${it.id}</strong> <span class="font-latin" style="font-weight:600;">${formatLatinText(it.latin)}</span> — ${escapeHtml(it.ru)}</div>`).join('')}
         </div>` : ''}
       <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px;">
-        ${app.lastExamUndo ? '<button type="button" id="btn-sum-undo" class="lm-btn lm-btn-surface">Отменить последнюю оценку</button>' : ''}
-        ${wrongItems.length ? `<button type="button" id="btn-sum-drill" class="lm-btn lm-btn-warn">Повторить ошибки (${wrongItems.length})</button>` : ''}
-        <button type="button" id="btn-sum-new-round" class="lm-btn lm-btn-primary">Новый круг</button>
-        <button type="button" id="btn-sum-reshuffle" class="lm-btn lm-btn-surface">Перемешать колоду</button>
+        ${app.lastExamUndo ? `<button type="button" id="btn-sum-undo" class="lm-btn lm-btn-surface">${isEn ? 'Undo last grade' : 'Отменить последнюю оценку'}</button>` : ''}
+        ${wrongItems.length ? `<button type="button" id="btn-sum-drill" class="lm-btn lm-btn-warn">${isEn ? `Drill mistakes (${wrongItems.length})` : `Повторить ошибки (${wrongItems.length})`}</button>` : ''}
+        <button type="button" id="btn-sum-new-round" class="lm-btn lm-btn-primary">${isEn ? 'New round' : 'Новый круг'}</button>
+        <button type="button" id="btn-sum-reshuffle" class="lm-btn lm-btn-surface">${isEn ? 'Shuffle deck' : 'Перемешать колоду'}</button>
       </div>
     `;
     const sumUndo = document.getElementById('btn-sum-undo');
@@ -2513,6 +2729,7 @@
     if (sum) sum.classList.add('hidden');
     if (!app.deck.length) {
       card.classList.add('hidden');
+      syncStageEmptyCard('exam');
       empty.classList.remove('hidden');
       return;
     }
@@ -2637,7 +2854,7 @@
     document.getElementById('exam-note').textContent = item.note || '';
     document.getElementById('exam-dict').innerHTML = item.dict.length
       ? item.dict.map(line => `<li>• ${escapeHtml(line)}</li>`).join('')
-      : '<li style="color:var(--muted);">Словарные формы не указаны</li>';
+      : `<li style="color:var(--muted);">${app.lang === 'en' ? 'No dictionary entries listed' : 'Словарные формы не указаны'}</li>`;
     syncExamDrawers(item);
 
     if (app.autoSpeak && !(opts && opts.silent)) speechCtrl.playAphorism(item, false);
@@ -2691,9 +2908,12 @@
       saveState();
       renderExam({ animateEnter: true });
     }
-    const toastLabels = { good: 'Оценка: Выучил', hard: 'Оценка: С паузой', again: 'Оценка: Не помню (повтор в круге)' };
-    showToast(toastLabels[rating] || 'Оценка сохранена', {
-      actionLabel: 'Отменить',
+    const isEn = app.lang === 'en';
+    const toastLabels = isEn
+      ? { good: 'Graded: Mastered', hard: 'Graded: Hesitated', again: 'Graded: Forgot (repeats in round)' }
+      : { good: 'Оценка: Выучил', hard: 'Оценка: С паузой', again: 'Оценка: Не помню (повтор в круге)' };
+    showToast(toastLabels[rating] || (isEn ? 'Grade saved' : 'Оценка сохранена'), {
+      actionLabel: isEn ? 'Undo' : 'Отменить',
       durationMs: 4200,
       onAction: undoLastExamGrade
     });
@@ -2720,7 +2940,7 @@
     saveState();
     renderExam();
     revealExamAnswer({ silent: true });
-    showToast('Оценка отменена');
+    showToast(app.lang === 'en' ? 'Grade undone' : 'Оценка отменена');
     const retFocus = document.getElementById('exam-rate-again');
     if (retFocus) try { retFocus.focus({ preventScroll: true }); } catch (e) {}
   }
@@ -2772,10 +2992,11 @@
   }
 
   function buildWordGrammarBodyHtml(entry) {
+    const isEn = app.lang === 'en';
     return `
-      <div><strong>Словарная форма:</strong> <span class="font-latin">${formatLatinText(entry.dict)}</span></div>
-      <div><strong>Часть речи:</strong> ${escapeHtml(entry.pos)}</div>
-      <div><strong>Форма в строке:</strong> ${escapeHtml(entry.form)}</div>
+      <div><strong>${isEn ? 'Dictionary form:' : 'Словарная форма:'}</strong> <span class="font-latin">${formatLatinText(entry.dict)}</span></div>
+      <div><strong>${isEn ? 'Part of speech:' : 'Часть речи:'}</strong> ${escapeHtml(entry.pos)}</div>
+      <div><strong>${isEn ? 'Form in line:' : 'Форма в строке:'}</strong> ${escapeHtml(entry.form)}</div>
       ${entry.usage ? `<div>${formatLatinText(entry.usage)}</div>` : ''}
     `;
   }
@@ -2785,61 +3006,62 @@
     const entries = GAUD_GLOSSARY[key] || [];
     if (!glState || !entries.length) return '';
 
+    const isEn = app.lang === 'en';
     const masked = hideRu && !glState.revealedInHideRu;
 
     if (glState.mode === 'word') {
       const wi = Math.max(0, Math.min(entries.length - 1, glState.wordIdx || 0));
       const entry = entries[wi];
       return `
-        <div class="lm-line-glossary" role="region" aria-label="Перевод слова строки ${st.stanza}.${line.lineNo}">
+        <div class="lm-line-glossary" role="region" aria-label="${isEn ? `Word translation for line ${st.stanza}.${line.lineNo}` : `Перевод слова строки ${st.stanza}.${line.lineNo}`}">
           <div class="lm-gloss-head">
             <div class="lm-gloss-row-head">
               <span class="lm-word-card-word font-latin">${formatLatinText(entry.w)}</span>
               ${entry.tr ? `<span class="lm-word-card-tr tr-line">[${formatTranscription(entry.tr)}]</span>` : ''}
             </div>
-            <button type="button" data-gaud-gloss-close="${key}" class="lm-icon-btn" style="margin:-6px -6px -6px 0;" aria-label="Скрыть перевод слова">
+            <button type="button" data-gaud-gloss-close="${key}" class="lm-icon-btn" style="margin:-6px -6px -6px 0;" aria-label="${isEn ? 'Hide word translation' : 'Скрыть перевод слова'}">
               ${ICO.svg('x', 'lm-ico lm-ico-sm')}
             </button>
           </div>
           ${masked ? `
-            <div class="lm-word-hint-badge">Подсказка · перевод строки скрыт</div>
+            <div class="lm-word-hint-badge">${isEn ? 'Hint · line translation hidden' : 'Подсказка · перевод строки скрыт'}</div>
             <div class="lm-word-card-meta">${escapeHtml(entry.pos)} · ${escapeHtml(entry.form)}</div>
-            <button type="button" data-gaud-gloss-reveal="${key}" class="lm-btn lm-btn-surface" style="align-self:flex-start;">Показать перевод слова</button>
+            <button type="button" data-gaud-gloss-reveal="${key}" class="lm-btn lm-btn-surface" style="align-self:flex-start;">${isEn ? 'Show word meaning' : 'Показать перевод слова'}</button>
           ` : `
-            ${hideRu ? '<div class="lm-word-hint-badge">Подсказка · перевод строки скрыт</div>' : ''}
+            ${hideRu ? `<div class="lm-word-hint-badge">${isEn ? 'Hint · line translation hidden' : 'Подсказка · перевод строки скрыт'}</div>` : ''}
             <div class="lm-word-card-ctx">${escapeHtml(entry.ctx)}</div>
             ${entry.idiom ? `<div class="lm-word-card-idiom">${escapeHtml(entry.idiom)}</div>` : ''}
             <details class="lm-details lm-word-details">
-              <summary>Грамматика и словарная форма</summary>
+              <summary>${isEn ? 'Grammar & dictionary form' : 'Грамматика и словарная форма'}</summary>
               <div class="lm-word-grammar-body">${buildWordGrammarBodyHtml(entry)}</div>
             </details>
           `}
           <div class="lm-word-card-nav">
             <div class="lm-word-nav-group">
-              <button type="button" data-gaud-gloss-step="${key}:-1" class="lm-word-nav-btn" ${wi <= 0 ? 'disabled' : ''} aria-label="Предыдущее слово в строке">
-                ${ICO.svg('arrow-left', 'lm-ico lm-ico-sm')}<span>Пред.</span>
+              <button type="button" data-gaud-gloss-step="${key}:-1" class="lm-word-nav-btn" ${wi <= 0 ? 'disabled' : ''} aria-label="${isEn ? 'Previous word in line' : 'Предыдущее слово в строке'}">
+                ${ICO.svg('arrow-left', 'lm-ico lm-ico-sm')}<span>${isEn ? 'Prev' : 'Пред.'}</span>
               </button>
               <span class="lm-word-nav-pos">${wi + 1} / ${entries.length}</span>
-              <button type="button" data-gaud-gloss-step="${key}:1" class="lm-word-nav-btn" ${wi >= entries.length - 1 ? 'disabled' : ''} aria-label="Следующее слово в строке">
-                <span>След.</span>${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}
+              <button type="button" data-gaud-gloss-step="${key}:1" class="lm-word-nav-btn" ${wi >= entries.length - 1 ? 'disabled' : ''} aria-label="${isEn ? 'Next word in line' : 'Следующее слово в строке'}">
+                <span>${isEn ? 'Next' : 'След.'}</span>${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}
               </button>
             </div>
-            <button type="button" data-gaud-gloss-all="${key}" class="lm-word-nav-btn">Все (${entries.length})</button>
+            <button type="button" data-gaud-gloss-all="${key}" class="lm-word-nav-btn">${isEn ? `All (${entries.length})` : `Все (${entries.length})`}</button>
           </div>
         </div>`;
     }
 
     // Mode 'all': full per-line word-by-word translation directly under THIS line!
     return `
-      <div class="lm-line-glossary" role="region" aria-label="Пословный перевод строки ${st.stanza}.${line.lineNo}">
+      <div class="lm-line-glossary" role="region" aria-label="${isEn ? `Word-by-word translation for line ${st.stanza}.${line.lineNo}` : `Пословный перевод строки ${st.stanza}.${line.lineNo}`}">
         <div class="lm-gloss-head">
-          <span class="lm-gloss-title-label">Пословный перевод строки</span>
-          <button type="button" data-gaud-gloss-close="${key}" class="lm-icon-btn" style="margin:-6px -6px -6px 0;" aria-label="Свернуть пословный перевод строки ${st.stanza}.${line.lineNo}">
+          <span class="lm-gloss-title-label">${isEn ? 'Word-by-word breakdown' : 'Пословный перевод строки'}</span>
+          <button type="button" data-gaud-gloss-close="${key}" class="lm-icon-btn" style="margin:-6px -6px -6px 0;" aria-label="${isEn ? `Collapse breakdown for line ${st.stanza}.${line.lineNo}` : `Свернуть пословный перевод строки ${st.stanza}.${line.lineNo}`}">
             ${ICO.svg('x', 'lm-ico lm-ico-sm')}
           </button>
         </div>
         ${masked ? `
-          <div class="lm-word-hint-badge">Подсказка · литературный перевод строки скрыт</div>
+          <div class="lm-word-hint-badge">${isEn ? 'Hint · literary line translation hidden' : 'Подсказка · литературный перевод строки скрыт'}</div>
           <div class="lm-gloss-list">
             ${entries.map((entry, idx) => `
               <div class="lm-gloss-row ${glState.highlightIdx === idx ? 'is-highlighted' : ''}">
@@ -2849,9 +3071,9 @@
                 </div>
               </div>`).join('')}
           </div>
-          <button type="button" data-gaud-gloss-reveal="${key}" class="lm-btn lm-btn-surface" style="align-self:flex-start;">Показать переводы слов строки</button>
+          <button type="button" data-gaud-gloss-reveal="${key}" class="lm-btn lm-btn-surface" style="align-self:flex-start;">${isEn ? 'Show word meanings' : 'Показать переводы слов строки'}</button>
         ` : `
-          ${hideRu ? '<div class="lm-word-hint-badge">Подсказка · литературный перевод строки скрыт</div>' : ''}
+          ${hideRu ? `<div class="lm-word-hint-badge">${isEn ? 'Hint · literary line translation hidden' : 'Подсказка · литературный перевод строки скрыт'}</div>` : ''}
           <div class="lm-gloss-list">
             ${entries.map((entry, idx) => `
               <div class="lm-gloss-row ${glState.highlightIdx === idx ? 'is-highlighted' : ''}">
@@ -2863,7 +3085,7 @@
                 </div>
                 ${entry.idiom ? `<div class="lm-word-card-idiom">${escapeHtml(entry.idiom)}</div>` : ''}
                 <details class="lm-details lm-word-details" ${glState.highlightIdx === idx ? 'open' : ''}>
-                  <summary>Грамматика и словарная форма</summary>
+                  <summary>${isEn ? 'Grammar & dictionary form' : 'Грамматика и словарная форма'}</summary>
                   <div class="lm-word-grammar-body">${buildWordGrammarBodyHtml(entry)}</div>
                 </details>
               </div>`).join('')}
@@ -2873,6 +3095,7 @@
   }
 
   function buildGaudeamusLineHtml(st, line, audioSt) {
+    const isEn = app.lang === 'en';
     const key = `${st.stanza}-${line.lineNo}`;
     const singKey = `${st.stanza}:${line.lineNo}`;
     const peeked = !!app.gaudRevealedLines[key];
@@ -2900,36 +3123,36 @@
           <div class="lm-gaud-line-main">
             ${hideLa ? `
               <button type="button" data-gaud-peek="${key}" aria-expanded="false" class="lm-hidden-trigger" style="margin-bottom:4px;">
-                <span style="display:inline-flex;align-items:center;gap:6px;">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Показать строку ${line.lineNo}</span></span>
+                <span style="display:inline-flex;align-items:center;gap:6px;">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>${isEn ? `Show line ${line.lineNo}` : `Показать строку ${line.lineNo}`}</span></span>
                 ${ICO.svg('eye', 'lm-ico lm-ico-sm')}
               </button>
             ` : `
               <div>
                 <div class="lm-gaud-line-la">${buildInteractiveLatinHtml(displayLa, st.stanza, line.lineNo)}${bisText ? `<span style="font-family:var(--font-ui);font-size:11.5px;font-weight:700;color:var(--accent-text);">${bisText}</span>` : ''}</div>
                 <div class="tr-line">[${formatTranscription(displayTr)}]</div>
-                ${app.gaudMode === 'train-la' ? `<button type="button" data-gaud-peek="${key}" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть строку</span></button>` : ''}
+                ${app.gaudMode === 'train-la' ? `<button type="button" data-gaud-peek="${key}" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>${isEn ? 'Hide line' : 'Скрыть строку'}</span></button>` : ''}
               </div>
             `}
 
             ${hideRu ? `
               <button type="button" data-gaud-peek="${key}" aria-expanded="false" class="lm-hidden-trigger" style="margin:6px 0 0;">
-                <span style="display:inline-flex;align-items:center;gap:6px;">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Показать перевод</span></span>
+                <span style="display:inline-flex;align-items:center;gap:6px;">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>${isEn ? 'Show translation' : 'Показать перевод'}</span></span>
                 ${ICO.svg('eye', 'lm-ico lm-ico-sm')}
               </button>
             ` : `
               <div class="lm-gaud-line-ru">
                 ${escapeHtml(line.ru)}
-                ${app.gaudMode === 'hide-ru' ? `<div><button type="button" data-gaud-peek="${key}" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>Скрыть перевод</span></button></div>` : ''}
+                ${app.gaudMode === 'hide-ru' ? `<div><button type="button" data-gaud-peek="${key}" class="lm-rehide-btn">${ICO.svg('eye-off', 'lm-ico lm-ico-sm')}<span>${isEn ? 'Hide translation' : 'Скрыть перевод'}</span></button></div>` : ''}
               </div>
             `}
           </div>
 
           <div class="lm-gaud-line-actions">
-            <button type="button" data-gaud-read-line="${singKey}" class="lm-line-ghost-btn" aria-label="Прочитать строку ${st.stanza}.${line.lineNo} (нормативная латынь)" title="Прочитать строку">
+            <button type="button" data-gaud-read-line="${singKey}" class="lm-line-ghost-btn" aria-label="${isEn ? `Read line ${st.stanza}.${line.lineNo} (standard Latin)` : `Прочитать строку ${st.stanza}.${line.lineNo} (нормативная латынь)`}" title="${isEn ? 'Read line' : 'Прочитать строку'}">
               ${ICO.svg('volume-2', 'lm-ico')}
             </button>
             ${audioSt.vocalAvailable ? `
-              <button type="button" data-gaud-sing-line="${singKey}" class="lm-line-ghost-btn is-vocal" aria-label="Как поётся строка ${st.stanza}.${line.lineNo}" title="Как поётся строка">
+              <button type="button" data-gaud-sing-line="${singKey}" class="lm-line-ghost-btn is-vocal" aria-label="${isEn ? `Sing line ${st.stanza}.${line.lineNo}` : `Как поётся строка ${st.stanza}.${line.lineNo}`}" title="${isEn ? 'Hear sung line' : 'Как поётся строка'}">
                 ${ICO.svg('music', 'lm-ico')}
               </button>` : ''}
           </div>
@@ -2940,13 +3163,13 @@
             ${(!hideLa && entries.length > 0) ? `
               <button type="button" data-gaud-gloss-toggle="${key}" aria-expanded="${glossAllOpen}" class="lm-line-chip ${glossAllOpen ? 'is-open' : ''} ${hideRu && !glossAllOpen ? 'is-masked' : ''}">
                 ${hideRu && !glossAllOpen ? ICO.svg('eye-off', 'lm-ico lm-ico-sm') : ICO.svg('book-open', 'lm-ico lm-ico-sm')}
-                <span>Пословно (${entries.length})</span>
+                <span>${isEn ? `Words (${entries.length})` : `Пословно (${entries.length})`}</span>
                 <span class="lm-chip-chev" aria-hidden="true"></span>
               </button>` : ''}
             ${hasNote ? `
-              <button type="button" data-gaud-note="${key}" aria-expanded="${noteOpen}" class="lm-line-chip ${noteOpen ? 'is-open' : ''}" title="Различия нормативного ударения и пения">
+              <button type="button" data-gaud-note="${key}" aria-expanded="${noteOpen}" class="lm-line-chip ${noteOpen ? 'is-open' : ''}" title="${isEn ? 'Normative stress vs sung rhythm notes' : 'Различия нормативного ударения и пения'}">
                 ${ICO.svg('info', 'lm-ico lm-ico-sm')}
-                <span>Примечание</span>
+                <span>${isEn ? 'Note' : 'Примечание'}</span>
                 <span class="lm-chip-chev" aria-hidden="true"></span>
               </button>` : ''}
           </div>` : ''}
@@ -2956,8 +3179,8 @@
         ${(hasNote && noteOpen) ? `
           <div class="lm-inline-note" style="margin-top:0;">
             ${line.singingNote ? `<div>${formatLatinText(line.singingNote)}</div>` : ''}
-            ${(st.stanza === 3 && line.lineNo === 2 && line.docxStressed) ? `<div style="margin-top:4px;">В учебном конспекте курса: <span class="font-latin" style="font-weight:600;">${formatLatinText(line.docxStressed)}</span></div>` : ''}
-            ${(st.stanza === 4 && line.lineNo === 4 && line.docxStressed) ? `<div style="margin-top:4px;">В учебном конспекте курса: <span class="font-latin" style="font-weight:600;">${formatLatinText(line.docxStressed)}</span></div>` : ''}
+            ${(st.stanza === 3 && line.lineNo === 2 && line.docxStressed) ? `<div style="margin-top:4px;">${isEn ? 'In MSU course handout:' : 'В учебном конспекте курса:'} <span class="font-latin" style="font-weight:600;">${formatLatinText(line.docxStressed)}</span></div>` : ''}
+            ${(st.stanza === 4 && line.lineNo === 4 && line.docxStressed) ? `<div style="margin-top:4px;">${isEn ? 'In MSU course handout:' : 'В учебном конспекте курса:'} <span class="font-latin" style="font-weight:600;">${formatLatinText(line.docxStressed)}</span></div>` : ''}
           </div>` : ''}
       </div>`;
   }
@@ -2981,14 +3204,16 @@
   }
 
   function renderGaudeamus() {
+    const isEn = app.lang === 'en';
     const container = document.getElementById('gaud-container');
     const activeTid = getPreferredVocalTrackId();
     const activeTrack = GAUD_AUDIO.TRACKS[activeTid];
+    const activeDisp = getGaudTrackDisplay(activeTid, isEn);
     const list = app.gaudActiveStanza === 0
       ? GAUDEAMUS
       : GAUDEAMUS.filter(st => st.stanza === app.gaudActiveStanza);
 
-    container.innerHTML = list.map((st, listIdx) => {
+    container.innerHTML = list.map((st) => {
       const mastered = app.gaudStanzaStatus[st.stanza] === 'mastered';
       const audioSt = GAUD_AUDIO.getStanzaInfo(st.stanza, activeTid);
       const altList = (!audioSt.vocalAvailable && audioSt.alternatives && audioSt.alternatives.length)
@@ -2996,44 +3221,50 @@
         : [];
       const altTrack = altList[0] || null;
       const trackBadge = audioSt.vocalAvailable && activeTrack
-        ? `<span class="lm-sem-tag">Вокал ${escapeHtml(activeTrack.year)}</span>`
+        ? `<span class="lm-sem-tag">${isEn ? `Vocals ${escapeHtml(activeDisp.year)}` : `Вокал ${escapeHtml(activeTrack.year)}`}</span>`
         : (altList.length
-          ? `<span class="lm-sem-tag">Есть в ${escapeHtml(altList.map(t => t.year).join(' / '))}</span>`
-          : `<span class="lm-sem-tag">Только чтение</span>`);
+          ? `<span class="lm-sem-tag">${isEn ? `In ${escapeHtml(altList.map(t => getGaudTrackDisplay(t.id, true).year).join(' / '))}` : `Есть в ${escapeHtml(altList.map(t => t.year).join(' / '))}`}</span>`
+          : `<span class="lm-sem-tag">${isEn ? 'Reading only' : 'Только чтение'}</span>`);
+
+      const unavailText = isEn
+        ? (altList.length
+          ? `Stanza ${st.stanza} is not sung in the ${activeDisp.year} recording.`
+          : `No open-licensed vocal recording for Stanza ${st.stanza} yet — use Read.`)
+        : (audioSt.unavailableReason || '');
 
       return `
         <article data-stanza="${st.stanza}" class="lm-card ${mastered ? 'is-mastered' : ''}">
           <div class="lm-gaud-stanza-head">
             <div class="lm-card-meta">
-              <span class="lm-id-tag">Куплет ${st.stanza}</span>
+              <span class="lm-id-tag">${isEn ? `Stanza ${st.stanza}` : `Куплет ${st.stanza}`}</span>
               ${trackBadge}
             </div>
             <div class="lm-gaud-stanza-actions">
-              <button type="button" data-gaud-read-stanza="${st.stanza}" class="lm-btn lm-btn-surface" title="Прочитать весь куплет (нормативная латынь)">
-                ${ICO.svg('volume-2', 'lm-ico lm-ico-sm')}<span>Прочитать</span>
+              <button type="button" data-gaud-read-stanza="${st.stanza}" class="lm-btn lm-btn-surface" title="${isEn ? 'Read full stanza (standard Latin)' : 'Прочитать весь куплет (нормативная латынь)'}">
+                ${ICO.svg('volume-2', 'lm-ico lm-ico-sm')}<span>${isEn ? 'Read' : 'Прочитать'}</span>
               </button>
               <button type="button" data-gaud-sing-stanza="${st.stanza}" ${audioSt.vocalAvailable ? '' : 'disabled'}
                 class="lm-btn ${audioSt.vocalAvailable ? 'lm-btn-primary' : 'lm-btn-surface'}"
-                title="${audioSt.vocalAvailable ? escapeHtml('Вокальное исполнение куплета (' + activeTrack.year + ')') : escapeHtml(audioSt.unavailableReason || 'Вокальная запись недоступна')}">
-                ${ICO.svg('music', 'lm-ico lm-ico-sm')}<span>${audioSt.vocalAvailable ? 'Как поётся' : 'Нет в записи'}</span>
+                title="${audioSt.vocalAvailable ? escapeHtml((isEn ? 'Sung recording (' + activeDisp.year + ')' : 'Вокальное исполнение куплета (' + activeTrack.year + ')')) : escapeHtml(unavailText || (isEn ? 'Vocal recording unavailable' : 'Вокальная запись недоступна'))}">
+                ${ICO.svg('music', 'lm-ico lm-ico-sm')}<span>${audioSt.vocalAvailable ? (isEn ? 'Sing' : 'Как поётся') : (isEn ? 'No vocal' : 'Нет в записи')}</span>
               </button>
               <button type="button" data-gaud-master="${st.stanza}" class="lm-act-btn ${mastered ? 'is-mastered' : ''}" aria-pressed="${mastered}">
-                ${ICO.svg(mastered ? 'check-circle' : 'check', 'lm-ico lm-ico-sm')}<span>Выучил</span>
+                ${ICO.svg(mastered ? 'check-circle' : 'check', 'lm-ico lm-ico-sm')}<span>${isEn ? 'Mastered' : 'Выучил'}</span>
               </button>
             </div>
           </div>
 
           ${(!audioSt.vocalAvailable && altList.length) ? `
             <div class="lm-gaud-alt-bar">
-              <span>${escapeHtml(audioSt.unavailableReason || '')}</span>
+              <span>${escapeHtml(unavailText)}</span>
               <div style="display:inline-flex;flex-wrap:wrap;gap:6px;">
                 ${altList.map(at => `
                   <button type="button" data-gaud-switch-track="${at.id}:${st.stanza}" class="lm-gaud-alt-btn">
-                    ${ICO.svg('music', 'lm-ico lm-ico-sm')}<span>Переключить на ${escapeHtml(at.year)}</span>
+                    ${ICO.svg('music', 'lm-ico lm-ico-sm')}<span>${isEn ? `Switch to ${escapeHtml(getGaudTrackDisplay(at.id, true).year)}` : `Переключить на ${escapeHtml(at.year)}`}</span>
                   </button>`).join('')}
               </div>
             </div>` : ''}
-          ${(!audioSt.vocalAvailable && !altTrack) ? `<div style="margin-bottom:8px;font-size:12.5px;color:var(--muted);">Свободной вокальной записи 6-го куплета (PD/CC) пока нет — доступно нормативное учебное чтение.</div>` : ''}
+          ${(!audioSt.vocalAvailable && !altTrack) ? `<div style="margin-bottom:8px;font-size:12.5px;color:var(--muted);">${isEn ? 'No open-licensed (PD/CC) vocal recording of Stanza 6 is available yet — standard spoken Latin reading is provided.' : 'Свободной вокальной записи 6-го куплета (PD/CC) пока нет — доступно нормативное учебное чтение.'}</div>` : ''}
 
           <div class="lm-gaud-lines">
             ${st.lines.map(line => buildGaudeamusLineHtml(st, line, audioSt)).join('')}
@@ -3118,57 +3349,143 @@
     }).join('');
   }
 
-  // --- Statistics Modal ---
+  // --- Actionable Interactive Study Statistics Hub (@ephraimduncan/stats-cards-with-links #4402) ---
   function openStatsModal(triggerEl) {
     const p = LatinState.computeProgressStats(APHORISMS, app.status, app.reviewLog);
     const totalPct = Math.round((p.requiredMastered / Math.max(1, p.requiredTotal)) * 100);
+    const reviewCount = APHORISMS.filter(it => app.status[it.id] === 'review').length;
+    const reviewPct = Math.round((reviewCount / Math.max(1, p.requiredTotal)) * 100);
     const sem1Pct = Math.round((p.sem1.mastered / Math.max(1, p.sem1.total)) * 100);
     const sem2Pct = Math.round((p.sem2.mastered / Math.max(1, p.sem2.total)) * 100);
     const starCount = Object.keys(app.starred).length;
     const gaudCount = GAUDEAMUS.filter(st => app.gaudStanzaStatus[st.stanza] === 'mastered').length;
+    const gaudPct = Math.round((gaudCount / 7) * 100);
+    const lessonsTotal = (window.LatinCourseLessons && window.LatinCourseLessons.LESSONS) ? window.LatinCourseLessons.LESSONS.length : 25;
+    const lessonsDone = Object.keys(app.courseLessonMastered || {}).length;
+    const lessonsPct = Math.round((lessonsDone / Math.max(1, lessonsTotal)) * 100);
+    const krTotal = (window.LatinCourseData && window.LatinCourseData.EXERCISES) ? window.LatinCourseData.EXERCISES.length : 52;
+    const krDone = Object.keys(app.courseMastered || {}).length;
 
     const isEn = app.lang === 'en';
-    document.getElementById('stats-modal-body').innerHTML = `
+    const chev = ICO.svg('chevron-right', 'lm-ico lm-ico-sm');
+    const body = document.getElementById('stats-modal-body');
+    body.innerHTML = `
+      <div class="lm-stats-hero">
+        <div class="lm-stats-hero-top">
+          <div class="lm-stats-hero-val">${p.requiredMastered} <span>/ ${p.requiredTotal}</span></div>
+          <span class="lm-stats-hero-pct">${totalPct}%</span>
+        </div>
+        <div class="lm-stats-dualbar" role="progressbar" aria-valuenow="${totalPct}" aria-valuemin="0" aria-valuemax="100" aria-label="${isEn ? 'Mastered aphorisms progress' : 'Прогресс изучения афоризмов'}">
+          <span class="lm-stats-dualbar-ok" style="width:${totalPct}%"></span>
+          <span class="lm-stats-dualbar-warn" style="width:${Math.min(100 - totalPct, reviewPct)}%"></span>
+        </div>
+        <div class="lm-stats-hero-meta">
+          <span>${isEn ? 'Mastered aphorisms' : 'Выучено афоризмов'}${reviewCount > 0 ? ` · ${isEn ? `In review: ${reviewCount}` : `На повторе: ${reviewCount}`}` : ''}</span>
+          <span>${isEn ? 'Streak:' : 'Серия:'} <strong style="color:var(--ink);">${app.streak}</strong></span>
+        </div>
+      </div>
+
       <div class="lm-stats-grid">
-        <div class="lm-stat-card">
-          <div class="lm-stat-val">${p.requiredMastered} / ${p.requiredTotal}</div>
-          <div class="lm-stat-lbl">${isEn ? `Mastered total (${totalPct}%)` : `Выучено всего (${totalPct}%)`}</div>
-        </div>
-        <div class="lm-stat-card">
-          <div class="lm-stat-val">${p.dueCount}</div>
-          <div class="lm-stat-lbl">${isEn ? 'Due for review now' : 'Пора повторить сейчас'}</div>
-        </div>
-        <div class="lm-stat-card">
-          <div class="lm-stat-val">${p.sem1.mastered} / ${p.sem1.total}</div>
+        <button type="button" class="lm-stat-link-card" data-stats-jump="sem1">
+          <div class="lm-stat-card-top">
+            <div class="lm-stat-val">${p.sem1.mastered} / ${p.sem1.total}</div>
+            <span class="lm-stat-arrow" aria-hidden="true">${chev}</span>
+          </div>
           <div class="lm-stat-lbl">${isEn ? `Semester 1 (${sem1Pct}%)` : `1 семестр (${sem1Pct}%)`}</div>
-        </div>
-        <div class="lm-stat-card">
-          <div class="lm-stat-val">${p.sem2.mastered} / ${p.sem2.total}</div>
+          <div class="lm-stat-bar-track"><span class="lm-stat-bar-fill is-ok" style="width:${sem1Pct}%"></span></div>
+        </button>
+
+        <button type="button" class="lm-stat-link-card" data-stats-jump="sem2">
+          <div class="lm-stat-card-top">
+            <div class="lm-stat-val">${p.sem2.mastered} / ${p.sem2.total}</div>
+            <span class="lm-stat-arrow" aria-hidden="true">${chev}</span>
+          </div>
           <div class="lm-stat-lbl">${isEn ? `Semester 2 (${sem2Pct}%)` : `2 семестр (${sem2Pct}%)`}</div>
-        </div>
-        <div class="lm-stat-card">
-          <div class="lm-stat-val">${starCount}</div>
-          <div class="lm-stat-lbl">${isEn ? 'Marked as difficult' : 'Отмечено как трудные'}</div>
-        </div>
-        <div class="lm-stat-card">
-          <div class="lm-stat-val">${gaudCount} / 7</div>
-          <div class="lm-stat-lbl">${isEn ? 'Gaudeamus stanzas' : 'Куплетов Gaudeamus'}</div>
-        </div>
+          <div class="lm-stat-bar-track"><span class="lm-stat-bar-fill is-ok" style="width:${sem2Pct}%"></span></div>
+        </button>
+
+        <button type="button" class="lm-stat-link-card" data-stats-jump="due">
+          <div class="lm-stat-card-top">
+            <div class="lm-stat-val" style="${p.dueCount > 0 ? 'color:var(--warn);' : ''}">${p.dueCount}</div>
+            <span class="lm-stat-arrow" aria-hidden="true">${chev}</span>
+          </div>
+          <div class="lm-stat-lbl">${isEn ? 'Due for review' : 'Пора повторить'}</div>
+          <div class="lm-stat-sub">${p.dueCount > 0 ? (isEn ? 'Open trainer →' : 'Открыть тренажёр') : ((p.requiredMastered > 0 || reviewCount > 0) ? (isEn ? 'All caught up' : 'Всё повторено') : (isEn ? 'Not started' : 'Пока нет'))}</div>
+        </button>
+
+        <button type="button" class="lm-stat-link-card" data-stats-jump="starred">
+          <div class="lm-stat-card-top">
+            <div class="lm-stat-val">${starCount}</div>
+            <span class="lm-stat-arrow" aria-hidden="true">${chev}</span>
+          </div>
+          <div class="lm-stat-lbl">${isEn ? 'Marked difficult' : 'Трудные фразы'}</div>
+          <div class="lm-stat-sub">${starCount > 0 ? (isEn ? 'Review list' : 'К списку') : (isEn ? 'None marked' : 'Пока нет')}</div>
+        </button>
+
+        <button type="button" class="lm-stat-link-card" data-stats-jump="gaudeamus">
+          <div class="lm-stat-card-top">
+            <div class="lm-stat-val">${gaudCount} / 7</div>
+            <span class="lm-stat-arrow" aria-hidden="true">${chev}</span>
+          </div>
+          <div class="lm-stat-lbl">${isEn ? 'Gaudeamus stanzas' : 'Гимн Gaudeamus'}</div>
+          <div class="lm-stat-bar-track"><span class="lm-stat-bar-fill" style="width:${gaudPct}%"></span></div>
+        </button>
+
+        <button type="button" class="lm-stat-link-card" data-stats-jump="course">
+          <div class="lm-stat-card-top">
+            <div class="lm-stat-val">${lessonsDone} / ${lessonsTotal}</div>
+            <span class="lm-stat-arrow" aria-hidden="true">${chev}</span>
+          </div>
+          <div class="lm-stat-lbl">${isEn ? 'Course lessons' : 'Уроки курса'}</div>
+          <div class="lm-stat-sub">${isEn ? `KR drills: ${krDone}/${krTotal}` : `Задачи КР: ${krDone}/${krTotal}`}</div>
+          <div class="lm-stat-bar-track"><span class="lm-stat-bar-fill is-ok" style="width:${lessonsPct}%"></span></div>
+        </button>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;font-size:13px;color:var(--muted);">
-        <span>${isEn ? 'Current streak:' : 'Текущая серия верных ответов:'} <strong style="color:var(--ink);">${app.streak}</strong></span>
-        ${p.dueCount > 0 ? `<button type="button" id="stats-go-due" class="lm-btn lm-btn-primary">${isEn ? 'Review now' : 'Повторить сейчас'}</button>` : ''}
-      </div>
+
+      ${p.dueCount > 0 ? `
+        <div style="display:flex;justify-content:flex-end;padding-top:4px;">
+          <button type="button" id="stats-go-due" class="lm-btn lm-btn-primary" style="width:100%;">${isEn ? `Review ${p.dueCount} due cards now` : `Повторить сейчас (${p.dueCount})`}</button>
+        </div>` : ''}
     `;
+
+    const statsModalEl = document.getElementById('stats-modal');
+    body.querySelectorAll('[data-stats-jump]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const dest = btn.dataset.statsJump;
+        closeModal(statsModalEl);
+        if (dest === 'sem1') {
+          applySemester('sem1', false);
+          applyRange('all', false);
+          setTab('learn', true);
+        } else if (dest === 'sem2') {
+          applySemester('sem2', false);
+          applyRange('all', false);
+          setTab('learn', true);
+        } else if (dest === 'due') {
+          applySemester('all', false);
+          setTab('practice', true);
+          applyRange(p.dueCount > 0 ? 'due' : 'all', true);
+        } else if (dest === 'starred') {
+          setTab('learn', true);
+          applySemester('all', false);
+          applyRange(starCount > 0 ? 'starred' : 'all', true);
+        } else if (dest === 'gaudeamus') {
+          setTab('gaudeamus', true);
+        } else if (dest === 'course') {
+          setTab('phonetics', true);
+        }
+      });
+    });
     const dueBtn = document.getElementById('stats-go-due');
     if (dueBtn) {
       dueBtn.addEventListener('click', () => {
-        closeModal(document.getElementById('stats-modal'));
+        closeModal(statsModalEl);
+        applySemester('all', false);
         setTab('practice', true);
         applyRange('due', true);
       });
     }
-    openModal(document.getElementById('stats-modal'), triggerEl);
+    openModal(statsModalEl, triggerEl);
   }
 
   // --- Navigation & Position Helpers ---
@@ -3441,14 +3758,15 @@
       });
     }
     if (!opts || opts.notify !== false) {
+      const isEn = app.lang === 'en';
       if (!next) {
-        showToast('Кнопки отметок скрыты', {
-          actionLabel: 'Вернуть',
+        showToast(isEn ? 'Card mark buttons hidden' : 'Кнопки отметок скрыты', {
+          actionLabel: isEn ? 'Show' : 'Вернуть',
           durationMs: 5000,
           onAction: () => setShowCardActions(true, { notify: false })
         });
       } else {
-        showToast('Кнопки отметок показаны');
+        showToast(isEn ? 'Card mark buttons shown' : 'Кнопки отметок показаны');
       }
     }
   }
@@ -3699,7 +4017,7 @@
   document.getElementById('learn-jump-notice').addEventListener('click', e => {
     if (e.target.closest('#btn-widen-search')) {
       resetAllFilters(true);
-      showToast('Показаны совпадения по всей базе (1–216)');
+      showToast(app.lang === 'en' ? 'Showing matches across all 216 aphorisms' : 'Показаны совпадения по всей базе (1–216)');
     }
   });
 
@@ -3828,7 +4146,7 @@
     }
     updateDeckCountLabel(app.learnItems.length);
     showToast(toastMsg, {
-      actionLabel: 'Отменить',
+      actionLabel: app.lang === 'en' ? 'Undo' : 'Отменить',
       durationMs: 5000,
       onAction: () => {
         if (prevSnap.status !== undefined) app.status[id] = prevSnap.status;
@@ -3846,6 +4164,20 @@
 
   // Learn Container Delegation — 100% Targeted Card Patching! (LM-R1-02, LM-R2-04)
   document.getElementById('learn-container').addEventListener('click', e => {
+    const emptyClearSearch = e.target.closest('[data-empty-clear-search]');
+    if (emptyClearSearch) {
+      app.learnSearch = '';
+      const si = document.getElementById('learn-search');
+      if (si) { si.value = ''; si.classList.remove('has-value'); si.focus(); }
+      const sc = document.getElementById('learn-search-clear');
+      if (sc) sc.classList.add('hidden');
+      const qr = document.getElementById('quick-row');
+      if (qr) qr.classList.remove('is-searching');
+      renderActiveFilterChips();
+      saveState();
+      renderLearn();
+      return;
+    }
     const emptyReset = e.target.closest('[data-empty-reset]');
     if (emptyReset) {
       resetAllFilters(false);
@@ -3862,6 +4194,7 @@
       const it = APHORISMS.find(x => x.id === id);
       if (it) {
         const masked = app.learnHideLatin && !app.learnRevealedIds[it.id];
+        pendingSpeakingId = it.id;
         speechCtrl.playAphorism(it, false, { maskLabel: masked });
       }
       return;
@@ -3878,6 +4211,7 @@
       }
       if (it) {
         const masked = app.learnHideLatin && !app.learnRevealedIds[it.id];
+        pendingSpeakingId = it.id;
         speechCtrl.playAphorism(it, true, { maskLabel: masked });
       }
       return;
@@ -3889,7 +4223,10 @@
       const it = APHORISMS.find(x => x.id === id);
       app.openPopoverId = null;
       patchLearnCard(id, `[data-toggle-pop="${id}"]`);
-      if (it) speechCtrl.playRuTranslation(it, false);
+      if (it) {
+        pendingSpeakingId = it.id;
+        speechCtrl.playRuTranslation(it, false);
+      }
       return;
     }
     const copyBtn = e.target.closest('[data-copy-item]');
@@ -3900,12 +4237,13 @@
       app.openPopoverId = null;
       patchLearnCard(id, `[data-toggle-pop="${id}"]`);
       if (it) {
+        const isEn = app.lang === 'en';
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(`${it.latin} — ${it.ru}`)
-            .then(() => showToast('Фраза скопирована'))
-            .catch(() => showToast('Не удалось скопировать в буфер'));
+            .then(() => showToast(isEn ? 'Phrase copied' : 'Фраза скопирована'))
+            .catch(() => showToast(isEn ? 'Could not copy to clipboard' : 'Не удалось скопировать в буфер'));
         } else {
-          showToast('Копирование недоступно в этом браузере');
+          showToast(isEn ? 'Clipboard unavailable in this browser' : 'Копирование недоступно в этом браузере');
         }
       }
       return;
@@ -3918,7 +4256,8 @@
       const nextSt = app.status[id] === 'mastered' ? null : 'mastered';
       app.openPopoverId = null;
       setItemStatus(id, nextSt);
-      applyLearnStatusRemovalOrPatch(id, `[data-toggle-pop="${id}"]`, prevSnap, nextSt ? `#${id} отмечено как выученное` : `#${id} снято с «Выучил»`);
+      const isEn = app.lang === 'en';
+      applyLearnStatusRemovalOrPatch(id, `[data-toggle-pop="${id}"]`, prevSnap, nextSt ? (isEn ? `#${id} marked mastered` : `#${id} отмечено как выученное`) : (isEn ? `#${id} unmarked mastered` : `#${id} снято с «Выучил»`));
       return;
     }
     const popReview = e.target.closest('[data-pop-review]');
@@ -3929,7 +4268,8 @@
       const nextSt = app.status[id] === 'review' ? null : 'review';
       app.openPopoverId = null;
       setItemStatus(id, nextSt);
-      applyLearnStatusRemovalOrPatch(id, `[data-toggle-pop="${id}"]`, prevSnap, nextSt ? `#${id} отложено на повтор` : `#${id} снято с повтора`);
+      const isEn = app.lang === 'en';
+      applyLearnStatusRemovalOrPatch(id, `[data-toggle-pop="${id}"]`, prevSnap, nextSt ? (isEn ? `#${id} marked for review` : `#${id} отложено на повтор`) : (isEn ? `#${id} removed from review` : `#${id} снято с повтора`));
       return;
     }
     const popStar = e.target.closest('[data-pop-star]');
@@ -3947,7 +4287,8 @@
       }
       updateStats();
       saveState();
-      applyLearnStatusRemovalOrPatch(id, `[data-toggle-pop="${id}"]`, prevSnap, nextStar ? `#${id} добавлено в трудные` : `#${id} убрано из трудных`);
+      const isEn = app.lang === 'en';
+      applyLearnStatusRemovalOrPatch(id, `[data-toggle-pop="${id}"]`, prevSnap, nextStar ? (isEn ? `#${id} marked difficult` : `#${id} добавлено в трудные`) : (isEn ? `#${id} removed from difficult` : `#${id} убрано из трудных`));
       return;
     }
     const popBtn = e.target.closest('[data-toggle-pop]');
@@ -3974,7 +4315,8 @@
       const prevSnap = { status: app.status[id], reviewEntry: app.reviewLog[id], starred: !!app.starred[id] };
       const nextSt = app.status[id] === 'mastered' ? null : 'mastered';
       setItemStatus(id, nextSt);
-      applyLearnStatusRemovalOrPatch(id, `[data-toggle-master="${id}"]`, prevSnap, nextSt ? `#${id} отмечено как выученное` : `#${id} снято с «Выучил»`);
+      const isEn = app.lang === 'en';
+      applyLearnStatusRemovalOrPatch(id, `[data-toggle-master="${id}"]`, prevSnap, nextSt ? (isEn ? `#${id} marked mastered` : `#${id} отмечено как выученное`) : (isEn ? `#${id} unmarked mastered` : `#${id} снято с «Выучил»`));
       return;
     }
     const revBtn = e.target.closest('[data-toggle-review]');
@@ -3983,7 +4325,8 @@
       const prevSnap = { status: app.status[id], reviewEntry: app.reviewLog[id], starred: !!app.starred[id] };
       const nextSt = app.status[id] === 'review' ? null : 'review';
       setItemStatus(id, nextSt);
-      applyLearnStatusRemovalOrPatch(id, `[data-toggle-review="${id}"]`, prevSnap, nextSt ? `#${id} отложено на повтор` : `#${id} снято с повтора`);
+      const isEn = app.lang === 'en';
+      applyLearnStatusRemovalOrPatch(id, `[data-toggle-review="${id}"]`, prevSnap, nextSt ? (isEn ? `#${id} marked for review` : `#${id} отложено на повтор`) : (isEn ? `#${id} removed from review` : `#${id} снято с повтора`));
       return;
     }
     const starBtn = e.target.closest('[data-toggle-star]');
@@ -3999,7 +4342,8 @@
       }
       updateStats();
       saveState();
-      applyLearnStatusRemovalOrPatch(id, `[data-toggle-star="${id}"]`, prevSnap, nextStar ? `#${id} добавлено в трудные` : `#${id} убрано из трудных`);
+      const isEn = app.lang === 'en';
+      applyLearnStatusRemovalOrPatch(id, `[data-toggle-star="${id}"]`, prevSnap, nextStar ? (isEn ? `#${id} marked difficult` : `#${id} добавлено в трудные`) : (isEn ? `#${id} removed from difficult` : `#${id} убрано из трудных`));
       return;
     }
     const peekLa = e.target.closest('[data-peek-latin]');
@@ -4569,7 +4913,7 @@
   });
   document.getElementById('b-check-tiles').addEventListener('click', () => {
     if (!app.deck.length || app.builderChecked) return;
-    if (!app.builderSelected.length) { showToast('Сначала выберите слова по порядку'); return; }
+    if (!app.builderSelected.length) { showToast(app.lang === 'en' ? 'Tap the words in order first' : 'Сначала выберите слова по порядку'); return; }
     const item = app.deck[app.builderIdx];
     const userStr = app.builderSelected.map(t => t.text).join(' ');
     showBuilderFeedback(LatinState.normalizeLatin(userStr) === LatinState.normalizeLatin(item.plain), userStr, item);
@@ -4587,7 +4931,7 @@
     if (!app.deck.length || app.builderChecked) return;
     const item = app.deck[app.builderIdx];
     const val = document.getElementById('b-type-input').value.trim();
-    if (!val) { showToast('Введите латинскую фразу для проверки'); return; }
+    if (!val) { showToast(app.lang === 'en' ? 'Enter a Latin phrase to check' : 'Введите латинскую фразу для проверки'); return; }
     showBuilderFeedback(LatinState.normalizeLatin(val) === LatinState.normalizeLatin(item.plain), val, item);
   };
   document.getElementById('b-check-type').addEventListener('click', checkTyped);
@@ -4629,7 +4973,7 @@
     const inp = inputEl || document.getElementById('exam-jump-id');
     const num = Number(inp.value);
     if (!Number.isInteger(num) || num < 1 || num > APHORISMS.length) {
-      showToast(`Введите номер от 1 до ${APHORISMS.length}`);
+      showToast(app.lang === 'en' ? `Enter a number from 1 to ${APHORISMS.length}` : `Введите номер от 1 до ${APHORISMS.length}`);
       return;
     }
     let idx = app.deck.findIndex(x => x.id === num);
@@ -4650,7 +4994,7 @@
       inp.value = '';
       saveState();
       renderExam();
-      showToast(`Открыт афоризм #${num}`);
+      showToast(app.lang === 'en' ? `Opened aphorism #${num}` : `Открыт афоризм #${num}`);
     }
   }
   const examJumpHead = document.getElementById('exam-jump-id');
@@ -4775,7 +5119,7 @@
     app.examIdx = 0;
     app.examItemId = items[0].id;
     renderExam();
-    showToast(`Повторение ошибок: ${items.length} шт.`);
+    showToast(app.lang === 'en' ? `Drilling mistakes: ${items.length}` : `Повторение ошибок: ${items.length} шт.`);
   });
   document.getElementById('exam-speak-prompt').addEventListener('click', () => {
     const it = app.deck[app.examIdx];
@@ -4798,7 +5142,7 @@
     const el = document.getElementById('exam-hint-dict-out');
     el.innerHTML = it.dict.length
       ? it.dict.map(line => `<div>• ${escapeHtml(line)}</div>`).join('')
-      : '<div>Словарных подсказок нет</div>';
+      : `<div>${app.lang === 'en' ? 'No glossary hints' : 'Словарных подсказок нет'}</div>`;
     el.classList.remove('hidden');
   });
   document.getElementById('exam-reveal-btn').addEventListener('click', () => revealExamAnswer());
@@ -4869,13 +5213,15 @@
           stanza: autoPlayStanzaNo,
           lineNo: null
         });
+        const isEn = app.lang === 'en';
+        const disp = getGaudTrackDisplay(nextTrackId, isEn);
         startVocalTrack(nextTrackId, {
           start: ast.start,
           end: ast.end,
           stanza: autoPlayStanzaNo,
-          label: `Вокал (${tr.year}): Куплет ${autoPlayStanzaNo}`
+          label: isEn ? `Vocal (${disp.year}): Stanza ${autoPlayStanzaNo}` : `Вокал (${tr.year}): Куплет ${autoPlayStanzaNo}`
         });
-        showToast(`Выбрана запись: ${tr.shortLabel}`);
+        showToast(isEn ? `Selected recording: ${disp.shortLabel}` : `Выбрана запись: ${tr.shortLabel}`);
         return;
       }
     }
@@ -4889,12 +5235,14 @@
       lineNo: null
     });
     startVocalTrack(nextTrackId, { start: 0, end: null });
-    showToast(`Выбрана запись: ${tr.shortLabel}`);
+    const isEn2 = app.lang === 'en';
+    showToast(isEn2 ? `Selected recording: ${getGaudTrackDisplay(nextTrackId, true).shortLabel}` : `Выбрана запись: ${tr.shortLabel}`);
   }
 
   document.getElementById('gaud-player-play').addEventListener('click', () => {
     const st = speechCtrl.getState();
     const activeTid = getPreferredVocalTrackId();
+    const isEn = app.lang === 'en';
     if (st.activeKind === 'vocal' && app.activeVocalTrackId === activeTid) {
       speechCtrl.togglePause();
       return;
@@ -4906,18 +5254,21 @@
           start: ast.start,
           end: ast.end,
           stanza: app.gaudActiveStanza,
-          label: `Вокал: Куплет ${app.gaudActiveStanza}`
+          label: isEn ? `Vocal: Stanza ${app.gaudActiveStanza}` : `Вокал: Куплет ${app.gaudActiveStanza}`
         });
       } else if (ast && ast.alternatives && ast.alternatives.length) {
         const altTid = ast.alternatives[0];
         const altTr = GAUD_AUDIO.TRACKS[altTid];
-        showToast(`Куплета ${app.gaudActiveStanza} нет в текущей записи`, {
-          actionLabel: `Переключить на ${altTr.year}`,
+        const altYear = getGaudTrackDisplay(altTid, isEn).year;
+        showToast(isEn ? `Stanza ${app.gaudActiveStanza} is not in the current recording` : `Куплета ${app.gaudActiveStanza} нет в текущей записи`, {
+          actionLabel: isEn ? `Switch to ${altYear}` : `Переключить на ${altTr.year}`,
           durationMs: 5500,
           onAction: () => switchVocalRecording(altTid, app.gaudActiveStanza)
         });
       } else {
-        showToast('Для 6-го куплета свободная вокальная запись пока недоступна — используйте «Прочитать».');
+        showToast(isEn
+          ? 'No open-licensed vocal recording for Stanza 6 yet — use “Read”.'
+          : 'Для 6-го куплета свободная вокальная запись пока недоступна — используйте «Прочитать».');
       }
       return;
     }
@@ -5006,7 +5357,8 @@
     syncControlsFromState();
     if (speechCtrl.getState().activeKind !== 'vocal') updateVocalPlayerUI({ active: false });
     saveState();
-    showToast(app.gaudLoopLine ? 'Повтор фрагмента включён' : 'Повтор выключен');
+    const isEn = app.lang === 'en';
+    showToast(app.gaudLoopLine ? (isEn ? 'Segment loop enabled' : 'Повтор фрагмента включён') : (isEn ? 'Loop disabled' : 'Повтор выключен'));
   });
   document.getElementById('gaud-autoscroll-toggle').addEventListener('click', () => {
     app.gaudAutoScroll = !app.gaudAutoScroll;
@@ -5151,13 +5503,14 @@
       const sn = Number(readSt.dataset.gaudReadStanza);
       const st = GAUDEAMUS.find(x => x.stanza === sn);
       if (st) {
+        const isEn = app.lang === 'en';
         const steps = st.lines.map(ln => ({
           src: LatinSpeech.getGaudeamusReadPath(sn, ln.lineNo),
-          label: `Чтение: Куплет ${sn}, строка ${ln.lineNo}`,
+          label: isEn ? `Reading: Stanza ${sn}, line ${ln.lineNo}` : `Чтение: Куплет ${sn}, строка ${ln.lineNo}`,
           singKey: `${sn}:${ln.lineNo}`
         }));
         speechCtrl.playMp3Sequence(steps, {
-          label: `Чтение: Куплет ${sn}`,
+          label: isEn ? `Reading: Stanza ${sn}` : `Чтение: Куплет ${sn}`,
           onStep: (step) => setActiveSingingHighlight(step ? step.singKey : null)
         });
       }
@@ -5175,14 +5528,14 @@
       const activeTid = getPreferredVocalTrackId();
       const ast = GAUD_AUDIO.getStanzaInfo(sn, activeTid);
       if (!ast || !ast.vocalAvailable) {
-        showToast((ast && ast.unavailableReason) || 'Вокальная запись для этого куплета недоступна.');
+        showToast(app.lang === 'en' ? 'Vocal recording is unavailable for this stanza.' : ((ast && ast.unavailableReason) || 'Вокальная запись для этого куплета недоступна.'));
         return;
       }
       startVocalTrack(activeTid, {
         start: ast.start,
         end: ast.end,
         stanza: sn,
-        label: `Вокал: Куплет ${sn}`
+        label: app.lang === 'en' ? `Vocal: Stanza ${sn}` : `Вокал: Куплет ${sn}`
       });
       return;
     }
@@ -5201,7 +5554,7 @@
       const activeTid = getPreferredVocalTrackId();
       const rng = GAUD_AUDIO.getLineVocalRange(sn, lno, false, activeTid);
       if (!rng) {
-        showToast('Вокальный фрагмент для этой строки отсутствует в выбранной записи.');
+        showToast(app.lang === 'en' ? 'No sung segment for this line in the selected recording.' : 'Вокальный фрагмент для этой строки отсутствует в выбранной записи.');
         return;
       }
       startVocalTrack(rng.trackId, {
@@ -5209,7 +5562,7 @@
         end: rng.end,
         stanza: sn,
         lineNo: lno,
-        label: `Вокал: Куплет ${sn}, строка ${lno}`
+        label: app.lang === 'en' ? `Vocal: Stanza ${sn}, line ${lno}` : `Вокал: Куплет ${sn}, строка ${lno}`
       });
       return;
     }
@@ -5227,7 +5580,7 @@
       if (art) art.classList.toggle('is-mastered', !!next);
       masterBtn.classList.toggle('is-mastered', !!next);
       masterBtn.setAttribute('aria-pressed', String(!!next));
-      masterBtn.innerHTML = `${ICO.svg(next ? 'check-circle' : 'check', 'lm-ico lm-ico-sm')}<span>Выучил</span>`;
+      masterBtn.innerHTML = `${ICO.svg(next ? 'check-circle' : 'check', 'lm-ico lm-ico-sm')}<span>${app.lang === 'en' ? 'Mastered' : 'Выучил'}</span>`;
       return;
     }
     const noteBtn = e.target.closest('[data-gaud-note]');
@@ -5404,7 +5757,10 @@
       }
       updateStats();
       setTab(app.tab, false);
-      showToast(res.persistent ? 'Прогресс восстановлен из резервной копии' : 'Прогресс загружен только на текущую сессию (ограничение хранилища)');
+      const isEn = app.lang === 'en';
+      showToast(res.persistent
+        ? (isEn ? 'Progress restored from backup' : 'Прогресс восстановлен из резервной копии')
+        : (isEn ? 'Progress loaded for current tab only (storage restricted)' : 'Прогресс загружен только на текущую сессию (ограничение хранилища)'));
       closeModal(settingsModal);
     };
     reader.readAsText(file, 'utf-8');
@@ -5449,22 +5805,36 @@
   document.getElementById('btn-close-feedback').addEventListener('click', () => closeModal(fbModal));
   fbModal.addEventListener('click', e => { if (e.target === fbModal) closeModal(fbModal); });
   document.getElementById('btn-copy-feedback').addEventListener('click', () => {
+    const isEn = app.lang === 'en';
     const text = document.getElementById('feedback-text').value.trim();
-    if (!text) { showToast('Напишите краткое описание неточности'); return; }
-    const payload = `[Lingua Medica · замечание]\n${text}`;
+    if (!text) { showToast(isEn ? 'Write a short note first' : 'Напишите краткое описание неточности'); return; }
+    const payload = `[Lingua Medica · ${isEn ? 'note' : 'замечание'}]\n${text}`;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(payload).then(() => {
-        showToast('Заметка скопирована');
+        showToast(isEn ? 'Note copied' : 'Заметка скопирована');
         document.getElementById('feedback-text').value = '';
         closeModal(fbModal);
-      }).catch(() => showToast('Скопируйте текст вручную'));
+      }).catch(() => showToast(isEn ? 'Copy text manually' : 'Скопируйте текст вручную'));
     } else {
-      showToast('Копирование недоступно — скопируйте текст вручную');
+      showToast(isEn ? 'Clipboard unavailable — copy manually' : 'Копирование недоступно — скопируйте текст вручную');
     }
   });
 
   // Keyboard shortcuts & Modal Focus Trap (LM-R1-07, LM-R1-08)
   document.addEventListener('keydown', e => {
+    // Global Quick-Jump Palette toggle: Ctrl+K / Cmd+K (works from ANY tab, layout-independent!)
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === 'KeyK') {
+      e.preventDefault();
+      const qjModal = document.getElementById('quick-jump-modal');
+      if (activeModalEl === qjModal) {
+        closeModal(qjModal);
+      } else {
+        if (activeModalEl) closeModal(activeModalEl, { instant: true });
+        openQuickJumpModal(document.activeElement);
+      }
+      return;
+    }
+
     if (e.key === 'Escape') {
       if (activeModalEl) { closeModal(activeModalEl); return; }
       if (app.activeWordKey && app.gaudLineGlossary[app.activeWordKey]) {
@@ -5536,6 +5906,13 @@
       if (app.sidebarCollapsed && window.innerWidth >= 1024) setSidebarCollapsed(false);
       const sInp = document.getElementById('learn-search');
       if (sInp) sInp.focus();
+      return;
+    }
+
+    // Question mark '?' opens Keyboard Shortcuts Guide on desktop
+    if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      openShortcutsModal(document.activeElement);
       return;
     }
 
@@ -5631,25 +6008,23 @@
     }
   });
 
-  // Resume Dock (wired ONCE, zero-CLS, exact 2-phase settle jump — LM-R2-03)
-  let resumeTargetId = null;
-  document.getElementById('btn-resume-go').addEventListener('click', () => {
-    hideResumeBar();
-    const targetId = resumeTargetId;
+  // Shared exact 2-phase settle jump to any Learn card ID (used by Resume Dock & Quick-Jump!)
+  function scrollToLearnCardId(targetId) {
     if (!targetId) return;
+    hideResumeBar();
     if (app.tab !== 'learn') setTab('learn', false);
     if (!ensureLearnRenderedToId(targetId)) {
       resetAllFilters(false);
       ensureLearnRenderedToId(targetId);
-      showToast(`Фильтр сброшен для перехода к #${targetId}`);
+      showToast(app.lang === 'en' ? `Filters cleared to open #${targetId}` : `Фильтр сброшен для перехода к #${targetId}`);
     }
+    app.lastLearnId = targetId;
+    saveState();
     const el = document.querySelector(`#learn-container article[data-item-id="${targetId}"]`);
     if (el) {
       const hdr = document.getElementById('app-header');
       const offset = (hdr ? Math.round(hdr.getBoundingClientRect().height) : 112) + 14;
-      // Pass 1: jump near target so content-visibility:auto materializes exact heights above
       el.scrollIntoView({ block: 'start', behavior: 'auto' });
-      // Pass 2: double-rAF exact correction to top === headerH + 14px
       requestAnimationFrame(() => {
         const delta1 = Math.round(el.getBoundingClientRect().top - offset);
         if (Math.abs(delta1) > 2) window.scrollBy(0, delta1);
@@ -5659,6 +6034,13 @@
         });
       });
     }
+  }
+
+  // Resume Dock (wired ONCE, zero-CLS, exact 2-phase settle jump — LM-R2-03)
+  let resumeTargetId = null;
+  document.getElementById('btn-resume-go').addEventListener('click', () => {
+    hideResumeBar();
+    scrollToLearnCardId(resumeTargetId);
   });
   document.getElementById('btn-resume-dismiss').addEventListener('click', hideResumeBar);
 
@@ -5672,12 +6054,456 @@
     const bar = document.getElementById('resume-bar');
     const txt = document.getElementById('resume-text');
     if (!bar || !txt) return;
+    const pref = app.lang === 'en' ? `Continue from #${it.id}` : `Продолжить с #${it.id}`;
     const labelText = app.learnHideLatin
-      ? (app.learnHideRu ? `Продолжить с #${it.id}` : `Продолжить с #${it.id} · ${it.ru}`)
-      : `Продолжить с #${it.id} · ${it.plain}`;
+      ? (app.learnHideRu ? pref : `${pref} · ${it.ru}`)
+      : `${pref} · ${it.plain}`;
     txt.textContent = labelText;
     bar.classList.remove('hidden');
     syncHideBarTip();
+  }
+
+  // --- Global Quick-Jump Palette (Ctrl/Cmd+K) & Keyboard Shortcuts Sheet (?) ---
+  const quickJumpModal = document.getElementById('quick-jump-modal');
+  const quickJumpInput = document.getElementById('quick-jump-input');
+  const quickJumpClear = document.getElementById('quick-jump-clear');
+  const quickJumpList = document.getElementById('quick-jump-list');
+  const shortcutsModal = document.getElementById('shortcuts-modal');
+  let quickJumpItems = [];
+  let quickJumpActiveIdx = 0;
+
+  function buildQuickJumpCandidates(rawQuery) {
+    const isEn = app.lang === 'en';
+    const q = String(rawQuery || '').trim();
+    const qLow = q.toLowerCase();
+    const qLat = LatinState.normalizeLatin(q);
+    const qNumStr = q.replace(/^#/, '').trim();
+    const qNum = /^\d+$/.test(qNumStr) ? Number(qNumStr) : null;
+    const groups = [];
+
+    const resumeIt = (app.lastLearnId && app.lastLearnId > 1) ? APHORISMS.find(x => x.id === app.lastLearnId) : null;
+    const resumeSub = resumeIt
+      ? (app.learnHideLatin
+          ? (app.learnHideRu ? (isEn ? 'Masked self-test active' : 'Режим скрытия активен') : resumeIt.ru)
+          : resumeIt.plain)
+      : '';
+    const isDesktop = window.innerWidth >= 1024;
+    const allActions = [
+      ...(resumeIt ? [{
+        kind: 'aph',
+        id: resumeIt.id,
+        badge: `#${resumeIt.id}`,
+        title: isEn ? `Resume aphorism #${resumeIt.id}` : `Продолжить с #${resumeIt.id}`,
+        sub: resumeSub,
+        search: `continue resume продолжить #${resumeIt.id}`
+      }] : []),
+      {
+        kind: 'tab',
+        tab: 'learn',
+        badge: isEn ? 'Tab' : 'Раздел',
+        title: isEn ? 'Learn (216 aphorisms)' : 'Учить (216 афоризмов)',
+        sub: isEn ? 'Full list, self-test masking & audio' : 'Список, самопроверка и озвучка',
+        search: 'учить афоризмы learn aphorisms'
+      },
+      {
+        kind: 'tab',
+        tab: 'practice',
+        badge: isEn ? 'Tab' : 'Раздел',
+        title: isEn ? 'Trainer (Cards · Build · Type)' : 'Тренажёр (Карточки · Собрать · Написать)',
+        sub: isEn ? 'Active recall drills' : 'Закрепление памяти',
+        search: 'тренажёр карточки собрать написать trainer practice flashcards'
+      },
+      {
+        kind: 'tab',
+        tab: 'exam',
+        badge: isEn ? 'Tab' : 'Раздел',
+        title: isEn ? 'Oral Exam' : 'Устный зачёт',
+        sub: isEn ? '3-tier self-grading, timer & ticket jump' : 'Самооценка 1–3, таймер и переход к билету',
+        search: 'зачёт экзамен билет exam oral'
+      },
+      {
+        kind: 'tab',
+        tab: 'gaudeamus',
+        badge: isEn ? 'Hymn' : 'Гимн',
+        title: 'Gaudeamus igitur',
+        sub: isEn ? '7 stanzas · vocal recordings & word-by-word' : '7 куплетов · вокал и пословный разбор',
+        search: 'gaudeamus гимн куплеты hymn vocal'
+      },
+      {
+        kind: 'tab',
+        tab: 'phonetics',
+        badge: isEn ? 'Course' : 'Курс',
+        title: isEn ? 'Medical Latin Course (25 lessons)' : 'Курс медицинской латыни (25 уроков)',
+        sub: isEn ? 'Semesters I–II theory & KR practice' : 'Теория I–II семестров и задачи КР',
+        search: 'курс фонетика склонения клиника рецепт course lessons grammar kr'
+      },
+      {
+        kind: 'action',
+        action: 'stats',
+        badge: isEn ? 'Tool' : 'Меню',
+        title: isEn ? 'Study Statistics' : 'Статистика изучения',
+        sub: isEn ? 'Progress by semester, hymn & course' : 'Прогресс по семестрам, гимну и курсу',
+        search: 'статистика прогресс stats progress'
+      },
+      {
+        kind: 'action',
+        action: 'settings',
+        badge: isEn ? 'Tool' : 'Меню',
+        title: isEn ? 'Settings & Backup' : 'Настройки и экспорт',
+        sub: isEn ? 'Speech speed, language, JSON export' : 'Скорость речи, язык, экспорт JSON',
+        search: 'настройки экспорт импорт settings backup'
+      },
+      {
+        kind: 'action',
+        action: 'theme',
+        badge: isEn ? 'Theme' : 'Тема',
+        title: app.theme === 'dark'
+          ? (isEn ? 'Switch to Light theme' : 'Включить светлую тему')
+          : (isEn ? 'Switch to Dark theme' : 'Включить тёмную тему'),
+        sub: isEn ? 'Toggle parchment / dark mode' : 'Переключить светлую и тёмную тему',
+        search: 'тема светлая тёмная theme light dark'
+      },
+      {
+        kind: 'action',
+        action: 'lang',
+        badge: app.lang === 'en' ? 'RU' : 'EN',
+        title: app.lang === 'en' ? 'Switch interface to Russian (RU)' : 'Switch interface to English (EN)',
+        sub: isEn ? 'Bilingual interface toggle' : 'Переключение языка интерфейса',
+        search: 'язык english русский lang language'
+      },
+      ...(isDesktop ? [{
+        kind: 'action',
+        action: 'shortcuts',
+        badge: '?',
+        title: isEn ? 'Keyboard shortcuts' : 'Горячие клавиши',
+        sub: 'Ctrl+K · Space · 1–3 · ←/→ · Z',
+        search: 'клавиши горячие shortcuts keyboard keys'
+      }] : [])
+    ];
+
+    if (!q) {
+      groups.push({ label: isEn ? 'Quick navigation' : 'Быстрая навигация', items: allActions.slice(0, 7) });
+      groups.push({ label: isEn ? 'Actions & tools' : 'Действия и настройки', items: allActions.slice(7) });
+      return groups;
+    }
+
+    // 1. Aphorisms (exact #ID first, then Latin / Russian / analogue match)
+    const aphMatches = [];
+    if (qNum !== null && qNum >= 1 && qNum <= APHORISMS.length) {
+      const exact = APHORISMS.find(x => x.id === qNum);
+      if (exact) aphMatches.push(exact);
+    }
+    for (const it of APHORISMS) {
+      if (aphMatches.length >= 8) break;
+      if (aphMatches.some(x => x.id === it.id)) continue;
+      if (LatinState.matchesSearch(it, q)) aphMatches.push(it);
+    }
+    if (aphMatches.length) {
+      const inExam = app.tab === 'exam';
+      const hideLa = (app.tab === 'learn' && !!app.learnHideLatin) || (inExam && app.examDir === 'rula');
+      const hideRu = (app.tab === 'learn' && !!app.learnHideRu) || (inExam && app.examDir === 'laru');
+      groups.push({
+        label: isEn ? `Aphorisms (${aphMatches.length})` : `Афоризмы (${aphMatches.length})`,
+        items: aphMatches.map(it => {
+          const title = hideLa
+            ? (hideRu ? (isEn ? `Aphorism #${it.id}` : `Афоризм #${it.id}`) : it.ru)
+            : it.plain;
+          const sub = hideLa
+            ? (hideRu ? (isEn ? 'Answer masked' : 'Ответ скрыт') : (inExam ? (isEn ? 'Open exam card' : 'Открыть билет') : (isEn ? 'Latin masked' : 'Латынь скрыта')))
+            : (hideRu ? (inExam ? (isEn ? 'Open exam card' : 'Открыть билет') : (isEn ? 'Translation masked' : 'Перевод скрыт')) : it.ru);
+          return {
+            kind: 'aph',
+            id: it.id,
+            badge: `#${it.id}`,
+            title,
+            sub,
+            latinTitle: !hideLa
+          };
+        })
+      });
+    }
+
+    // 2. Course Lessons (all 25 verified FFM MSU lessons — exact/prefix ID match ranks FIRST!)
+    const lessons = (window.LatinCourseLessons && window.LatinCourseLessons.LESSONS) || [];
+    const looksLikeLessonId = /^\d+(?:\.\d*)?$/.test(q);
+    const exactLessons = [];
+    const titleLessons = [];
+    for (const ls of lessons) {
+      if (ls.id === q || (looksLikeLessonId && ls.id.startsWith(q))) {
+        exactLessons.push(ls);
+        continue;
+      }
+      if (looksLikeLessonId) continue;
+      const hay = `${ls.id} ${ls.title.ru || ''} ${ls.title.en || ''} ${ls.shortTitle.ru || ''} ${ls.shortTitle.en || ''}`.toLowerCase();
+      const hayLat = LatinState.normalizeLatin(hay);
+      if (hay.includes(qLow) || (qLat && hayLat.includes(qLat))) {
+        titleLessons.push(ls);
+      }
+    }
+    const lessonMatches = exactLessons.concat(titleLessons).slice(0, 5);
+    if (lessonMatches.length) {
+      groups.push({
+        label: isEn ? `Course lessons (${lessonMatches.length})` : `Уроки курса (${lessonMatches.length})`,
+        items: lessonMatches.map(ls => ({
+          kind: 'lesson',
+          lessonId: ls.id,
+          badge: ls.id,
+          title: isEn ? (ls.title.en || ls.title.ru) : ls.title.ru,
+          sub: isEn ? (ls.shortTitle.en || ls.shortTitle.ru) : ls.shortTitle.ru
+        }))
+      });
+    }
+
+    // 3. Gaudeamus Stanzas (1–7)
+    const gaudMatches = [];
+    for (const st of GAUDEAMUS) {
+      const hay = `куплет ${st.stanza} stanza ${st.stanza} gaudeamus ${st.lines.map(l => l.latin + ' ' + l.ru).join(' ')}`.toLowerCase();
+      const hayLat = LatinState.normalizeLatin(hay);
+      if (hay.includes(qLow) || (qLat && hayLat.includes(qLat))) {
+        gaudMatches.push(st);
+      }
+    }
+    if (gaudMatches.length) {
+      groups.push({
+        label: isEn ? `Gaudeamus (${gaudMatches.length})` : `Гимн Gaudeamus (${gaudMatches.length})`,
+        items: gaudMatches.slice(0, 4).map(st => ({
+          kind: 'gaud',
+          stanza: st.stanza,
+          badge: isEn ? `St. ${st.stanza}` : `Купл. ${st.stanza}`,
+          title: st.lines[0] ? st.lines[0].latin : `Gaudeamus ${st.stanza}`,
+          sub: st.lines[0] ? st.lines[0].ru : '',
+          latinTitle: true
+        }))
+      });
+    }
+
+    // 4. Matching quick actions
+    const actMatches = allActions.filter(a => a.search.includes(qLow) || a.title.toLowerCase().includes(qLow));
+    if (actMatches.length) {
+      groups.push({
+        label: isEn ? 'Actions' : 'Действия',
+        items: actMatches.slice(0, 4)
+      });
+    }
+
+    return groups;
+  }
+
+  function executeQuickJumpItem(item) {
+    if (!item) return;
+    closeModal(quickJumpModal, { instant: true });
+    if (item.kind === 'aph') {
+      if (app.tab === 'exam') {
+        const inp = document.getElementById('exam-jump-id');
+        if (inp) {
+          inp.value = String(item.id);
+          jumpToExamNumber(inp);
+          return;
+        }
+      }
+      scrollToLearnCardId(item.id);
+    } else if (item.kind === 'lesson') {
+      setTab('phonetics', true);
+      if (courseCtrl && typeof courseCtrl.openLesson === 'function') {
+        courseCtrl.openLesson(item.lessonId);
+      }
+    } else if (item.kind === 'gaud') {
+      app.gaudActiveStanza = item.stanza;
+      syncControlsFromState();
+      saveState();
+      setTab('gaudeamus', true);
+    } else if (item.kind === 'tab') {
+      setTab(item.tab, true);
+    } else if (item.kind === 'action') {
+      if (item.action === 'stats') openStatsModal(document.getElementById('btn-open-stats'));
+      else if (item.action === 'settings') {
+        syncControlsFromState({ animateThumbs: false });
+        openModal(settingsModal, document.getElementById('btn-open-settings'));
+      } else if (item.action === 'theme') {
+        applyTheme(app.theme === 'dark' ? 'light' : 'dark');
+        saveState();
+      } else if (item.action === 'lang') {
+        setLanguage(app.lang === 'en' ? 'ru' : 'en');
+      } else if (item.action === 'shortcuts') {
+        openShortcutsModal(document.getElementById('btn-open-shortcuts'));
+      }
+    }
+  }
+
+  function syncQuickJumpActiveOption() {
+    if (!quickJumpList || !quickJumpInput) return;
+    const opts = quickJumpList.querySelectorAll('[data-jump-idx]');
+    opts.forEach((btn, idx) => {
+      const active = idx === quickJumpActiveIdx;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', String(active));
+      if (active) {
+        quickJumpInput.setAttribute('aria-activedescendant', btn.id);
+        try { btn.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+      }
+    });
+    if (!opts.length) quickJumpInput.removeAttribute('aria-activedescendant');
+  }
+
+  function renderQuickJumpResults(rawQuery) {
+    if (!quickJumpList) return;
+    const isEn = app.lang === 'en';
+    const groups = buildQuickJumpCandidates(rawQuery);
+    quickJumpItems = [];
+    if (!groups.length) {
+      quickJumpActiveIdx = 0;
+      quickJumpList.innerHTML = `
+        <div class="lm-empty-card" style="padding:20px 12px;">
+          <div class="lm-empty-ico" aria-hidden="true">${ICO.svg('search', 'lm-ico')}</div>
+          <p class="lm-empty-title">${isEn ? `Nothing found for “${escapeHtml(rawQuery)}”` : `Ничего не найдено по запросу «${escapeHtml(rawQuery)}»`}</p>
+          <p class="lm-empty-desc" style="margin-bottom:0;">${isEn ? 'Try a number (#1–216), Latin word, stanza 1–7, or lesson (1.1–6.3).' : 'Попробуйте номер (#1–216), латинское слово, куплет 1–7 или урок (1.1–6.3).'}</p>
+        </div>`;
+      if (quickJumpInput) quickJumpInput.removeAttribute('aria-activedescendant');
+      return;
+    }
+
+    let flatIdx = 0;
+    quickJumpList.innerHTML = groups.map(g => {
+      const rows = g.items.map(it => {
+        const idx = flatIdx++;
+        quickJumpItems.push(it);
+        return `
+          <button type="button" id="qj-opt-${idx}" role="option" tabindex="-1" aria-selected="${idx === 0}" data-jump-idx="${idx}" class="lm-jump-item${idx === 0 ? ' is-active' : ''}">
+            <span class="lm-jump-badge">${escapeHtml(it.badge)}</span>
+            <span class="lm-jump-item-main">
+              <span class="lm-jump-item-title${it.latinTitle ? ' font-latin' : ''}">${escapeHtml(it.title)}</span>
+              ${it.sub ? `<span class="lm-jump-item-sub">${escapeHtml(it.sub)}</span>` : ''}
+            </span>
+          </button>`;
+      }).join('');
+      return `<div class="lm-jump-group-lbl">${escapeHtml(g.label)}</div>${rows}`;
+    }).join('');
+    quickJumpActiveIdx = 0;
+    syncQuickJumpActiveOption();
+  }
+
+  function openQuickJumpModal(triggerEl) {
+    if (!quickJumpModal || !quickJumpInput) return;
+    quickJumpInput.value = '';
+    if (quickJumpClear) quickJumpClear.classList.add('hidden');
+    renderQuickJumpResults('');
+    openModal(quickJumpModal, triggerEl);
+    requestAnimationFrame(() => {
+      try { quickJumpInput.focus({ preventScroll: true }); } catch (e) {}
+    });
+  }
+
+  if (quickJumpModal && quickJumpInput && quickJumpList) {
+    const btnOpenJump = document.getElementById('btn-open-jump');
+    const btnOpenJumpFoot = document.getElementById('btn-open-jump-foot');
+    const btnCloseJump = document.getElementById('btn-close-jump');
+    if (btnOpenJump) btnOpenJump.addEventListener('click', e => openQuickJumpModal(e.currentTarget));
+    if (btnOpenJumpFoot) btnOpenJumpFoot.addEventListener('click', e => openQuickJumpModal(e.currentTarget));
+    if (btnCloseJump) btnCloseJump.addEventListener('click', () => closeModal(quickJumpModal));
+    quickJumpModal.addEventListener('click', e => {
+      if (e.target === e.currentTarget) closeModal(quickJumpModal);
+    });
+    quickJumpInput.addEventListener('input', () => {
+      const val = quickJumpInput.value || '';
+      if (quickJumpClear) quickJumpClear.classList.toggle('hidden', val.length === 0);
+      renderQuickJumpResults(val);
+    });
+    quickJumpInput.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (quickJumpItems.length) {
+          quickJumpActiveIdx = (quickJumpActiveIdx + 1) % quickJumpItems.length;
+          syncQuickJumpActiveOption();
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (quickJumpItems.length) {
+          quickJumpActiveIdx = (quickJumpActiveIdx - 1 + quickJumpItems.length) % quickJumpItems.length;
+          syncQuickJumpActiveOption();
+        }
+      } else if (e.key === 'Enter') {
+        if (quickJumpItems[quickJumpActiveIdx]) {
+          e.preventDefault();
+          executeQuickJumpItem(quickJumpItems[quickJumpActiveIdx]);
+        }
+      }
+    });
+    if (quickJumpClear) {
+      quickJumpClear.addEventListener('click', () => {
+        quickJumpInput.value = '';
+        quickJumpClear.classList.add('hidden');
+        renderQuickJumpResults('');
+        quickJumpInput.focus();
+      });
+    }
+    quickJumpList.addEventListener('click', e => {
+      const btn = e.target.closest('[data-jump-idx]');
+      if (!btn) return;
+      const idx = Number(btn.dataset.jumpIdx);
+      if (quickJumpItems[idx]) executeQuickJumpItem(quickJumpItems[idx]);
+    });
+  }
+
+  function openShortcutsModal(triggerEl) {
+    if (!shortcutsModal) return;
+    const isEn = app.lang === 'en';
+    const body = document.getElementById('shortcuts-modal-body');
+    if (body) {
+      const groups = [
+        {
+          head: isEn ? 'Navigation & search' : 'Навигация и поиск',
+          rows: [
+            [isEn ? 'Global Quick-Jump (phrases, stanzas, lessons)' : 'Быстрый переход (фразы, куплеты, уроки)', ['Ctrl', 'K']],
+            [isEn ? 'Focus search in Learn' : 'Поиск в разделе «Учить»', ['/']],
+            [isEn ? 'Open this shortcuts guide' : 'Открыть справку по клавишам', ['?']],
+            [isEn ? 'Close modal, menu or word tooltip' : 'Закрыть окно, меню или подсказку', ['Esc']]
+          ]
+        },
+        {
+          head: isEn ? 'Trainer & Oral Exam' : 'Тренажёр и Зачёт',
+          rows: [
+            [isEn ? 'Flip flashcard / Show exam answer' : 'Перевернуть карточку / Показать ответ', ['Space']],
+            [isEn ? 'Grade in Trainer (Review / Mastered)' : 'Оценить в Тренажёре (На повтор / Выучил)', ['1', '2']],
+            [isEn ? 'Grade in Exam (Forgot / Hesitated / Mastered)' : 'Оценить на Зачёте (Не помню / С паузой / Выучил)', ['1', '2', '3']],
+            [isEn ? 'Undo last grade' : 'Отменить последнюю оценку', ['Z']],
+            [isEn ? 'Previous / Next card (Trainer)' : 'Предыдущая / Следующая карточка (Тренажёр)', ['←', '→']],
+            [isEn ? 'Listen to Latin answer (Exam)' : 'Прослушать латинский ответ (Зачёт)', ['L']],
+            [isEn ? 'First-letters hint (Exam)' : 'Подсказка «Первые буквы» (Зачёт)', ['H']]
+          ]
+        },
+        {
+          head: isEn ? 'Gaudeamus & Course KR' : 'Gaudeamus и практика КР',
+          rows: [
+            [isEn ? 'Step between words in line breakdown' : 'Переход между словами в строке гимна', ['←', '→']],
+            [isEn ? 'Choose option in Course KR quiz' : 'Выбор ответа в тесте КР курса', ['1', '2', '3']],
+            [isEn ? 'Next Course KR question' : 'Следующее задание КР курса', ['Enter']]
+          ]
+        }
+      ];
+      body.innerHTML = groups.map(g => `
+        <div class="lm-shortcuts-group">
+          <div class="lm-shortcuts-head">${escapeHtml(g.head)}</div>
+          <div class="lm-shortcuts-card">
+            ${g.rows.map(([lbl, keys]) => `
+              <div class="lm-shortcuts-row">
+                <span>${escapeHtml(lbl)}</span>
+                <span class="lm-shortcuts-keys">${keys.map(k => `<kbd class="lm-kbd">${escapeHtml(k)}</kbd>`).join('')}</span>
+              </div>`).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+    openModal(shortcutsModal, triggerEl);
+  }
+
+  if (shortcutsModal) {
+    const btnOpenShort = document.getElementById('btn-open-shortcuts');
+    const btnCloseShort = document.getElementById('btn-close-shortcuts');
+    if (btnOpenShort) btnOpenShort.addEventListener('click', e => openShortcutsModal(e.currentTarget));
+    if (btnCloseShort) btnCloseShort.addEventListener('click', () => closeModal(shortcutsModal));
+    shortcutsModal.addEventListener('click', e => {
+      if (e.target === e.currentTarget) closeModal(shortcutsModal);
+    });
   }
 
   // Register Service Worker cleanly on http(s) origins and request update check
@@ -5869,15 +6695,40 @@
         ? 'Medical Latin<span class="lm-brand-sub-ext"> · Semesters 1–2</span>'
         : 'Медицинская латынь<span class="lm-brand-sub-ext"> · 1–2 семестр</span>';
     }
+    const isEn = lang === 'en';
     setSelTxt('.lm-hdr-settings-lbl', t('settingsBtn'));
+    setSelTxt('.lm-jump-hdr-lbl', isEn ? 'Jump' : 'Поиск');
     setTxt('settings-title', t('settingsTitle'));
     setTxt('stats-title', t('statsTitle'));
-    setTxt('feedback-title', lang === 'en' ? 'Report an issue' : 'Сообщить о неточности');
-    setTxt('btn-copy-feedback', lang === 'en' ? 'Copy note' : 'Скопировать заметку');
+    setTxt('feedback-title', isEn ? 'Report an issue' : 'Сообщить о неточности');
+    setTxt('feedback-desc', isEn
+      ? 'Mention the card number (e.g., #15) or Gaudeamus stanza and your note. No personal data is collected.'
+      : 'Укажите номер карточки (например, #15) или куплет Gaudeamus и описание замечания. Персональные данные не собираются.');
+    const fbInp = document.getElementById('feedback-text');
+    if (fbInp) fbInp.placeholder = isEn ? 'e.g., #… — clarify stress or translation…' : 'Например: #… — уточнить ударение или перевод…';
+    setTxt('btn-copy-feedback', isEn ? 'Copy note' : 'Скопировать заметку');
+    setTxt('quick-jump-title', isEn ? 'Quick Jump' : 'Быстрый переход по платформе');
+    setTxt('shortcuts-title', isEn ? 'Keyboard shortcuts' : 'Горячие клавиши');
+    const qjInp = document.getElementById('quick-jump-input');
+    if (qjInp) {
+      qjInp.placeholder = isEn
+        ? 'Number (#147), Latin, translation, stanza or lesson (5.1)…'
+        : 'Номер (#147), латынь, перевод, куплет или урок (5.1)…';
+    }
+    const qjFoot = document.getElementById('quick-jump-foot');
+    if (qjFoot) {
+      qjFoot.innerHTML = isEn
+        ? '<span><kbd class="lm-kbd">↑</kbd> <kbd class="lm-kbd">↓</kbd> select</span><span><kbd class="lm-kbd">Enter</kbd> open</span><span><kbd class="lm-kbd">Esc</kbd> close</span>'
+        : '<span><kbd class="lm-kbd">↑</kbd> <kbd class="lm-kbd">↓</kbd> выбор</span><span><kbd class="lm-kbd">Enter</kbd> перейти</span><span><kbd class="lm-kbd">Esc</kbd> закрыть</span>';
+    }
     const setAria = (id, v) => { const el = document.getElementById(id); if (el) el.setAttribute('aria-label', v); };
-    setAria('btn-close-settings', lang === 'en' ? 'Close settings' : 'Закрыть настройки');
-    setAria('btn-close-stats', lang === 'en' ? 'Close statistics' : 'Закрыть статистику');
-    setAria('btn-close-feedback', lang === 'en' ? 'Close window' : 'Закрыть окно');
+    setAria('btn-close-settings', isEn ? 'Close settings' : 'Закрыть настройки');
+    setAria('btn-close-stats', isEn ? 'Close statistics' : 'Закрыть статистику');
+    setAria('btn-close-feedback', isEn ? 'Close window' : 'Закрыть окно');
+    setAria('btn-close-jump', isEn ? 'Close quick jump' : 'Закрыть быстрый переход');
+    setAria('btn-close-shortcuts', isEn ? 'Close shortcuts guide' : 'Закрыть справку по клавишам');
+    setAria('btn-open-jump', isEn ? 'Quick Jump (Ctrl+K)' : 'Быстрый переход по платформе (Ctrl+K)');
+    setSelTxt('label[for="learn-search"]', isEn ? 'Search aphorism by Latin, translation, or number' : 'Поиск афоризма по латыни, переводу или номеру');
     const searchInp = document.getElementById('learn-search');
     if (searchInp) searchInp.placeholder = t('searchPlaceholder');
 
@@ -5931,6 +6782,13 @@
     setSpan('b-prev', t('btnPrev'));
     setSpan('b-skip', t('btnSkip'));
     setSpan('b-type-hint', t('btnFirstLetters'));
+    setSpan('b-speak-correct', isEn ? 'Pronunciation' : 'Произношение');
+    setTxt('b-next-after', t('btnNext'));
+    setTxt('b-mode-label', app.practiceMode === 'type'
+      ? (isEn ? 'Type in Latin' : 'Напишите по-латыни')
+      : (isEn ? 'Build the phrase' : 'Соберите фразу'));
+    const bTypeInp = document.getElementById('b-type-input');
+    if (bTypeInp) bTypeInp.placeholder = isEn ? 'Latin phrase (no stress marks)…' : 'Латинская фраза (без ударений)…';
     setTxt('b-check-tiles', t('btnCheck'));
     setTxt('b-check-type', t('btnCheck'));
     setTxt('b-clear', t('btnClear'));
@@ -5938,6 +6796,77 @@
     setSpan('exam-prev', t('btnPrev'));
     setSpan('exam-next', app.examRevealed ? t('btnNext') : t('btnSkip'));
     setSpan('exam-undo-btn', t('btnUndo'));
+    setTxt('opt-show-stress-lbl', isEn ? 'Stress marks' : 'Ударения');
+    const exJumpMob = document.getElementById('exam-jump-id-mob');
+    if (exJumpMob) exJumpMob.placeholder = isEn ? 'Card #1–216' : 'Билет #1–216';
+    setSelTxt('#opt-prompt-mode option[value="both"]', isEn ? 'Translation + analogue' : 'Перевод + аналог');
+    setSelTxt('#opt-prompt-mode option[value="ru"]', isEn ? 'Translation only' : 'Только перевод');
+    setSelTxt('#opt-prompt-mode option[value="analogue"]', isEn ? 'Analogue only' : 'Только аналог');
+    setSelTxt('#opt-timer option[value="0"]', isEn ? 'No timer' : 'Без таймера');
+    setSelTxt('#opt-timer option[value="7"]', isEn ? '7 sec timer' : 'Таймер 7 сек');
+    setSelTxt('#opt-timer option[value="12"]', isEn ? '12 sec timer' : 'Таймер 12 сек');
+    setSelTxt('#opt-timer option[value="20"]', isEn ? '20 sec timer' : 'Таймер 20 сек');
+    setSelTxt('#fc-rules-sec .lm-drawer-sec-title', isEn ? 'Reading rules' : 'Правила чтения');
+    setSelTxt('#fc-dict-sec .lm-drawer-sec-title', isEn ? 'Glossary' : 'Словарный разбор');
+    setSelTxt('#exam-rules-sec .lm-drawer-sec-title', isEn ? 'Reading rules' : 'Правила чтения');
+    setSelTxt('#exam-dict-sec .lm-drawer-sec-title', isEn ? 'Glossary' : 'Словарный разбор');
+    syncStageEmptyCard('fc');
+    syncStageEmptyCard('b');
+    syncStageEmptyCard('exam');
+
+    // Gaudeamus chrome (player, track list, toolbar, text switches, license disclosure, follow pill)
+    setTxt('gaud-player-opts-lbl', isEn ? 'Player' : 'Плеер');
+    setTxt('gaud-track-sec-lbl', isEn ? 'Vocal recording (PD / CC0)' : 'Вокальное исполнение (PD / CC0)');
+    setTxt('gaud-show-stress-lbl', isEn ? 'Text stress marks' : 'Ударения в тексте');
+    setTxt('gaud-show-docx-lbl', isEn ? 'Singing accents' : 'Ударения при пении');
+    setTxt('gaud-license-summary', isEn ? 'Vocal recordings sources & licenses' : 'Источники и лицензии вокальных записей');
+    setTxt('gaud-follow-lbl', isEn ? 'To singing line' : 'К поющей строке');
+    setSelTxt('#gaud-stanza-pills [data-gaud-stanza="0"]', isEn ? 'All 7' : 'Все 7');
+    setSelTxt('#gaud-mode-pills [data-gaud-mode="read"]', isEn ? 'Full text' : 'Весь текст');
+    setSelTxt('#gaud-mode-pills [data-gaud-mode="hide-ru"]', isEn ? 'Hide translation' : 'Без перевода');
+    setSelTxt('#gaud-mode-pills [data-gaud-mode="train-la"]', isEn ? 'Hide Latin' : 'Без латыни');
+    const setTrackCard = (id, titleHtml, subTxt) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      const tEl = btn.querySelector('.lm-track-opt-title');
+      const sEl = btn.querySelector('.lm-track-opt-sub');
+      if (tEl) tEl.innerHTML = titleHtml;
+      if (sEl) sEl.textContent = subTxt;
+    };
+    setTrackCard('gaud-track-1917',
+      isEn ? 'Baritone & Orchestra (1917) <span class="lm-track-default-tag">default</span>' : 'Баритон и оркестр (1917) <span class="lm-track-default-tag">по умолчанию</span>',
+      isEn ? 'Arthur Herschmann · stanzas 1, 2, 3, 7' : 'Arthur Herschmann · куплеты 1, 2, 3, 7');
+    setTrackCard('gaud-track-2024',
+      isEn ? 'Choir, Brass & Organ (2024) <span class="lm-track-default-tag">CC0</span>' : 'Хор, медь и орган (2024) <span class="lm-track-default-tag">CC0</span>',
+      isEn ? 'Caltech Glee Club · stanzas 1, 2, 4 (+ Alma Mater)' : 'Caltech Glee Club · куплеты 1, 2, 4 (+ Alma Mater)');
+    setTrackCard('gaud-track-1902',
+      isEn ? 'Baritone & Piano (1902)' : 'Баритон и фортепиано (1902)',
+      isEn ? 'Robert Leonhardt · stanzas 1, 4, 5' : 'Robert Leonhardt · куплеты 1, 4, 5');
+
+    // Global audio dock buttons & paused vocal player subtitle
+    const audioStNow = speechCtrl.getState();
+    const curPaused = audioStNow.isPaused;
+    const ttsPauseBtn = document.getElementById('tts-btn-pause');
+    if (ttsPauseBtn) {
+      ttsPauseBtn.dataset.iconState = (curPaused ? 'play' : 'pause') + ':' + (isEn ? 'en' : 'ru');
+      ttsPauseBtn.innerHTML = curPaused
+        ? `${ICO.svg('play', 'lm-ico lm-ico-sm')}<span>${isEn ? 'Resume' : 'Продолжить'}</span>`
+        : `${ICO.svg('pause', 'lm-ico lm-ico-sm')}<span>${isEn ? 'Pause' : 'Пауза'}</span>`;
+      ttsPauseBtn.setAttribute('aria-label', curPaused ? (isEn ? 'Resume' : 'Продолжить') : (isEn ? 'Pause' : 'Пауза'));
+    }
+    setSpan('tts-btn-repeat', isEn ? 'Repeat' : 'Повтор');
+    setSpan('tts-btn-stop', isEn ? 'Stop' : 'Стоп');
+    renderGaudeamusLicenseInfo(isEn);
+    lastSubText = '';
+    if (audioStNow.activeKind !== 'vocal') {
+      updateVocalPlayerUI({ active: false });
+    } else {
+      updateVocalPlayerUI({ active: !curPaused, trackId: app.activeVocalTrackId || getPreferredVocalTrackId(), time: Number((document.getElementById('gaud-scrubber') || {}).value) || 0 });
+    }
+    setTxt('storage-warning', isEn
+      ? 'Local storage is restricted by this browser — progress stays in the current tab only. Save a copy via Settings → Export.'
+      : 'Браузер ограничил локальное хранилище — прогресс сохраняется только в текущей вкладке. Вы можете сохранить его через «Настройки → Экспорт».');
+    setSelTxt('#desk-actions-hidden-bar .lm-chip-restore span:last-child', isEn ? 'Marks hidden · Show' : 'Отметки скрыты · Показать');
     setSelTxt('#fc-chip-dict .lm-chip-pill > span:first-child', t('btnDict'));
     setSelTxt('#fc-chip-rules .lm-chip-pill > span:first-child', t('btnRules'));
     setSelTxt('#exam-chip-dict .lm-chip-pill > span:first-child', t('btnDict'));
@@ -6057,14 +6986,34 @@
         ? '<th>Feature</th><th>Medical (used here)</th><th>Classical</th><th>Ecclesiastical</th>'
         : '<th>Элемент</th><th>Медицинская (принята здесь)</th><th>Классическая</th><th>Церковная</th>';
     }
+    const phonBody = document.getElementById('phon-trad-body');
+    if (phonBody) {
+      phonBody.innerHTML = lang === 'en'
+        ? `<tr><td class="font-latin" style="font-weight:600;">c before e, i, y, ae, oe</td><td style="font-weight:600;">[ts]</td><td>[k]</td><td>[tʃ]</td></tr>
+           <tr><td class="font-latin" style="font-weight:600;">ti + vowel</td><td style="font-weight:600;">[tsi] (except after s/t/x or stressed)</td><td>[ti]</td><td>[tsi]</td></tr>
+           <tr><td class="font-latin" style="font-weight:600;">ae, oe</td><td style="font-weight:600;">[e]</td><td>[ae], [oe]</td><td>[e]</td></tr>
+           <tr><td class="font-latin" style="font-weight:600;">v</td><td style="font-weight:600;">[v]</td><td>[w]</td><td>[v]</td></tr>
+           <tr><td class="font-latin" style="font-weight:600;">gn</td><td style="font-weight:600;">[gn]</td><td>[ŋn] / [gn]</td><td>[ɲ]</td></tr>
+           <tr><td class="font-latin" style="font-weight:600;">h</td><td style="font-weight:600;">aspirated [h]</td><td>light [h]</td><td>silent</td></tr>
+           <tr><td class="font-latin" style="font-weight:600;">s between vowels</td><td style="font-weight:600;">[z]</td><td>[s]</td><td>[z]</td></tr>`
+        : `<tr><td class="font-latin" style="font-weight:600;">c перед e, i, y, ae, oe</td><td style="font-weight:600;">[ц]</td><td>[к]</td><td>[ч]</td></tr>
+           <tr><td class="font-latin" style="font-weight:600;">ti + гласная</td><td style="font-weight:600;">[ци] (кроме s/t/x и под ударением)</td><td>[ти]</td><td>[ци]</td></tr>
+           <tr><td class="font-latin" style="font-weight:600;">ae, oe</td><td style="font-weight:600;">[э]</td><td>[аэ], [оэ]</td><td>[э]</td></tr>
+           <tr><td class="font-latin" style="font-weight:600;">v</td><td style="font-weight:600;">[в]</td><td>[ў]</td><td>[в]</td></tr>
+           <tr><td class="font-latin" style="font-weight:600;">gn</td><td style="font-weight:600;">[гн]</td><td>[нгн] / [гн]</td><td>[нь]</td></tr>
+           <tr><td class="font-latin" style="font-weight:600;">h</td><td style="font-weight:600;">придых. [г / х]</td><td>слабый [h]</td><td>немое</td></tr>
+           <tr><td class="font-latin" style="font-weight:600;">s между гласными</td><td style="font-weight:600;">[з]</td><td>[с]</td><td>[з]</td></tr>`;
+    }
     setTxt('phon-audio-sum', lang === 'en' ? 'About the audio engine' : 'О системе озвучки');
     setTxt('phon-audio-body', lang === 'en'
       ? 'All 216 aphorisms, reading examples, 35 Gaudeamus lines, and 216 Russian translations use pre-recorded 48 kHz male studio narration at a natural, lively teaching pace with clear Medical Latin stress and articulation (lazy-loaded on demand). Optional slow mode (0.8×) preserves pitch; browser TTS is used only as an offline fallback.'
       : 'Все 216 афоризмов, примеры раздела «Чтение», 35 строк гимна и 216 русских переводов озвучены студийными аудиозаписями спокойного мужского преподавательского голоса (48 кГц) в естественном живом темпе с точными латинскими ударениями и отчётливыми предлогами (загружаются лениво по запросу). Дополнительный замедленный режим (0.8×) сохраняет высоту тона; системный синтезатор браузера используется только как резерв при отсутствии сети.');
 
     // Footer
-    setSelTxt('.lm-footer > span', t('footerNote'));
+    setTxt('footer-note-txt', t('footerNote'));
     setTxt('btn-open-feedback', t('footerFeedback'));
+    setTxt('btn-open-shortcuts', isEn ? 'Shortcuts (?)' : 'Клавиши (?)');
+    setTxt('btn-open-jump-foot', isEn ? 'Quick Jump' : 'Быстрый переход');
 
     // EN international student compact dismissible strip on Learn
     const enBanner = document.getElementById('en-aphorism-banner');
@@ -6112,7 +7061,10 @@
     updateStats();
     syncVisibilityControls();
     renderActiveFilterChips();
-    if (app.tab === 'phonetics') renderPhonetics();
+    const courseRoot = document.getElementById('course-app-root');
+    if (app.tab === 'phonetics' || (courseCtrl && courseRoot && courseRoot.childElementCount > 0)) {
+      renderPhonetics();
+    }
     syncNavIndicator(false);
     const langSegEl = document.getElementById('set-lang-seg');
     if (opts && opts.animateLangThumb && langSegEl) {
