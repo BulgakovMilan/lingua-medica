@@ -329,6 +329,23 @@ test('Lingua Medica brand, navigation order, SVG-only UI (zero emoji), typograph
   assert.ok(appJs.includes('e.target !== el') && appJs.includes('animationcancel'), 'replayAnimClass must filter bubbled animationend and handle animationcancel');
   assert.ok(appJs.includes('focusSectionPrimaryControl'), 'Dismissing section tips must restore keyboard focus to primary section control');
 
+  // Round 18 21st.dev-inspired academic redesign & independent audit regression guards
+  assert.match(css, /\.lm-accordion-wrap\s*\{[\s\S]*grid-template-rows:\s*0fr/, 'CSS must define smooth 0fr -> 1fr accordion');
+  assert.match(css, /\.lm-seg-thumb\s*\{/, 'CSS must define fluid sliding segmented thumb');
+  assert.match(css, /\.lm-switch-track\s*\{[\s\S]*background:\s*var\(--border-input\)/, 'Desktop switch OFF track must use WCAG >=3:1 --border-input');
+  assert.match(css, /\.lm-deck-layer\s*\{/, 'CSS must define subtle stacked card deck layers');
+  assert.match(css, /\.lm-swipe-viewport:not\(\.is-single-card\):has\(\.is-dragging,\s*\.is-flying\)\s+\.lm-deck-layer-1/, 'Deck layer 1 must never appear on single-card swipe');
+  assert.match(css, /\.lm-swipe-viewport:not\(\.is-single-card\):not\(\.is-two-cards\):has\(\.is-dragging,\s*\.is-flying\)\s+\.lm-deck-layer-2/, 'Deck layer 2 must never appear on 1-2 card swipe');
+  assert.match(css, /\.lm-progress-track\s*\{[\s\S]*top:\s*0;/, 'Progress track must sit at top: 0 so it never overlaps bottom underline nav indicator');
+  assert.match(css, /\[data-theme="dark"\]\s+\.lm-order-btn\.is-active\s*\{/, 'Dark theme must provide high-contrast active state for order toggle');
+  assert.match(css, /\.lm-theme-glyph\s*\{/, 'CSS must define smooth sun/moon theme morph');
+  assert.match(appJs, /function syncSegmentedThumb\(/, 'app.js must position sliding segmented thumbs');
+  assert.match(appJs, /segReadySet\.delete\(container\)/, 'Hidden segmented controls must clear ready flag to prevent stale glide after resize');
+  assert.match(appJs, /cardAccCloseCleanups/, 'Learn accordion close timers must be tracked and cancelled to prevent focus loss races');
+  assert.match(appJs, /ev\.propertyName === 'grid-template-rows'/, 'Accordion close transitionend must filter grid-template-rows, not opacity');
+  assert.ok(html.includes('id="desk-hide-latin" class="lm-hide-toggle" role="switch" aria-checked="false"'), 'Desktop self-test switch must use WAI-ARIA role="switch" + aria-checked');
+  assert.ok(html.includes('class="lm-switch-track"') && html.includes('class="lm-deck-layer lm-deck-layer-1"'), 'index.html must include desktop switch and stacked deck markup');
+
   // Privacy, relative paths & Service Worker CORE_ASSETS completeness
   const swText = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   assert.match(swText, /req\.mode === 'navigate'/, 'sw.js must restrict index.html fallback to navigation requests');

@@ -605,7 +605,9 @@
     const btn = document.getElementById('btn-toggle-theme');
     if (btn) {
       btn.setAttribute('aria-pressed', String(app.theme === 'dark'));
-      btn.innerHTML = app.theme === 'dark' ? ICO.svg('sun', 'lm-ico') : ICO.svg('moon', 'lm-ico');
+      if (!btn.querySelector('.lm-theme-glyph')) {
+        btn.innerHTML = `<span class="lm-theme-glyph" aria-hidden="true"><span class="lm-theme-ico is-sun">${ICO.svg('sun', 'lm-ico')}</span><span class="lm-theme-ico is-moon">${ICO.svg('moon', 'lm-ico')}</span></span>`;
+      }
     }
   }
 
@@ -615,15 +617,18 @@
       Object.keys(app.learnRevealedRuIds).length;
 
     // 1. Mobile bottom bar (< 1024px) — spacious 2-button thumb bar (Латынь | Перевод)
+    const isEn = app.lang === 'en';
     const syncMobBtn = (id, hiddenFlag, labelBase, stateShown, stateHidden) => {
       const btn = document.getElementById(id);
       if (!btn) return;
       btn.classList.toggle('is-active', !!hiddenFlag);
       btn.setAttribute('aria-pressed', String(!!hiddenFlag));
-      btn.setAttribute('aria-label', hiddenFlag ? `${labelBase}: ${stateHidden} — нажмите, чтобы показать` : `${labelBase}: ${stateShown} — нажмите, чтобы скрыть`);
+      const actionHint = isEn
+        ? (hiddenFlag ? 'tap to show' : 'tap to hide')
+        : (hiddenFlag ? 'нажмите, чтобы показать' : 'нажмите, чтобы скрыть');
+      btn.setAttribute('aria-label', `${labelBase}: ${hiddenFlag ? stateHidden : stateShown} — ${actionHint}`);
       btn.innerHTML = `<span class="lm-bb-top">${ICO.svg(hiddenFlag ? 'eye-off' : 'eye', 'lm-ico lm-ico-sm')}<span>${labelBase}</span></span><span class="lm-bb-state">${hiddenFlag ? stateHidden : stateShown}</span>`;
     };
-    const isEn = app.lang === 'en';
     syncMobBtn('bar-toggle-latin', app.learnHideLatin, isEn ? 'Latin' : 'Латынь', isEn ? 'shown' : 'видна', isEn ? 'hidden' : 'скрыта');
     syncMobBtn('bar-toggle-ru', app.learnHideRu, isEn ? 'Translation' : 'Перевод', isEn ? 'shown' : 'виден', isEn ? 'hidden' : 'скрыт');
 
@@ -633,21 +638,24 @@
       resetMob.textContent = peekCount > 0 ? (isEn ? `Hide (${peekCount})` : `Скрыть (${peekCount})`) : (isEn ? 'Hide' : 'Скрыть');
     }
 
-    // 2. Desktop sidebar toggles (>= 1024px — single source of truth, zero duplication!)
-    const syncDeskBtn = (id, hiddenFlag, labelText, shownState, hiddenState) => {
+    // 2. Desktop sidebar switches (>= 1024px — WAI-ARIA role="switch" + action-aligned polarity!)
+    const syncDeskBtn = (id, hiddenFlag, actionLabel, hiddenBadge) => {
       const btn = document.getElementById(id);
       if (!btn) return;
       btn.classList.toggle('is-hidden-on', !!hiddenFlag);
-      btn.setAttribute('aria-pressed', String(!!hiddenFlag));
+      btn.setAttribute('aria-checked', String(!!hiddenFlag));
       const icoSlot = btn.querySelector('.lm-ht-ico');
-      const lblSpan = btn.querySelector('.lm-ht-ico + span');
+      const lblSpan = btn.querySelector('.lm-ht-lbl') || btn.querySelector('.lm-ht-ico + span');
       const pill = btn.querySelector('.lm-state-pill');
       if (icoSlot) icoSlot.innerHTML = ICO.svg(hiddenFlag ? 'eye-off' : 'eye', 'lm-ico lm-ico-sm');
-      if (lblSpan) lblSpan.textContent = labelText;
-      if (pill) pill.textContent = hiddenFlag ? hiddenState : shownState;
+      if (lblSpan) lblSpan.textContent = actionLabel;
+      if (pill) {
+        pill.textContent = hiddenFlag ? hiddenBadge : '';
+        pill.classList.toggle('hidden', !hiddenFlag);
+      }
     };
-    syncDeskBtn('desk-hide-latin', app.learnHideLatin, isEn ? 'Latin' : 'Латынь', isEn ? 'Shown' : 'Видна', isEn ? 'Hidden' : 'Скрыта');
-    syncDeskBtn('desk-hide-ru', app.learnHideRu, isEn ? 'Translation' : 'Перевод', isEn ? 'Shown' : 'Виден', isEn ? 'Hidden' : 'Скрыт');
+    syncDeskBtn('desk-hide-latin', app.learnHideLatin, isEn ? 'Hide Latin' : 'Скрыть латынь', isEn ? 'On' : 'Скрыта');
+    syncDeskBtn('desk-hide-ru', app.learnHideRu, isEn ? 'Hide translation' : 'Скрыть перевод', isEn ? 'On' : 'Скрыт');
 
     const resetDesk = document.getElementById('desk-reset-peeks');
     if (resetDesk) {
@@ -662,18 +670,19 @@
     const eligible = app.tab === 'learn' && !app.hideBarTipDismissed && !hasHideOn;
     document.documentElement.dataset.hideBarTip = eligible ? '0' : '1';
 
+    const onbEl = document.getElementById('onboarding-strip');
+    const onbOpen = !!(onbEl && !onbEl.classList.contains('hidden'));
     const deskTip = document.getElementById('desk-hide-tip');
-    if (deskTip) deskTip.classList.toggle('hidden', !eligible);
+    if (deskTip) deskTip.classList.toggle('hidden', !eligible || onbOpen);
 
     const mobTip = document.getElementById('hide-bar-tip');
     if (mobTip) {
       const ttsBar = document.getElementById('tts-player-bar');
       const resBar = document.getElementById('resume-bar');
-      const onbEl = document.getElementById('onboarding-strip');
       const blockedByDock =
         (ttsBar && !ttsBar.classList.contains('hidden')) ||
         (resBar && !resBar.classList.contains('hidden')) ||
-        (onbEl && !onbEl.classList.contains('hidden'));
+        onbOpen;
       const wasHidden = mobTip.classList.contains('hidden');
       const showMobTip = eligible && !blockedByDock;
       mobTip.classList.toggle('hidden', !showMobTip);
@@ -745,6 +754,7 @@
       sidebarEl.classList.remove('is-sliding-in');
       if (!next) {
         void sidebarEl.offsetWidth;
+        syncAllSegmentedThumbs(false);
         sidebarEl.classList.add('is-sliding-in');
       }
     }
@@ -866,7 +876,7 @@
     chipsWrap.innerHTML = filterHtml + restoreHtml;
   }
 
-  function syncControlsFromState() {
+  function syncControlsFromState(opts) {
     applyTheme(app.theme);
     const setChecked = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
     const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(v); };
@@ -1004,6 +1014,7 @@
     syncSidebarCollapsedState();
     syncVisibilityControls();
     renderActiveFilterChips();
+    syncAllSegmentedThumbs(!app.isInitializing && !(opts && opts.animateThumbs === false));
 
     const warnEl = document.getElementById('storage-warning');
     if (warnEl) warnEl.classList.toggle('hidden', app.storagePersistent);
@@ -1163,7 +1174,7 @@
     document.getElementById('bar-review').style.width = ((p.requiredReview / reqTotal) * 100).toFixed(1) + '%';
     const ringArc = document.getElementById('ring-mastered-arc');
     if (ringArc) {
-      const circ = 46.5;
+      const circ = 50.27;
       ringArc.setAttribute('stroke-dashoffset', (circ * (1 - Math.min(1, Math.max(0, ratio)))).toFixed(2));
     }
 
@@ -1457,32 +1468,47 @@
         ${(it.note && noteOpen) ? `<div class="lm-inline-note">${escapeHtml(it.note)}</div>` : ''}
 
         ${openSectionsCount > 0 ? `
-          <div class="lm-card-drawers">
-            ${dictOpen ? `
-              <div>
-                ${openSectionsCount > 1 ? '<div class="lm-drawer-sec-title">Словарный разбор</div>' : ''}
-                <ul class="lm-dict-list font-latin">
-                  ${it.dict.map(line => `<li>• ${escapeHtml(line)}</li>`).join('')}
-                </ul>
-              </div>` : ''}
-            ${rulesOpen ? `
-              <div>
-                ${openSectionsCount > 1 ? '<div class="lm-drawer-sec-title">Правила чтения</div>' : ''}
-                <div class="lm-rule-chips">
-                  ${it.rules.map(r => `<span class="lm-rule-chip">${escapeHtml(r)}</span>`).join('')}
-                </div>
-              </div>` : ''}
-            ${analogueOpen ? `
-              <div>
-                ${openSectionsCount > 1 ? '<div class="lm-drawer-sec-title">Русский аналог</div>' : ''}
-                <div style="font-style:italic;font-size:13.5px;color:var(--muted);">${escapeHtml(it.analogue)}</div>
-              </div>` : ''}
+          <div class="lm-accordion-wrap is-open" data-card-acc="${it.id}">
+            <div class="lm-accordion-inner">
+              <div class="lm-card-drawers">
+                ${dictOpen ? `
+                  <div>
+                    ${openSectionsCount > 1 ? '<div class="lm-drawer-sec-title">Словарный разбор</div>' : ''}
+                    <ul class="lm-dict-list font-latin">
+                      ${it.dict.map(line => `<li>• ${escapeHtml(line)}</li>`).join('')}
+                    </ul>
+                  </div>` : ''}
+                ${rulesOpen ? `
+                  <div>
+                    ${openSectionsCount > 1 ? '<div class="lm-drawer-sec-title">Правила чтения</div>' : ''}
+                    <div class="lm-rule-chips">
+                      ${it.rules.map(r => `<span class="lm-rule-chip">${escapeHtml(r)}</span>`).join('')}
+                    </div>
+                  </div>` : ''}
+                ${analogueOpen ? `
+                  <div>
+                    ${openSectionsCount > 1 ? '<div class="lm-drawer-sec-title">Русский аналог</div>' : ''}
+                    <div style="font-style:italic;font-size:13.5px;color:var(--muted);">${escapeHtml(it.analogue)}</div>
+                  </div>` : ''}
+              </div>
+            </div>
           </div>` : ''}
       </article>`;
   }
 
+  // Track active Learn card accordion close cleanups to prevent timer races & focus loss
+  const cardAccCloseCleanups = new Map();
+  function cancelCardAccClose(id) {
+    const fn = cardAccCloseCleanups.get(id);
+    if (fn) {
+      cardAccCloseCleanups.delete(id);
+      fn();
+    }
+  }
+
   // Surgical single-card DOM patch: ZERO rebuild of other cards, preserves keyboard focus & scroll! (LM-R1-02)
   function patchLearnCard(id, focusSelector) {
+    cancelCardAccClose(id);
     const existing = document.querySelector(`#learn-container article[data-item-id="${id}"]`);
     const it = APHORISMS.find(x => x.id === id);
     if (!existing || !it) return;
@@ -1630,6 +1656,7 @@
     const subBuilder = document.getElementById('sub-builder');
     subBuilder.classList.toggle('hidden', cardsActive);
     if (!cardsActive) subBuilder.setAttribute('aria-labelledby', tilesActive ? 'pmode-tiles' : 'pmode-type');
+    syncSegmentedThumb(document.getElementById('practice-subtabs'), !app.isInitializing);
     if (cardsActive) renderFlashcard();
     else renderBuilder();
   }
@@ -1685,7 +1712,7 @@
     if (eBtn) eBtn.setAttribute('aria-expanded', 'false');
   }
 
-  function syncFlashcardDrawers(item) {
+  function syncFlashcardDrawers(item, opts) {
     const showingLatin = (app.cardDir === 'rula' && app.cardFlipped) || (app.cardDir === 'laru' && !app.cardFlipped);
     const hasRules = !!(item && item.rules && item.rules.length && showingLatin);
     const dictChip = document.getElementById('fc-chip-dict');
@@ -1705,9 +1732,22 @@
       rulesChip.classList.toggle('is-open', rulesOpen);
       rulesChip.setAttribute('aria-expanded', String(rulesOpen));
     }
-    if (dictSec) dictSec.classList.toggle('hidden', !dictOpen);
-    if (rulesSec) rulesSec.classList.toggle('hidden', !rulesOpen);
-    if (panel) panel.classList.toggle('hidden', !(dictOpen || rulesOpen));
+    const anyOpen = dictOpen || rulesOpen;
+    const instantClose = !!(opts && opts.instant && !anyOpen);
+    if (anyOpen || instantClose) {
+      if (dictSec) dictSec.classList.toggle('hidden', !dictOpen);
+      if (rulesSec) rulesSec.classList.toggle('hidden', !rulesOpen);
+    }
+    if (panel) {
+      if (instantClose) panel.classList.add('is-instant');
+      panel.classList.toggle('is-open', anyOpen);
+      panel.setAttribute('aria-hidden', String(!anyOpen));
+      try { panel.inert = !anyOpen; } catch (e) {}
+      if (instantClose) {
+        void panel.offsetHeight;
+        panel.classList.remove('is-instant');
+      }
+    }
   }
 
   let cancelFcSwipe = () => {};
@@ -1770,6 +1810,13 @@
     if (app.cardIdx >= app.deck.length) app.cardIdx = 0;
     const item = app.deck[app.cardIdx];
     app.cardItemId = item.id;
+
+    const fcViewport = document.getElementById('fc-swipe-viewport');
+    if (fcViewport) {
+      const rem = app.deck.length - app.cardIdx;
+      fcViewport.classList.toggle('is-single-card', rem <= 1);
+      fcViewport.classList.toggle('is-two-cards', rem === 2);
+    }
 
     // Reset any lingering swipe transform
     const surf = document.getElementById('fc-surface');
@@ -1843,10 +1890,11 @@
       rulesEl.innerHTML = '';
     }
 
+    // Close drawers instantaneously BEFORE populating new card glossary (zero 220ms answer spoiler on card change!)
+    syncFlashcardDrawers(item, { instant: true });
     document.getElementById('fc-dict').innerHTML = item.dict.length
       ? item.dict.map(line => `<li>• ${escapeHtml(line)}</li>`).join('')
       : '<li style="color:var(--muted);">Словарные формы не указаны</li>';
-    syncFlashcardDrawers(item);
     if (renderOpts && renderOpts.animateFlip) {
       replayAnimClass(document.getElementById('fc-flip-zone'), 'is-flip-pulse');
     }
@@ -2118,7 +2166,7 @@
     btn.setAttribute('aria-pressed', String(st));
   }
 
-  function syncExamDrawers(item) {
+  function syncExamDrawers(item, opts) {
     const hasRules = !!(item && item.rules && item.rules.length);
     const hasNote = !!(item && item.note);
     const dChip = document.getElementById('exam-chip-dict');
@@ -2136,10 +2184,23 @@
     if (dChip) { dChip.classList.toggle('is-open', dOpen); dChip.setAttribute('aria-expanded', String(dOpen)); }
     if (rChip) { rChip.classList.toggle('hidden', !hasRules); rChip.classList.toggle('is-open', rOpen); rChip.setAttribute('aria-expanded', String(rOpen)); }
     if (nChip) { nChip.classList.toggle('hidden', !hasNote); nChip.classList.toggle('is-open', nOpen); nChip.setAttribute('aria-expanded', String(nOpen)); }
-    if (dSec) dSec.classList.toggle('hidden', !dOpen);
-    if (rSec) rSec.classList.toggle('hidden', !rOpen);
-    if (nSec) nSec.classList.toggle('hidden', !nOpen);
-    if (panel) panel.classList.toggle('hidden', !(dOpen || rOpen || nOpen));
+    const anyOpen = dOpen || rOpen || nOpen;
+    const instantClose = !!(opts && opts.instant && !anyOpen);
+    if (anyOpen || instantClose) {
+      if (dSec) dSec.classList.toggle('hidden', !dOpen);
+      if (rSec) rSec.classList.toggle('hidden', !rOpen);
+      if (nSec) nSec.classList.toggle('hidden', !nOpen);
+    }
+    if (panel) {
+      if (instantClose) panel.classList.add('is-instant');
+      panel.classList.toggle('is-open', anyOpen);
+      panel.setAttribute('aria-hidden', String(!anyOpen));
+      try { panel.inert = !anyOpen; } catch (e) {}
+      if (instantClose) {
+        void panel.offsetHeight;
+        panel.classList.remove('is-instant');
+      }
+    }
   }
 
   function updateExamPrompt(item) {
@@ -2262,6 +2323,13 @@
     app.examRevealed = false;
     app.examDrawer = { dict: false, rules: false, note: false };
 
+    const examViewport = document.getElementById('exam-swipe-viewport');
+    if (examViewport) {
+      const rem = app.deck.length - app.examIdx;
+      examViewport.classList.toggle('is-single-card', rem <= 1);
+      examViewport.classList.toggle('is-two-cards', rem === 2);
+    }
+
     const surf = document.getElementById('exam-surface');
     if (surf) {
       surf.style.transform = '';
@@ -2302,7 +2370,7 @@
     document.getElementById('exam-hint-dict-out').classList.add('hidden');
     document.getElementById('exam-reveal-wrap').classList.remove('hidden');
     document.getElementById('exam-answer-wrap').classList.add('hidden');
-    syncExamDrawers(item);
+    syncExamDrawers(item, { instant: true });
     if (app.timerSec > 0) startExamTimer();
   }
 
@@ -2312,6 +2380,13 @@
     if (!toastActionHandler) hideToast();
     app.examRevealed = true;
     const item = app.deck[app.examIdx];
+
+    const examViewport = document.getElementById('exam-swipe-viewport');
+    if (examViewport) {
+      const rem = app.deck.length - app.examIdx;
+      examViewport.classList.toggle('is-single-card', rem <= 1);
+      examViewport.classList.toggle('is-two-cards', rem === 2);
+    }
 
     const surf = document.getElementById('exam-surface');
     if (surf) surf.classList.add('is-revealed');
@@ -2949,19 +3024,18 @@
     const activeBtn = nav.querySelector('.lm-nav-tab.is-active');
     if (!activeBtn) return;
     const w = activeBtn.offsetWidth;
-    const h = activeBtn.offsetHeight;
-    if (w <= 0 || h <= 0) return;
-    const x = activeBtn.offsetLeft;
-    const y = activeBtn.offsetTop;
+    if (w <= 0) return;
+    const inset = Math.min(8, Math.round(w * 0.1));
+    const barW = Math.max(16, w - inset * 2);
+    const x = activeBtn.offsetLeft + inset;
     const useAnim = !!animate && navIndicatorReady && !isReducedMotion();
     if (!useAnim) {
       ind.classList.add('is-instant');
     } else {
       ind.classList.remove('is-instant');
     }
-    ind.style.width = `${w}px`;
-    ind.style.height = `${h}px`;
-    ind.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    ind.style.width = `${barW}px`;
+    ind.style.transform = `translate3d(${x}px, 0, 0)`;
     nav.classList.add('has-indicator');
     if (!useAnim) {
       // Force synchronous layout flush so instant repositioning never animates on same-frame paint
@@ -2977,6 +3051,58 @@
     } else if (!navIndicatorReady) {
       navIndicatorReady = true;
     }
+  }
+
+  // Fluid sliding thumb for segmented controls (21st.dev @micka_design/tabs-base)
+  const segReadySet = new WeakSet();
+  const segLastBtnMap = new WeakMap();
+  const segRafMap = new WeakMap();
+  function syncSegmentedThumb(container, animate) {
+    if (!container) return;
+    const thumb = container.querySelector(':scope > .lm-seg-thumb');
+    const activeBtn = container.querySelector(':scope > button.is-active');
+    if (!thumb || !activeBtn) return;
+    const w = activeBtn.offsetWidth;
+    const h = activeBtn.offsetHeight;
+    if (w <= 0 || h <= 0) {
+      // Hidden container: clear ready flag so next appearance positions instantaneously without stale glide
+      segReadySet.delete(container);
+      segLastBtnMap.delete(container);
+      return;
+    }
+    const x = activeBtn.offsetLeft;
+    const y = activeBtn.offsetTop;
+    const wasReady = segReadySet.has(container);
+    const prevBtn = segLastBtnMap.get(container);
+    const changedSelection = !!(prevBtn && prevBtn !== activeBtn);
+    const useAnim = !!animate && wasReady && changedSelection && !isReducedMotion();
+    segLastBtnMap.set(container, activeBtn);
+    if (!useAnim) thumb.classList.add('is-instant');
+    else thumb.classList.remove('is-instant');
+    thumb.style.width = `${w}px`;
+    thumb.style.height = `${h}px`;
+    thumb.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    container.classList.add('has-thumb');
+    if (!useAnim) {
+      void thumb.offsetWidth;
+      segReadySet.add(container);
+      const prevRaf = segRafMap.get(container);
+      if (prevRaf) cancelAnimationFrame(prevRaf);
+      const rafId = requestAnimationFrame(() => {
+        const rafId2 = requestAnimationFrame(() => {
+          segRafMap.delete(container);
+          thumb.classList.remove('is-instant');
+        });
+        segRafMap.set(container, rafId2);
+      });
+      segRafMap.set(container, rafId);
+    } else if (!wasReady) {
+      segReadySet.add(container);
+    }
+  }
+
+  function syncAllSegmentedThumbs(animate) {
+    document.querySelectorAll('.lm-seg-sliding').forEach(el => syncSegmentedThumb(el, animate));
   }
 
   function setTab(newTab, persist) {
@@ -3027,7 +3153,7 @@
     if (bottomBar) bottomBar.classList.toggle('hidden', !showBottomBar);
     document.body.classList.toggle('has-bottom-bar', showBottomBar);
 
-    syncControlsFromState();
+    syncControlsFromState({ animateThumbs: false });
     syncSectionTips();
     updateFollowPill();
     if (showFilters) rebuildDeck({ preservePosition: true });
@@ -3651,10 +3777,75 @@
     if (drawerBtn) {
       const [kind, idStr] = drawerBtn.dataset.toggleDrawer.split(':');
       const id = Number(idStr);
+      cancelCardAccClose(id);
+      const it = APHORISMS.find(x => x.id === id);
       const curOpen = isCardDrawerOpen(id, kind);
+      const hadAnyOpen = it ? (
+        (it.dict.length > 0 && isCardDrawerOpen(id, 'dict')) ||
+        (it.rules.length > 0 && !(app.learnHideLatin && !app.learnRevealedIds[id]) && isCardDrawerOpen(id, 'rules')) ||
+        (!!it.analogue && !(app.learnHideRu && !app.learnRevealedRuIds[id]) && isCardDrawerOpen(id, 'analogue'))
+      ) : false;
       if (!app.openCardDrawers[id]) app.openCardDrawers[id] = {};
       app.openCardDrawers[id][kind] = !curOpen;
-      patchLearnCard(id, `[data-toggle-drawer="${kind}:${id}"]`);
+      const hasAnyOpenNow = it ? (
+        (it.dict.length > 0 && isCardDrawerOpen(id, 'dict')) ||
+        (it.rules.length > 0 && !(app.learnHideLatin && !app.learnRevealedIds[id]) && isCardDrawerOpen(id, 'rules')) ||
+        (!!it.analogue && !(app.learnHideRu && !app.learnRevealedRuIds[id]) && isCardDrawerOpen(id, 'analogue'))
+      ) : false;
+
+      if (!hadAnyOpen && hasAnyOpenNow && !isReducedMotion()) {
+        patchLearnCard(id, `[data-toggle-drawer="${kind}:${id}"]`);
+        const acc = document.querySelector(`#learn-container article[data-item-id="${id}"] [data-card-acc="${id}"]`);
+        if (acc) {
+          acc.classList.remove('is-open');
+          void acc.offsetHeight;
+          acc.classList.add('is-open');
+        }
+      } else if (hadAnyOpen && !hasAnyOpenNow && !isReducedMotion()) {
+        const card = document.querySelector(`#learn-container article[data-item-id="${id}"]`);
+        const acc = card && card.querySelector(`[data-card-acc="${id}"]`);
+        if (acc) {
+          drawerBtn.classList.remove('is-open');
+          drawerBtn.setAttribute('aria-expanded', 'false');
+          acc.setAttribute('aria-hidden', 'true');
+          try { acc.inert = true; } catch (err) {}
+          acc.classList.remove('is-open');
+          let cleaned = false;
+          const cleanup = () => {
+            if (cleaned) return;
+            cleaned = true;
+            acc.removeEventListener('transitionend', onEnd);
+            acc.removeEventListener('transitioncancel', onCancel);
+            clearTimeout(closeTimer);
+            if (cardAccCloseCleanups.get(id) === cleanup) cardAccCloseCleanups.delete(id);
+          };
+          const finishClose = () => {
+            if (cleaned) return;
+            cleanup();
+            if (!acc.isConnected || app.tab !== 'learn') return;
+            const stillClosed = !(
+              (it && it.dict.length > 0 && isCardDrawerOpen(id, 'dict')) ||
+              (it && it.rules.length > 0 && !(app.learnHideLatin && !app.learnRevealedIds[id]) && isCardDrawerOpen(id, 'rules')) ||
+              (it && !!it.analogue && !(app.learnHideRu && !app.learnRevealedRuIds[id]) && isCardDrawerOpen(id, 'analogue'))
+            );
+            if (stillClosed) patchLearnCard(id, document.activeElement === drawerBtn ? `[data-toggle-drawer="${kind}:${id}"]` : null);
+          };
+          const onEnd = (ev) => {
+            if (ev.target === acc && ev.propertyName === 'grid-template-rows') finishClose();
+          };
+          const onCancel = (ev) => {
+            if (ev.target === acc) finishClose();
+          };
+          const closeTimer = setTimeout(finishClose, 280);
+          acc.addEventListener('transitionend', onEnd);
+          acc.addEventListener('transitioncancel', onCancel);
+          cardAccCloseCleanups.set(id, cleanup);
+        } else {
+          patchLearnCard(id, `[data-toggle-drawer="${kind}:${id}"]`);
+        }
+      } else {
+        patchLearnCard(id, `[data-toggle-drawer="${kind}:${id}"]`);
+      }
       return;
     }
   });
@@ -5607,13 +5798,14 @@
     renderActiveFilterChips();
     if (app.tab === 'phonetics') renderPhonetics();
     syncNavIndicator(false);
+    syncAllSegmentedThumbs(false);
   }
 
   function setLanguage(nextLang) {
     app.lang = nextLang === 'en' ? 'en' : 'ru';
     saveState();
     applyLanguageAndTranscription();
-    syncControlsFromState();
+    syncControlsFromState({ animateThumbs: false });
     renderCurrentTab();
     syncHeaderHeightVar();
     showToast(app.lang === 'en' ? 'Interface switched to English' : 'Интерфейс переключён на русский');
@@ -5650,18 +5842,26 @@
   const enTrBtn = document.getElementById('btn-en-toggle-tr');
   if (enTrBtn) enTrBtn.addEventListener('click', () => setShowRuTranscription(!app.showRuTranscription));
 
-  // Keep sliding active-tab indicator accurately aligned on viewport/font changes
+  // Keep sliding active-tab & segmented-control indicators accurately aligned on viewport/font changes
   const primaryNavEl = document.getElementById('primary-nav') || document.querySelector('.lm-nav');
-  if (primaryNavEl && typeof ResizeObserver === 'function') {
-    const navRo = new ResizeObserver(() => syncNavIndicator(false));
-    navRo.observe(primaryNavEl);
+  if (typeof ResizeObserver === 'function') {
+    const indicatorRo = new ResizeObserver(() => {
+      syncNavIndicator(false);
+      syncAllSegmentedThumbs(false);
+    });
+    if (primaryNavEl) indicatorRo.observe(primaryNavEl);
+    document.querySelectorAll('.lm-seg-sliding').forEach(el => indicatorRo.observe(el));
   }
   window.addEventListener('resize', () => {
     syncNavIndicator(false);
+    syncAllSegmentedThumbs(false);
     syncHideBarTip();
   }, { passive: true });
   if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => syncNavIndicator(false)).catch(() => {});
+    document.fonts.ready.then(() => {
+      syncNavIndicator(false);
+      syncAllSegmentedThumbs(false);
+    }).catch(() => {});
   }
 
   // --- Boot ---
@@ -5679,6 +5879,7 @@
   requestAnimationFrame(() => {
     syncHeaderHeightVar();
     syncNavIndicator(false);
+    syncAllSegmentedThumbs(false);
     app.isInitializing = false;
   });
 })();

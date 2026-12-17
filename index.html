@@ -107,16 +107,16 @@
 
         <div class="lm-top-actions">
           <button id="btn-open-stats" type="button" class="lm-stat-btn" aria-label="Открыть статистику изучения" title="Статистика изучения">
-            <svg class="lm-stat-ring" viewBox="0 0 20 20" aria-hidden="true">
-              <circle cx="10" cy="10" r="7.4" fill="none" stroke="var(--border)" stroke-width="2.2"/>
-              <circle id="ring-mastered-arc" cx="10" cy="10" r="7.4" fill="none" stroke="var(--ok)" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="46.5" stroke-dashoffset="46.5"/>
+            <svg class="lm-stat-ring" viewBox="0 0 22 22" aria-hidden="true">
+              <circle class="lm-stat-ring-track" cx="11" cy="11" r="8" fill="none" stroke="var(--border)" stroke-width="2.4"/>
+              <circle id="ring-mastered-arc" cx="11" cy="11" r="8" fill="none" stroke="var(--ok)" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="50.27" stroke-dashoffset="50.27"/>
             </svg>
             <span class="lm-stat-main"><strong id="stat-mastered">0</strong><span class="lm-stat-muted">/216</span></span>
             <span class="lm-stat-sems"><span class="lm-stat-mid" aria-hidden="true">·</span><span><span class="lm-stat-muted">I: </span><strong id="stat-sem1">0</strong><span class="lm-stat-muted">/100</span></span><span class="lm-stat-mid" aria-hidden="true">·</span><span><span class="lm-stat-muted">II: </span><strong id="stat-sem2">0</strong><span class="lm-stat-muted">/116</span></span></span>
           </button>
           <span class="lm-hdr-vsep" aria-hidden="true"></span>
           <button id="btn-toggle-lang" type="button" class="lm-hdr-ghost lm-lang-btn" aria-label="Switch interface language (RU / EN)" title="Русский / English">RU</button>
-          <button id="btn-toggle-theme" type="button" class="lm-hdr-ghost" aria-pressed="false" aria-label="Переключить тему оформления" title="Светлая / тёмная тема"></button>
+          <button id="btn-toggle-theme" type="button" class="lm-hdr-ghost lm-theme-btn" aria-pressed="false" aria-label="Переключить тему оформления" title="Светлая / тёмная тема"></button>
           <button id="btn-open-settings" type="button" class="lm-hdr-ghost" aria-label="Настройки и резервная копия" title="Настройки и перенос прогресса">
             <span id="ico-settings-slot" class="lm-ico-slot" aria-hidden="true"></span>
             <span class="lm-hdr-settings-lbl">Настройки</span>
@@ -168,8 +168,9 @@
           </button>
         </div>
 
-        <!-- Row 1: Balanced 3-segment Semester Selector -->
-        <div class="lm-sem-grid" id="semester-pills" role="group" aria-label="Семестр">
+        <!-- Row 1: Balanced 3-segment Semester Selector with fluid sliding thumb -->
+        <div class="lm-sem-grid lm-seg-sliding" id="semester-pills" role="group" aria-label="Семестр">
+          <span class="lm-seg-thumb" aria-hidden="true"></span>
           <button type="button" data-sem="all" class="lm-sem-btn is-active" aria-pressed="true">Все (216)</button>
           <button type="button" data-sem="sem1" class="lm-sem-btn" aria-pressed="false">I (1–100)</button>
           <button type="button" data-sem="sem2" class="lm-sem-btn" aria-pressed="false">II (101–216)</button>
@@ -239,13 +240,25 @@
               <button id="btn-desk-hide-tip-ok" type="button" class="lm-desk-tip-btn">Понятно</button>
             </div>
             <div class="lm-hide-pill-col">
-              <button type="button" id="desk-hide-latin" class="lm-hide-toggle" aria-pressed="false">
-                <span style="display:inline-flex;align-items:center;gap:7px;"><span class="lm-ht-ico"></span><span>Латынь</span></span>
-                <span class="lm-state-pill">Видна</span>
+              <button type="button" id="desk-hide-latin" class="lm-hide-toggle" role="switch" aria-checked="false">
+                <span class="lm-hide-toggle-left">
+                  <span class="lm-ht-ico" aria-hidden="true"></span>
+                  <span class="lm-ht-lbl">Скрыть латынь</span>
+                </span>
+                <span class="lm-hide-toggle-right">
+                  <span class="lm-state-pill hidden"></span>
+                  <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
+                </span>
               </button>
-              <button type="button" id="desk-hide-ru" class="lm-hide-toggle" aria-pressed="false">
-                <span style="display:inline-flex;align-items:center;gap:7px;"><span class="lm-ht-ico"></span><span>Перевод</span></span>
-                <span class="lm-state-pill">Виден</span>
+              <button type="button" id="desk-hide-ru" class="lm-hide-toggle" role="switch" aria-checked="false">
+                <span class="lm-hide-toggle-left">
+                  <span class="lm-ht-ico" aria-hidden="true"></span>
+                  <span class="lm-ht-lbl">Скрыть перевод</span>
+                </span>
+                <span class="lm-hide-toggle-right">
+                  <span class="lm-state-pill hidden"></span>
+                  <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
+                </span>
               </button>
               <button type="button" id="desk-reset-peeks" class="hidden lm-btn lm-btn-surface" style="width:100%;">Скрыть открытые</button>
             </div>
@@ -361,7 +374,8 @@
         <!-- TAB 2: ТРЕНАЖЁР (PRACTICE)                 -->
         <!-- ========================================== -->
         <section id="view-practice" class="hidden" aria-label="Тренажёр запоминания">
-          <div class="lm-subtabs" role="tablist" aria-label="Режим тренажёра">
+          <div class="lm-subtabs lm-seg-sliding" id="practice-subtabs" role="tablist" aria-label="Режим тренажёра">
+            <span class="lm-seg-thumb" aria-hidden="true"></span>
             <button id="pmode-cards" type="button" class="lm-subtab is-active" role="tab" aria-selected="true" aria-controls="sub-cards">Карточки</button>
             <button id="pmode-tiles" type="button" class="lm-subtab" role="tab" aria-selected="false" aria-controls="sub-builder">Собрать</button>
             <button id="pmode-type" type="button" class="lm-subtab" role="tab" aria-selected="false" aria-controls="sub-builder">Написать</button>
@@ -406,8 +420,10 @@
               </div>
 
               <div class="lm-stage-body">
-                <!-- Swipeable focused flashcard (zero nested-interactive: audio buttons live in sibling header!) -->
-                <div class="lm-swipe-viewport">
+                <!-- Swipeable focused flashcard deck with subtle physical stack depth -->
+                <div id="fc-swipe-viewport" class="lm-swipe-viewport lm-has-deck">
+                  <span class="lm-deck-layer lm-deck-layer-2" aria-hidden="true"></span>
+                  <span class="lm-deck-layer lm-deck-layer-1" aria-hidden="true"></span>
                   <div id="fc-surface" class="lm-flash-surface">
                     <div id="fc-swipe-left-badge" class="lm-swipe-stamp is-left" aria-hidden="true">На повтор</div>
                     <div id="fc-swipe-right-badge" class="lm-swipe-stamp is-right" aria-hidden="true">Выучил</div>
@@ -457,15 +473,19 @@
                   </button>
                 </div>
 
-                <!-- Quiet expandable disclosure panel (matches Learn cards!) -->
-                <div id="fc-drawer-panel" class="hidden lm-card-drawers">
-                  <div id="fc-rules-sec" class="hidden">
-                    <div class="lm-drawer-sec-title">Правила чтения</div>
-                    <div id="fc-rules" class="lm-rule-chips"></div>
-                  </div>
-                  <div id="fc-dict-sec" class="hidden">
-                    <div class="lm-drawer-sec-title">Словарный разбор</div>
-                    <ul id="fc-dict" class="lm-dict-list font-latin"></ul>
+                <!-- Smooth CSS-grid animated disclosure panel (matches Learn cards!) -->
+                <div id="fc-drawer-panel" class="lm-accordion-wrap" aria-hidden="true" inert>
+                  <div class="lm-accordion-inner">
+                    <div class="lm-card-drawers">
+                      <div id="fc-rules-sec" class="hidden">
+                        <div class="lm-drawer-sec-title">Правила чтения</div>
+                        <div id="fc-rules" class="lm-rule-chips"></div>
+                      </div>
+                      <div id="fc-dict-sec" class="hidden">
+                        <div class="lm-drawer-sec-title">Словарный разбор</div>
+                        <ul id="fc-dict" class="lm-dict-list font-latin"></ul>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -623,7 +643,9 @@
 
             <div class="lm-stage-body">
               <!-- Focused Exam Card Surface (Swipeable left=Не помню / right=Выучил after reveal!) -->
-              <div class="lm-swipe-viewport">
+              <div id="exam-swipe-viewport" class="lm-swipe-viewport lm-has-deck">
+                <span class="lm-deck-layer lm-deck-layer-2" aria-hidden="true"></span>
+                <span class="lm-deck-layer lm-deck-layer-1" aria-hidden="true"></span>
                 <div id="exam-surface" class="lm-exam-surface">
                   <div id="exam-swipe-left-badge" class="lm-swipe-stamp is-left" aria-hidden="true">Не помню</div>
                   <div id="exam-swipe-right-badge" class="lm-swipe-stamp is-right" aria-hidden="true">Выучил</div>
@@ -722,16 +744,20 @@
                   </button>
                 </div>
 
-                <div id="exam-drawer-panel" class="hidden lm-card-drawers">
-                  <div id="exam-rules-sec" class="hidden">
-                    <div class="lm-drawer-sec-title">Правила чтения</div>
-                    <div id="exam-rules" class="lm-rule-chips"></div>
+                <div id="exam-drawer-panel" class="lm-accordion-wrap" aria-hidden="true" inert>
+                  <div class="lm-accordion-inner">
+                    <div class="lm-card-drawers">
+                      <div id="exam-rules-sec" class="hidden">
+                        <div class="lm-drawer-sec-title">Правила чтения</div>
+                        <div id="exam-rules" class="lm-rule-chips"></div>
+                      </div>
+                      <div id="exam-dict-sec" class="hidden">
+                        <div class="lm-drawer-sec-title">Словарный разбор</div>
+                        <ul id="exam-dict" class="lm-dict-list font-latin"></ul>
+                      </div>
+                      <div id="exam-note" class="hidden lm-inline-note" style="margin-top:0;"></div>
+                    </div>
                   </div>
-                  <div id="exam-dict-sec" class="hidden">
-                    <div class="lm-drawer-sec-title">Словарный разбор</div>
-                    <ul id="exam-dict" class="lm-dict-list font-latin"></ul>
-                  </div>
-                  <div id="exam-note" class="hidden lm-inline-note" style="margin-top:0;"></div>
                 </div>
               </div>
 
@@ -827,7 +853,8 @@
 
             <!-- Row 2: Text display mode + compact stress/singing-accents popover (inline on >=1024px) -->
             <div class="lm-gaud-mode-row">
-              <div class="lm-gaud-mode-grid" id="gaud-mode-pills" role="group" aria-label="Режим отображения текста">
+              <div class="lm-gaud-mode-grid lm-seg-sliding" id="gaud-mode-pills" role="group" aria-label="Режим отображения текста">
+                <span class="lm-seg-thumb" aria-hidden="true"></span>
                 <button type="button" data-gaud-mode="read" class="lm-seg is-active" aria-pressed="true">Весь текст</button>
                 <button type="button" data-gaud-mode="hide-ru" class="lm-seg" aria-pressed="false">Без перевода</button>
                 <button type="button" data-gaud-mode="train-la" class="lm-seg" aria-pressed="false">Без латыни</button>
