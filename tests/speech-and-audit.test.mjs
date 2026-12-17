@@ -908,3 +908,54 @@ test('Reworked 25-lesson Semesters 1–2 Course Pedagogy DAG, diagnostic feedbac
   assert.deepEqual(san.courseErrors, { 'krc-03': true, 'prx-06': true });
   assert.equal(san.swipeHintDismissed, true);
 });
+
+test('Round 19: Adaptive Settings sheet, WAI-ARIA switches, isolated nav spring indicator & reduced motion', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'css', 'design-system.css'), 'utf8');
+  const appJs = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+  const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+
+  // 1. All 3 modals use Adaptive Sheet architecture with drag grabber & ghost close button
+  for (const id of ['stats-modal', 'settings-modal', 'feedback-modal']) {
+    const idx = html.indexOf(`id="${id}"`);
+    assert.ok(idx !== -1, `Missing modal ${id}`);
+    const chunk = html.slice(idx, idx + 700);
+    assert.match(chunk, /lm-sheet/, `${id} must use .lm-sheet adaptive sheet`);
+    assert.match(chunk, /data-sheet-grabber/, `${id} must include mobile drag grabber`);
+    assert.match(chunk, /lm-sheet-close-btn/, `${id} must use ghost close button`);
+  }
+
+  // 2. Zero raw unstyled checkboxes left in index.html — every checkbox carries role="switch" + lm-switch-input
+  const checkboxes = [...html.matchAll(/<input\b[^>]*type="checkbox"[^>]*>/g)].map(m => m[0]);
+  assert.ok(checkboxes.length >= 12, 'Expected Settings + Sidebar + Exam + Gaudeamus switches');
+  for (const tag of checkboxes) {
+    assert.match(tag, /role="switch"/, `Checkbox must expose role="switch": ${tag}`);
+    assert.match(tag, /lm-switch-input/, `Checkbox must use custom switch styling: ${tag}`);
+  }
+
+  // 3. Settings segmented controls: 4-step audio rate radiogroup (zero dangling label-for), sliding language, sliding theme
+  assert.match(html, /id="set-audio-rate-seg"[^>]*lm-seg-sliding/);
+  assert.ok(!/<label[^>]*for="set-audio-rate"/.test(html), 'Speech rate title must not reference aria-hidden select');
+  for (const r of ['0.72', '0.9', '1', '1.1']) {
+    assert.match(html, new RegExp(`data-rate="${r.replace('.', '\\.')}"`));
+  }
+  assert.match(html, /id="set-lang-seg"[^>]*lm-seg-sliding/);
+  assert.match(html, /id="set-theme-seg"[^>]*lm-seg-sliding/);
+  assert.match(html, /id="set-theme-light"/);
+  assert.match(html, /id="set-theme-dark"/);
+
+  // 4. Top-nav spring pill + hover glide + isolated ResizeObserver + Android dvh fallback order + Dark course switch WCAG contrast
+  assert.match(html, /id="nav-hover-indicator"/);
+  assert.match(appJs, /navAnimatingUntil/);
+  assert.match(appJs, /const navRo = new ResizeObserver/);
+  assert.match(appJs, /const segRo = new ResizeObserver/);
+  assert.match(appJs, /function bindSheetDragDismiss/);
+  assert.match(appJs, /lostpointercapture/);
+  assert.match(appJs, /window\.lmSyncSegThumb\s*=/);
+  assert.match(css, /--ease-spring:/);
+  assert.match(css, /\.lm-nav-indicator::after/);
+  assert.match(css, /max-height:\s*90vh;\s*max-height:\s*90dvh;/);
+  assert.match(css, /\[data-theme="dark"\]\s*\.lm-course-sem-btn\.is-active\s*\{[\s\S]*color:\s*#FFFFFF;/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.lm-sheet/);
+  assert.match(swJs, /lingua-medica-v19/);
+});

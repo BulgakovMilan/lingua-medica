@@ -241,43 +241,209 @@
     });
   }
 
-  // --- Accessible Modal Manager (inert + focus trap + focus return — LM-R1-07) ---
+  // --- Accessible Adaptive Sheet / Modal Manager (animated enter/exit, scroll lock, inert, focus trap, mobile drag-to-dismiss — @adit-firdaus/sheet #43698) ---
   let activeModalEl = null;
   let modalReturnFocusEl = null;
+  const modalCloseTimers = new WeakMap();
+
+  function lockBodyScroll(lock) {
+    if (lock) {
+      if (document.documentElement.dataset.scrollLocked === '1') return;
+      const sbw = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+      document.documentElement.dataset.scrollLocked = '1';
+      document.documentElement.style.overflow = 'hidden';
+      if (sbw > 0) document.body.style.paddingRight = `${sbw}px`;
+    } else {
+      delete document.documentElement.dataset.scrollLocked;
+      document.documentElement.style.overflow = '';
+      document.body.style.paddingRight = '';
+    }
+  }
 
   function getFocusableIn(container) {
     return Array.from(container.querySelectorAll(
       'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-    )).filter(el => el.offsetParent !== null);
+    )).filter(el => el.offsetParent !== null && !el.classList.contains('sr-only'));
   }
 
   function openModal(modalEl, triggerEl) {
     if (!modalEl) return;
+    if (activeModalEl && activeModalEl !== modalEl) {
+      closeModal(activeModalEl, { instant: true });
+    }
+    const prevTimer = modalCloseTimers.get(modalEl);
+    if (prevTimer) {
+      clearTimeout(prevTimer);
+      modalCloseTimers.delete(modalEl);
+    }
     modalReturnFocusEl = triggerEl || document.activeElement;
     activeModalEl = modalEl;
-    modalEl.classList.remove('hidden');
+    lockBodyScroll(true);
+
+    const sheet = modalEl.querySelector('.lm-sheet');
+    if (sheet) {
+      sheet.classList.remove('is-dragging');
+      sheet.style.transform = '';
+    }
+    if (modalEl.id === 'settings-modal') {
+      const dc = document.getElementById('reset-double-check');
+      const rr = document.getElementById('reset-confirm-row');
+      if (dc) dc.classList.add('hidden');
+      if (rr) rr.classList.remove('hidden');
+    }
+    modalEl.style.opacity = '';
+    modalEl.classList.remove('hidden', 'is-closing');
+    // Synchronous flush so CSS transition animates smoothly from closed -> open
+    void modalEl.offsetWidth;
+    modalEl.classList.add('is-open');
     setBackgroundInert(true);
+
+    // Position sliding segmented controls inside the newly visible sheet instantaneously
+    modalEl.querySelectorAll('.lm-seg-sliding').forEach(el => syncSegmentedThumb(el, false));
+    requestAnimationFrame(() => {
+      modalEl.querySelectorAll('.lm-seg-sliding').forEach(el => syncSegmentedThumb(el, false));
+    });
+
     const focusables = getFocusableIn(modalEl);
-    if (focusables.length) focusables[0].focus();
+    if (focusables.length) {
+      try { focusables[0].focus({ preventScroll: true }); } catch (e) { focusables[0].focus(); }
+    }
   }
 
-  function closeModal(modalEl) {
+  function closeModal(modalEl, opts) {
     const target = modalEl || activeModalEl;
-    if (!target) return;
-    target.classList.add('hidden');
-    if (target.id === 'settings-modal') {
-      document.getElementById('reset-double-check').classList.add('hidden');
-      document.getElementById('reset-confirm-row').classList.remove('hidden');
+    if (!target || target.classList.contains('hidden')) return;
+    const prevTimer = modalCloseTimers.get(target);
+    if (prevTimer) {
+      clearTimeout(prevTimer);
+      modalCloseTimers.delete(target);
     }
-    if (activeModalEl === target) {
+    const sheet = target.querySelector('.lm-sheet');
+    if (sheet) {
+      sheet.classList.remove('is-dragging');
+      sheet.style.transform = '';
+    }
+    target.style.opacity = '';
+
+    const wasActive = activeModalEl === target;
+    const returnEl = wasActive ? modalReturnFocusEl : null;
+    if (wasActive) {
       activeModalEl = null;
-      setBackgroundInert(false);
-      if (modalReturnFocusEl && typeof modalReturnFocusEl.focus === 'function' && document.contains(modalReturnFocusEl)) {
-        try { modalReturnFocusEl.focus(); } catch (e) {}
-      }
       modalReturnFocusEl = null;
+      setBackgroundInert(false);
+    }
+
+    const finalize = () => {
+      modalCloseTimers.delete(target);
+      target.classList.add('hidden');
+      target.classList.remove('is-open', 'is-closing');
+      if (target.id === 'settings-modal') {
+        const dc = document.getElementById('reset-double-check');
+        const rr = document.getElementById('reset-confirm-row');
+        if (dc) dc.classList.add('hidden');
+        if (rr) rr.classList.remove('hidden');
+      }
+      if (!activeModalEl) lockBodyScroll(false);
+    };
+
+    const instant = !!(opts && opts.instant) || isReducedMotion();
+    if (instant) {
+      finalize();
+    } else {
+      target.classList.remove('is-open');
+      target.classList.add('is-closing');
+      const timer = setTimeout(finalize, 200);
+      modalCloseTimers.set(target, timer);
+    }
+
+    if (returnEl && typeof returnEl.focus === 'function' && document.contains(returnEl)) {
+      try { returnEl.focus({ preventScroll: true }); } catch (e) {}
     }
   }
+
+  // Mobile bottom-sheet drag-to-dismiss with rubber-band upward clamp & flick projection (@adit-firdaus/sheet #43698)
+  function bindSheetDragDismiss(modalEl) {
+    if (!modalEl) return;
+    const sheet = modalEl.querySelector('.lm-sheet');
+    const handles = modalEl.querySelectorAll('[data-sheet-grabber], .lm-modal-head');
+    if (!sheet || !handles.length) return;
+    let dragging = false;
+    let pointerId = null;
+    let startY = 0;
+    let lastY = 0;
+    let lastT = 0;
+    let vy = 0;
+    let sheetH = 400;
+
+    const onStart = (clientY, pid) => {
+      if (window.innerWidth >= 640 || isReducedMotion() || activeModalEl !== modalEl) return false;
+      dragging = true;
+      pointerId = pid;
+      startY = lastY = clientY;
+      lastT = performance.now();
+      vy = 0;
+      sheetH = Math.max(220, sheet.offsetHeight || 400);
+      sheet.classList.add('is-dragging');
+      return true;
+    };
+    const onMove = (clientY) => {
+      if (!dragging) return;
+      const now = performance.now();
+      const dt = Math.max(4, now - lastT);
+      vy = (clientY - lastY) / dt;
+      lastY = clientY;
+      lastT = now;
+      const dy = clientY - startY;
+      const clamped = dy < 0 ? dy * 0.16 : dy;
+      sheet.style.transform = `translate3d(0, ${clamped.toFixed(1)}px, 0)`;
+      if (clamped > 0) {
+        modalEl.style.opacity = String(Math.max(0.25, 1 - clamped / (sheetH * 1.4)));
+      } else {
+        modalEl.style.opacity = '';
+      }
+    };
+    const onEnd = (cancelled) => {
+      if (!dragging) return;
+      dragging = false;
+      pointerId = null;
+      const dy = lastY - startY;
+      sheet.classList.remove('is-dragging');
+      modalEl.style.opacity = '';
+      const projected = dy + Math.max(0, vy) * 140;
+      if (!cancelled && (projected > sheetH * 0.30 || vy > 0.45)) {
+        closeModal(modalEl);
+      } else {
+        sheet.style.transform = '';
+      }
+    };
+
+    handles.forEach(handle => {
+      handle.addEventListener('pointerdown', e => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (e.target && e.target.closest('button, a, input, select')) return;
+        if (onStart(e.clientY, e.pointerId)) {
+          try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+      });
+      handle.addEventListener('pointermove', e => {
+        if (dragging && e.pointerId === pointerId) onMove(e.clientY);
+      });
+      handle.addEventListener('pointerup', e => {
+        if (dragging && e.pointerId === pointerId) onEnd(false);
+      });
+      handle.addEventListener('pointercancel', e => {
+        if (dragging && e.pointerId === pointerId) onEnd(true);
+      });
+      handle.addEventListener('lostpointercapture', () => {
+        if (dragging) onEnd(true);
+      });
+    });
+    window.addEventListener('blur', () => { if (dragging) onEnd(true); });
+    window.addEventListener('resize', () => { if (dragging && window.innerWidth >= 640) onEnd(true); }, { passive: true });
+  }
+  ['stats-modal', 'settings-modal', 'feedback-modal'].forEach(id => {
+    bindSheetDragDismiss(document.getElementById(id));
+  });
 
   // --- Unified Audio Controller ---
   const speechCtrl = LatinSpeech.createController({
@@ -599,7 +765,46 @@
   }
 
   // --- Theme & Control Synchronization ---
-  function applyTheme(theme) {
+  function syncSettingsThemeUI(animate) {
+    const lightBtn = document.getElementById('set-theme-light');
+    const darkBtn = document.getElementById('set-theme-dark');
+    const isDark = app.theme === 'dark';
+    if (lightBtn) {
+      lightBtn.classList.toggle('is-active', !isDark);
+      lightBtn.setAttribute('aria-pressed', String(!isDark));
+    }
+    if (darkBtn) {
+      darkBtn.classList.toggle('is-active', isDark);
+      darkBtn.setAttribute('aria-pressed', String(isDark));
+    }
+    const seg = document.getElementById('set-theme-seg');
+    if (seg) syncSegmentedThumb(seg, !!animate);
+  }
+
+  function syncSettingsAudioRateUI(animate) {
+    const rateStr = String(app.audioRate);
+    const sel = document.getElementById('set-audio-rate');
+    if (sel) sel.value = rateStr;
+    const seg = document.getElementById('set-audio-rate-seg');
+    if (seg) {
+      seg.querySelectorAll('[data-rate]').forEach(btn => {
+        const active = btn.dataset.rate === rateStr || Number(btn.dataset.rate) === Number(app.audioRate);
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-checked', String(active));
+        btn.setAttribute('tabindex', active ? '0' : '-1');
+      });
+      syncSegmentedThumb(seg, !!animate);
+    }
+    const descEl = document.getElementById('set-rate-desc');
+    if (descEl && window.LatinI18n) {
+      const lang = window.LatinI18n.normalizeLang(app.lang);
+      const map = { '0.72': 'settingRate072', '0.9': 'settingRate090', '1': 'settingRate100', '1.1': 'settingRate110' };
+      const key = map[rateStr] || 'settingRate100';
+      descEl.textContent = window.LatinI18n.t(key, lang);
+    }
+  }
+
+  function applyTheme(theme, opts) {
     app.theme = theme === 'dark' ? 'dark' : 'light';
     document.documentElement.dataset.theme = app.theme;
     const btn = document.getElementById('btn-toggle-theme');
@@ -609,6 +814,7 @@
         btn.innerHTML = `<span class="lm-theme-glyph" aria-hidden="true"><span class="lm-theme-ico is-sun">${ICO.svg('sun', 'lm-ico')}</span><span class="lm-theme-ico is-moon">${ICO.svg('moon', 'lm-ico')}</span></span>`;
       }
     }
+    syncSettingsThemeUI(!!(opts && opts.animate));
   }
 
   function syncVisibilityControls() {
@@ -885,7 +1091,7 @@
     setChecked('set-show-stress', app.showStress);
     setVal('opt-prompt-mode', app.promptMode);
     setVal('opt-timer', app.timerSec);
-    setVal('set-audio-rate', app.audioRate);
+    syncSettingsAudioRateUI(!app.isInitializing && !(opts && opts.animateThumbs === false));
     setChecked('set-auto-speak', app.autoSpeak);
     setChecked('set-show-card-actions', app.showCardActions);
     setChecked('set-show-dicts', app.showAllDicts);
@@ -1014,7 +1220,7 @@
     syncSidebarCollapsedState();
     syncVisibilityControls();
     renderActiveFilterChips();
-    syncAllSegmentedThumbs(!app.isInitializing && !(opts && opts.animateThumbs === false));
+    syncAllSegmentedThumbs(!app.isInitializing && !(opts && opts.animateThumbs === false), opts && opts.skipEl);
 
     const warnEl = document.getElementById('storage-warning');
     if (warnEl) warnEl.classList.toggle('hidden', app.storagePersistent);
@@ -2921,36 +3127,37 @@
     const starCount = Object.keys(app.starred).length;
     const gaudCount = GAUDEAMUS.filter(st => app.gaudStanzaStatus[st.stanza] === 'mastered').length;
 
+    const isEn = app.lang === 'en';
     document.getElementById('stats-modal-body').innerHTML = `
       <div class="lm-stats-grid">
         <div class="lm-stat-card">
           <div class="lm-stat-val">${p.requiredMastered} / ${p.requiredTotal}</div>
-          <div class="lm-stat-lbl">Выучено всего (${totalPct}%)</div>
+          <div class="lm-stat-lbl">${isEn ? `Mastered total (${totalPct}%)` : `Выучено всего (${totalPct}%)`}</div>
         </div>
         <div class="lm-stat-card">
           <div class="lm-stat-val">${p.dueCount}</div>
-          <div class="lm-stat-lbl">Пора повторить сейчас</div>
+          <div class="lm-stat-lbl">${isEn ? 'Due for review now' : 'Пора повторить сейчас'}</div>
         </div>
         <div class="lm-stat-card">
           <div class="lm-stat-val">${p.sem1.mastered} / ${p.sem1.total}</div>
-          <div class="lm-stat-lbl">1 семестр (${sem1Pct}%)</div>
+          <div class="lm-stat-lbl">${isEn ? `Semester 1 (${sem1Pct}%)` : `1 семестр (${sem1Pct}%)`}</div>
         </div>
         <div class="lm-stat-card">
           <div class="lm-stat-val">${p.sem2.mastered} / ${p.sem2.total}</div>
-          <div class="lm-stat-lbl">2 семестр (${sem2Pct}%)</div>
+          <div class="lm-stat-lbl">${isEn ? `Semester 2 (${sem2Pct}%)` : `2 семестр (${sem2Pct}%)`}</div>
         </div>
         <div class="lm-stat-card">
           <div class="lm-stat-val">${starCount}</div>
-          <div class="lm-stat-lbl">Отмечено как трудные</div>
+          <div class="lm-stat-lbl">${isEn ? 'Marked as difficult' : 'Отмечено как трудные'}</div>
         </div>
         <div class="lm-stat-card">
           <div class="lm-stat-val">${gaudCount} / 7</div>
-          <div class="lm-stat-lbl">Куплетов Gaudeamus</div>
+          <div class="lm-stat-lbl">${isEn ? 'Gaudeamus stanzas' : 'Куплетов Gaudeamus'}</div>
         </div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;font-size:13px;color:var(--muted);">
-        <span>Текущая серия верных ответов: <strong style="color:var(--ink);">${app.streak}</strong></span>
-        ${p.dueCount > 0 ? '<button type="button" id="stats-go-due" class="lm-btn lm-btn-primary">Повторить сейчас</button>' : ''}
+        <span>${isEn ? 'Current streak:' : 'Текущая серия верных ответов:'} <strong style="color:var(--ink);">${app.streak}</strong></span>
+        ${p.dueCount > 0 ? `<button type="button" id="stats-go-due" class="lm-btn lm-btn-primary">${isEn ? 'Review now' : 'Повторить сейчас'}</button>` : ''}
       </div>
     `;
     const dueBtn = document.getElementById('stats-go-due');
@@ -3015,8 +3222,14 @@
     if (tBtn) tBtn.setAttribute('aria-expanded', 'false');
   }
 
+  const TAB_ORDER = ['learn', 'practice', 'exam', 'gaudeamus', 'phonetics'];
   let navIndicatorReady = false;
   let navIndicatorRaf = 0;
+  let navAnimatingUntil = 0;
+  let navPendingResyncTimer = 0;
+  let lastNavWidth = 0;
+  let lastNavTabKey = null;
+
   function syncNavIndicator(animate) {
     const nav = document.getElementById('primary-nav') || document.querySelector('.lm-nav');
     const ind = document.getElementById('nav-active-indicator');
@@ -3025,20 +3238,32 @@
     if (!activeBtn) return;
     const w = activeBtn.offsetWidth;
     if (w <= 0) return;
-    const inset = Math.min(8, Math.round(w * 0.1));
-    const barW = Math.max(16, w - inset * 2);
-    const x = activeBtn.offsetLeft + inset;
-    const useAnim = !!animate && navIndicatorReady && !isReducedMotion();
-    if (!useAnim) {
-      ind.classList.add('is-instant');
+    const x = activeBtn.offsetLeft;
+    const navW = nav.clientWidth;
+    const tabKey = activeBtn.dataset.tab || '';
+    const changedTab = !!(lastNavTabKey && lastNavTabKey !== tabKey);
+    const useAnim = !!animate && navIndicatorReady && changedTab && !isReducedMotion();
+    lastNavWidth = navW;
+    lastNavTabKey = tabKey;
+
+    if (navPendingResyncTimer) { clearTimeout(navPendingResyncTimer); navPendingResyncTimer = 0; }
+
+    if (useAnim) {
+      if (navIndicatorRaf) { cancelAnimationFrame(navIndicatorRaf); navIndicatorRaf = 0; }
+      if (ind.classList.contains('is-instant')) {
+        ind.classList.remove('is-instant');
+        // Force synchronous style flush AFTER removing .is-instant so the browser transitions FROM the previous position!
+        void ind.offsetWidth;
+      }
+      navAnimatingUntil = performance.now() + 310;
+      ind.style.width = `${w}px`;
+      ind.style.transform = `translate3d(${x}px, 0, 0)`;
+      nav.classList.add('has-indicator');
     } else {
-      ind.classList.remove('is-instant');
-    }
-    ind.style.width = `${barW}px`;
-    ind.style.transform = `translate3d(${x}px, 0, 0)`;
-    nav.classList.add('has-indicator');
-    if (!useAnim) {
-      // Force synchronous layout flush so instant repositioning never animates on same-frame paint
+      ind.classList.add('is-instant');
+      ind.style.width = `${w}px`;
+      ind.style.transform = `translate3d(${x}px, 0, 0)`;
+      nav.classList.add('has-indicator');
       void ind.offsetWidth;
       navIndicatorReady = true;
       if (navIndicatorRaf) cancelAnimationFrame(navIndicatorRaf);
@@ -3048,12 +3273,10 @@
           ind.classList.remove('is-instant');
         });
       });
-    } else if (!navIndicatorReady) {
-      navIndicatorReady = true;
     }
   }
 
-  // Fluid sliding thumb for segmented controls (21st.dev @micka_design/tabs-base)
+  // Fluid sliding thumb for segmented controls (21st.dev @pmalay694/segmented-control #46708 + @ddoemonn/segmented-control #23552)
   const segReadySet = new WeakSet();
   const segLastBtnMap = new WeakMap();
   const segRafMap = new WeakMap();
@@ -3065,7 +3288,6 @@
     const w = activeBtn.offsetWidth;
     const h = activeBtn.offsetHeight;
     if (w <= 0 || h <= 0) {
-      // Hidden container: clear ready flag so next appearance positions instantaneously without stale glide
       segReadySet.delete(container);
       segLastBtnMap.delete(container);
       return;
@@ -3077,13 +3299,23 @@
     const changedSelection = !!(prevBtn && prevBtn !== activeBtn);
     const useAnim = !!animate && wasReady && changedSelection && !isReducedMotion();
     segLastBtnMap.set(container, activeBtn);
-    if (!useAnim) thumb.classList.add('is-instant');
-    else thumb.classList.remove('is-instant');
-    thumb.style.width = `${w}px`;
-    thumb.style.height = `${h}px`;
-    thumb.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-    container.classList.add('has-thumb');
-    if (!useAnim) {
+    if (useAnim) {
+      const prevRaf = segRafMap.get(container);
+      if (prevRaf) { cancelAnimationFrame(prevRaf); segRafMap.delete(container); }
+      if (thumb.classList.contains('is-instant')) {
+        thumb.classList.remove('is-instant');
+        void thumb.offsetWidth;
+      }
+      thumb.style.width = `${w}px`;
+      thumb.style.height = `${h}px`;
+      thumb.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      container.classList.add('has-thumb');
+    } else {
+      thumb.classList.add('is-instant');
+      thumb.style.width = `${w}px`;
+      thumb.style.height = `${h}px`;
+      thumb.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      container.classList.add('has-thumb');
       void thumb.offsetWidth;
       segReadySet.add(container);
       const prevRaf = segRafMap.get(container);
@@ -3096,14 +3328,24 @@
         segRafMap.set(container, rafId2);
       });
       segRafMap.set(container, rafId);
-    } else if (!wasReady) {
-      segReadySet.add(container);
     }
   }
 
-  function syncAllSegmentedThumbs(animate) {
-    document.querySelectorAll('.lm-seg-sliding').forEach(el => syncSegmentedThumb(el, animate));
+  let segRoRef = null;
+  function syncAllSegmentedThumbs(animate, excludeEl) {
+    document.querySelectorAll('.lm-seg-sliding').forEach(el => {
+      if (excludeEl && el === excludeEl) return;
+      syncSegmentedThumb(el, animate);
+    });
   }
+  window.lmSyncSegThumbs = syncAllSegmentedThumbs;
+  window.lmSyncSegThumb = (el, animate) => {
+    if (!el) return;
+    if (segRoRef) {
+      try { segRoRef.observe(el); } catch (e) {}
+    }
+    syncSegmentedThumb(el, animate);
+  };
 
   function setTab(newTab, persist) {
     const prevTab = app.tab;
@@ -3142,10 +3384,15 @@
       if (!el) return;
       const isTarget = k === newTab;
       el.classList.toggle('hidden', !isTarget);
-      if (!isTarget) el.classList.remove('is-tab-entering');
+      if (!isTarget) el.classList.remove('is-tab-entering', 'is-tab-entering-left', 'is-tab-entering-right');
     });
     if (persist !== false && prevTab !== newTab && tabViews[newTab]) {
-      replayAnimClass(tabViews[newTab], 'is-tab-entering');
+      const prevIdx = TAB_ORDER.indexOf(prevTab);
+      const nextIdx = TAB_ORDER.indexOf(newTab);
+      const enterCls = (prevIdx !== -1 && nextIdx !== -1)
+        ? (nextIdx > prevIdx ? 'is-tab-entering-right' : 'is-tab-entering-left')
+        : 'is-tab-entering';
+      replayAnimClass(tabViews[newTab], enterCls, 260);
     }
 
     const bottomBar = document.getElementById('floating-learn-bar');
@@ -3287,7 +3534,13 @@
     saveState();
   });
 
-  // Mobile Filter Drawer & Active Chips
+  // Mobile Filter Drawer & Active Chips (smooth grid expand + inert hygiene)
+  function syncMobileFilterDrawerInert() {
+    const body = document.getElementById('filter-details-body');
+    if (!body) return;
+    const isCollapsedMobile = !app.mobileFiltersOpen && window.innerWidth < 1024;
+    try { body.inert = isCollapsedMobile; } catch (e) {}
+  }
   document.getElementById('btn-toggle-mobile-filters').addEventListener('click', () => {
     app.mobileFiltersOpen = !app.mobileFiltersOpen;
     if (app.mobileFiltersOpen) hideResumeBar();
@@ -3295,6 +3548,10 @@
     const btn = document.getElementById('btn-toggle-mobile-filters');
     body.classList.toggle('is-collapsed-mobile', !app.mobileFiltersOpen);
     btn.setAttribute('aria-expanded', String(app.mobileFiltersOpen));
+    syncMobileFilterDrawerInert();
+    if (app.mobileFiltersOpen) {
+      requestAnimationFrame(() => syncSegmentedThumb(document.getElementById('order-mode-seg'), false));
+    }
   });
 
   // Collapsible Left Sidebar on Landscape Tablet & Desktop (>=1024px)
@@ -3544,6 +3801,10 @@
   function applyLearnStatusRemovalOrPatch(id, focusSelector, prevSnap, toastMsg) {
     if (itemStillMatchesLearnStatusFilter(id)) {
       patchLearnCard(id, focusSelector);
+      if (focusSelector) {
+        const pill = document.querySelector(`#learn-container article[data-item-id="${id}"] ${focusSelector} .lm-head-act-pill`);
+        if (pill) replayAnimClass(pill, 'is-mark-pop', 250);
+      }
       return;
     }
     const idx = app.learnItems.findIndex(x => x.id === id);
@@ -4169,6 +4430,9 @@
     const btn = document.getElementById('fc-toggle-opts');
     if (dr) dr.classList.toggle('hidden', !app.fcOptsOpen);
     if (btn) btn.setAttribute('aria-expanded', String(app.fcOptsOpen));
+    if (app.fcOptsOpen) {
+      requestAnimationFrame(() => syncSegmentedThumb(document.getElementById('fc-dir-seg'), false));
+    }
   });
   document.getElementById('card-dir-rula').addEventListener('click', () => { app.cardDir = 'rula'; app.cardFlipped = false; syncControlsFromState(); saveState(); renderFlashcard(); });
   document.getElementById('card-dir-laru').addEventListener('click', () => { app.cardDir = 'laru'; app.cardFlipped = false; syncControlsFromState(); saveState(); renderFlashcard(); });
@@ -4413,6 +4677,9 @@
     if (!drawer || !btn) return;
     drawer.classList.toggle('hidden', !app.examOptsOpen);
     btn.setAttribute('aria-expanded', String(!!app.examOptsOpen));
+    if (app.examOptsOpen) {
+      requestAnimationFrame(() => syncSegmentedThumb(document.getElementById('exam-dir-seg'), false));
+    }
   }
   document.getElementById('exam-toggle-opts').addEventListener('click', () => {
     app.examOptsOpen = !app.examOptsOpen;
@@ -5006,8 +5273,54 @@
 
   document.getElementById('set-audio-rate').addEventListener('change', e => {
     app.audioRate = Number(e.target.value) || 1.0;
+    syncSettingsAudioRateUI(true);
     saveState();
   });
+  const setAudioRateSeg = document.getElementById('set-audio-rate-seg');
+  if (setAudioRateSeg) {
+    const selectRateBtn = (btn, moveFocus) => {
+      if (!btn) return;
+      const val = Number(btn.dataset.rate) || 1.0;
+      app.audioRate = val;
+      syncSettingsAudioRateUI(true);
+      saveState();
+      if (moveFocus) {
+        try { btn.focus({ preventScroll: true }); } catch (err) { btn.focus(); }
+      }
+    };
+    setAudioRateSeg.addEventListener('click', e => {
+      selectRateBtn(e.target.closest('[data-rate]'), false);
+    });
+    setAudioRateSeg.addEventListener('keydown', e => {
+      const btns = Array.from(setAudioRateSeg.querySelectorAll('[data-rate]'));
+      if (!btns.length) return;
+      const curIdx = btns.findIndex(b => b === document.activeElement || b.classList.contains('is-active'));
+      const idx = curIdx >= 0 ? curIdx : 0;
+      let nextIdx = -1;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextIdx = (idx + 1) % btns.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') nextIdx = (idx - 1 + btns.length) % btns.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = btns.length - 1;
+      if (nextIdx >= 0) {
+        e.preventDefault();
+        selectRateBtn(btns[nextIdx], true);
+      }
+    });
+  }
+  const setThemeLightBtn = document.getElementById('set-theme-light');
+  const setThemeDarkBtn = document.getElementById('set-theme-dark');
+  if (setThemeLightBtn) {
+    setThemeLightBtn.addEventListener('click', () => {
+      applyTheme('light', { animate: true });
+      saveState();
+    });
+  }
+  if (setThemeDarkBtn) {
+    setThemeDarkBtn.addEventListener('click', () => {
+      applyTheme('dark', { animate: true });
+      saveState();
+    });
+  }
   document.getElementById('set-auto-speak').addEventListener('change', e => {
     app.autoSpeak = e.target.checked;
     saveState();
@@ -5492,7 +5805,7 @@
     }
   }) : null;
 
-  function applyLanguageAndTranscription() {
+  function applyLanguageAndTranscription(opts) {
     if (!I18N) return;
     const lang = I18N.normalizeLang(app.lang);
     const t = (k) => I18N.t(k, lang);
@@ -5559,6 +5872,12 @@
     setSelTxt('.lm-hdr-settings-lbl', t('settingsBtn'));
     setTxt('settings-title', t('settingsTitle'));
     setTxt('stats-title', t('statsTitle'));
+    setTxt('feedback-title', lang === 'en' ? 'Report an issue' : 'Сообщить о неточности');
+    setTxt('btn-copy-feedback', lang === 'en' ? 'Copy note' : 'Скопировать заметку');
+    const setAria = (id, v) => { const el = document.getElementById(id); if (el) el.setAttribute('aria-label', v); };
+    setAria('btn-close-settings', lang === 'en' ? 'Close settings' : 'Закрыть настройки');
+    setAria('btn-close-stats', lang === 'en' ? 'Close statistics' : 'Закрыть статистику');
+    setAria('btn-close-feedback', lang === 'en' ? 'Close window' : 'Закрыть окно');
     const searchInp = document.getElementById('learn-search');
     if (searchInp) searchInp.placeholder = t('searchPlaceholder');
 
@@ -5569,7 +5888,7 @@
     setSelTxt('#semester-pills [data-sem="all"]', t('semAll'));
     setSelTxt('#semester-pills [data-sem="sem1"]', t('sem1'));
     setSelTxt('#semester-pills [data-sem="sem2"]', t('sem2'));
-    setSelTxt('#filter-details-body > .lm-rail-section:nth-child(1) .lm-rail-label > span:first-child', t('orderTitle'));
+    setTxt('lbl-order-title', t('orderTitle'));
     setSpan('btn-order-ordered', t('orderOrdered'));
     setSpan('btn-order-shuffled', t('orderShuffled'));
     setSpan('btn-order-reshuffle', t('orderReshuffle'));
@@ -5586,20 +5905,13 @@
     setSelTxt('#range-pills [data-range="due"]', t('statusDue'));
     setSelTxt('#range-pills [data-range="review"]', t('statusReview'));
     setSelTxt('#range-pills [data-range="starred"]', t('statusStarred'));
-    const railSections = document.querySelectorAll('#filter-details-body > .lm-rail-section');
-    if (railSections[2]) {
-      const lbl = railSections[2].querySelector('.lm-rail-label span');
-      if (lbl) lbl.textContent = t('statusTitle');
-    }
-    if (railSections[3]) {
-      const lbl = railSections[3].querySelector('.lm-rail-label span');
-      if (lbl) lbl.textContent = t('rangesTitle');
-    }
+    setTxt('lbl-status-title', t('statusTitle'));
+    setTxt('lbl-ranges-title', t('rangesTitle'));
     setSelTxt('#desktop-view-details > summary', t('viewPrintSummary'));
-    setSelTxt('#opt-show-card-actions + span', t('optShowActions'));
-    setSelTxt('#opt-show-dicts + span', t('optShowDicts'));
-    setSelTxt('#opt-show-rules + span', t('optShowRules'));
-    setSelTxt('#opt-show-analogues + span', t('optShowAnalogues'));
+    setTxt('lbl-opt-show-card-actions', t('optShowActions'));
+    setTxt('lbl-opt-show-dicts', t('optShowDicts'));
+    setTxt('lbl-opt-show-rules', t('optShowRules'));
+    setTxt('lbl-opt-show-analogues', t('optShowAnalogues'));
     setSpan('btn-print-list', t('printList'));
     setSpan('mob-print-list', t('printList'));
 
@@ -5687,38 +5999,42 @@
     setRateBtn('exam-rate-hard', t('examHard'), t('examHardSub'));
     setRateBtn('exam-rate-good', t('examGood'), t('examGoodSub'));
 
-    // Settings modal labels (including localized speech-rate options!)
-    setSelTxt('label[for="set-audio-rate"]', t('settingRateLbl'));
+    // Settings sheet labels (deterministic explicit IDs — zero brittle positional indexing!)
+    setTxt('set-sec-audio-lbl', t('settingSecAudio'));
+    setTxt('set-sec-lang-lbl', t('settingSecLang'));
+    setTxt('set-sec-cards-lbl', t('settingSecCards'));
+    setTxt('set-sec-progress-lbl', t('settingSecProgress'));
+    setTxt('set-rate-lbl', t('settingRateLbl'));
     setSelTxt('#set-audio-rate option[value="0.72"]', lang === 'en' ? '0.72× (very slow)' : '0.72× (очень медленно)');
     setSelTxt('#set-audio-rate option[value="0.9"]', lang === 'en' ? '0.9× (slower)' : '0.9× (чуть медленнее)');
     setSelTxt('#set-audio-rate option[value="1"]', lang === 'en' ? '1.0× (natural standard)' : '1.0× (обычная норма)');
     setSelTxt('#set-audio-rate option[value="1.1"]', lang === 'en' ? '1.1× (faster)' : '1.1× (быстрее)');
+    syncSettingsAudioRateUI(false);
     setSpan('fc-speak-la-slow', lang === 'en' ? 'Slow (0.8×)' : 'Медленно (0.8×)');
     setSpan('fc-speak-ru', lang === 'en' ? 'Read translation (RU)' : 'Озвучить перевод (RU)');
     setSpan('exam-speak-la-slow', lang === 'en' ? 'Slow (0.8×)' : 'Медленно (0.8×)');
-    setSelTxt('#set-auto-speak + span', t('settingAutoSpeak'));
-    setSelTxt('#set-show-stress + span', t('settingStress'));
+    setTxt('lbl-set-auto-speak', t('settingAutoSpeak'));
+    setTxt('sub-set-auto-speak', t('settingAutoSpeakSub'));
+    setTxt('lbl-set-show-stress', t('settingStress'));
     setTxt('set-lang-heading', t('settingLangLabel'));
-    const setSections = document.querySelectorAll('#settings-modal .lm-field-label');
-    if (setSections[2]) setSections[2].textContent = t('settingCardsHead');
-    if (setSections[3]) {
-      setSections[3].textContent = t('settingBackupHead');
-      const bkP = setSections[3].nextElementSibling;
-      if (bkP && bkP.tagName === 'P') bkP.textContent = t('settingBackupHint');
-    }
-    if (setSections[4]) setSections[4].textContent = t('settingReplayTipsHead');
-    if (setSections[5]) setSections[5].textContent = t('settingResetHead');
+    setTxt('set-theme-heading', t('settingThemeLabel'));
+    setTxt('set-theme-light', t('settingThemeLight'));
+    setTxt('set-theme-dark', t('settingThemeDark'));
+    setTxt('set-backup-hint', t('settingBackupHint'));
+    setTxt('set-replay-tips-head', t('settingReplayTipsHead'));
     setTxt('set-replay-tips-hint', t('settingReplayTipsHint'));
     setTxt('btn-replay-tips', t('settingReplayTipsBtn'));
     setSpan('btn-export-progress', lang === 'en' ? 'Export JSON' : 'Экспорт JSON');
     setSpan('btn-import-progress', lang === 'en' ? 'Import JSON' : 'Импорт JSON');
-    setSelTxt('#set-show-card-actions + span', t('optShowActions'));
-    setSelTxt('#set-show-dicts + span', t('btnDict'));
-    setSelTxt('#set-show-rules + span', t('optShowRules'));
-    setSelTxt('#set-show-analogues + span', t('optShowAnalogues'));
-    setSelTxt('#reset-confirm-row > span', t('settingResetHint'));
+    setTxt('lbl-set-show-card-actions', t('optShowActions'));
+    setTxt('sub-set-show-card-actions', t('settingShowActionsSub'));
+    setTxt('lbl-set-show-dicts', t('optShowDicts'));
+    setTxt('lbl-set-show-rules', t('optShowRules'));
+    setTxt('lbl-set-show-analogues', t('optShowAnalogues'));
+    setTxt('set-reset-head', t('settingResetHead'));
+    setTxt('set-reset-hint', t('settingResetHint'));
     setTxt('btn-ask-reset', t('settingResetBtn'));
-    setSelTxt('#reset-double-check > span', lang === 'en' ? 'Confirm progress reset' : 'Подтвердите сброс прогресса');
+    setTxt('set-reset-confirm-lbl', lang === 'en' ? 'Confirm progress reset' : 'Подтвердите сброс прогресса');
     setTxt('btn-cancel-reset', lang === 'en' ? 'Cancel' : 'Отмена');
     setTxt('btn-do-reset', lang === 'en' ? 'Yes, reset' : 'Да, сбросить');
     setTxt('btn-save-settings', t('settingDoneBtn'));
@@ -5798,14 +6114,22 @@
     renderActiveFilterChips();
     if (app.tab === 'phonetics') renderPhonetics();
     syncNavIndicator(false);
-    syncAllSegmentedThumbs(false);
+    const langSegEl = document.getElementById('set-lang-seg');
+    if (opts && opts.animateLangThumb && langSegEl) {
+      syncSegmentedThumb(langSegEl, true);
+      syncAllSegmentedThumbs(false, langSegEl);
+    } else {
+      syncAllSegmentedThumbs(false);
+    }
   }
 
-  function setLanguage(nextLang) {
+  function setLanguage(nextLang, opts) {
+    const langSegEl = document.getElementById('set-lang-seg');
+    const animLang = !!(opts && opts.animateLangThumb);
     app.lang = nextLang === 'en' ? 'en' : 'ru';
     saveState();
-    applyLanguageAndTranscription();
-    syncControlsFromState({ animateThumbs: false });
+    applyLanguageAndTranscription({ animateLangThumb: animLang });
+    syncControlsFromState({ animateThumbs: false, skipEl: animLang ? langSegEl : null });
     renderCurrentTab();
     syncHeaderHeightVar();
     showToast(app.lang === 'en' ? 'Interface switched to English' : 'Интерфейс переключён на русский');
@@ -5829,8 +6153,8 @@
   }
   const setLangRuBtn = document.getElementById('set-lang-ru');
   const setLangEnBtn = document.getElementById('set-lang-en');
-  if (setLangRuBtn) setLangRuBtn.addEventListener('click', () => setLanguage('ru'));
-  if (setLangEnBtn) setLangEnBtn.addEventListener('click', () => setLanguage('en'));
+  if (setLangRuBtn) setLangRuBtn.addEventListener('click', () => setLanguage('ru', { animateLangThumb: true }));
+  if (setLangEnBtn) setLangEnBtn.addEventListener('click', () => setLanguage('en', { animateLangThumb: true }));
 
   function setShowRuTranscription(val) {
     app.showRuTranscription = !!val;
@@ -5842,20 +6166,80 @@
   const enTrBtn = document.getElementById('btn-en-toggle-tr');
   if (enTrBtn) enTrBtn.addEventListener('click', () => setShowRuTranscription(!app.showRuTranscription));
 
-  // Keep sliding active-tab & segmented-control indicators accurately aligned on viewport/font changes
+  // Shared hover glide pill for desktop pointer devices (21st.dev @paceui/motion-navigation-menu #47265)
   const primaryNavEl = document.getElementById('primary-nav') || document.querySelector('.lm-nav');
-  if (typeof ResizeObserver === 'function') {
-    const indicatorRo = new ResizeObserver(() => {
-      syncNavIndicator(false);
-      syncAllSegmentedThumbs(false);
+  const navHoverEl = document.getElementById('nav-hover-indicator');
+  if (primaryNavEl && navHoverEl) {
+    let hoverVisible = false;
+    primaryNavEl.querySelectorAll('.lm-nav-tab').forEach(tabBtn => {
+      tabBtn.addEventListener('pointerenter', e => {
+        if (e.pointerType !== 'mouse' || isReducedMotion()) return;
+        const w = tabBtn.offsetWidth;
+        if (w <= 0) return;
+        const x = tabBtn.offsetLeft;
+        if (!hoverVisible) {
+          navHoverEl.classList.add('is-instant');
+          navHoverEl.style.width = `${w}px`;
+          navHoverEl.style.transform = `translate3d(${x}px, 0, 0)`;
+          void navHoverEl.offsetWidth;
+          navHoverEl.classList.remove('is-instant');
+          navHoverEl.classList.add('is-visible');
+          hoverVisible = true;
+        } else {
+          navHoverEl.style.width = `${w}px`;
+          navHoverEl.style.transform = `translate3d(${x}px, 0, 0)`;
+        }
+      });
     });
-    if (primaryNavEl) indicatorRo.observe(primaryNavEl);
-    document.querySelectorAll('.lm-seg-sliding').forEach(el => indicatorRo.observe(el));
+    primaryNavEl.addEventListener('pointerleave', () => {
+      hoverVisible = false;
+      navHoverEl.classList.remove('is-visible');
+    });
   }
-  window.addEventListener('resize', () => {
+
+  // Strictly isolated ResizeObservers + width-only resize guard so vertical Android URL-bar resize NEVER cancels tab glide!
+  const scheduleNavResyncIfNeeded = () => {
+    if (!primaryNavEl) return;
+    const w = primaryNavEl.clientWidth;
+    if (Math.abs(w - lastNavWidth) <= 1) return;
+    const now = performance.now();
+    if (now < navAnimatingUntil) {
+      if (navPendingResyncTimer) clearTimeout(navPendingResyncTimer);
+      navPendingResyncTimer = setTimeout(() => {
+        navPendingResyncTimer = 0;
+        syncNavIndicator(false);
+      }, Math.max(40, Math.ceil(navAnimatingUntil - now) + 20));
+      return;
+    }
     syncNavIndicator(false);
-    syncAllSegmentedThumbs(false);
+  };
+  if (typeof ResizeObserver === 'function') {
+    if (primaryNavEl) {
+      const navRo = new ResizeObserver(scheduleNavResyncIfNeeded);
+      navRo.observe(primaryNavEl);
+    }
+    const segRo = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const target = entry.target;
+        if (target && target.classList && target.classList.contains('lm-seg-sliding')) {
+          syncSegmentedThumb(target, false);
+        }
+      }
+    });
+    segRoRef = segRo;
+    document.querySelectorAll('.lm-seg-sliding').forEach(el => segRo.observe(el));
+  }
+  let lastWinWidth = window.innerWidth;
+  window.addEventListener('resize', () => {
+    const nextW = window.innerWidth;
+    const widthChanged = Math.abs(nextW - lastWinWidth) > 1;
+    if (widthChanged) {
+      lastWinWidth = nextW;
+      scheduleNavResyncIfNeeded();
+      syncAllSegmentedThumbs(false);
+    }
     syncHideBarTip();
+    syncMobileFilterDrawerInert();
   }, { passive: true });
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
@@ -5875,6 +6259,7 @@
   initLearnInfiniteObserver();
   syncHeaderHeightVar();
   syncExamOptsExpanded();
+  syncMobileFilterDrawerInert();
   maybeShowResumeBar();
   requestAnimationFrame(() => {
     syncHeaderHeightVar();

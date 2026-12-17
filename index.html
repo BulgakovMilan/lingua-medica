@@ -124,8 +124,9 @@
         </div>
       </div>
 
-      <!-- Primary Navigation (soft academic tray + GPU sliding active indicator, zero CLS) -->
+      <!-- Primary Navigation (fluid spring pill + bottom accent + hover glide, zero CLS) -->
       <nav id="primary-nav" class="lm-nav" aria-label="Основные разделы">
+        <span id="nav-hover-indicator" class="lm-nav-hover-indicator" aria-hidden="true"></span>
         <span id="nav-active-indicator" class="lm-nav-indicator" aria-hidden="true"></span>
         <button type="button" data-tab="learn" class="lm-nav-tab is-active" aria-current="page"><span class="lm-ico" aria-hidden="true"></span><span>Учить</span></button>
         <button type="button" data-tab="practice" class="lm-nav-tab"><span class="lm-ico" aria-hidden="true"></span><span>Тренажёр</span></button>
@@ -217,105 +218,122 @@
         <!-- Active filter chips on mobile when drawer is collapsed (LM-R1-11) -->
         <div id="active-filter-chips" class="hidden lm-active-chips" aria-label="Активные фильтры"></div>
 
-        <!-- Collapsible Filters Body (Collapsed on <1024px, Always Open in Sticky Sidebar >=1024px) -->
+        <!-- Collapsible Filters Body (Smooth Grid Drawer on <1024px, Always Open in Sticky Sidebar >=1024px) -->
         <div id="filter-details-body" class="lm-filter-details is-collapsed-mobile">
-          <!-- Order Mode -->
-          <div class="lm-rail-section">
-            <div class="lm-rail-label">
-              <span>Порядок карточек</span>
-              <span id="deck-count" class="lm-count-badge">216 фраз</span>
+          <div class="lm-filter-details-inner">
+            <!-- Order Mode -->
+            <div class="lm-rail-section">
+              <div class="lm-rail-label">
+                <span id="lbl-order-title">Порядок карточек</span>
+                <span id="deck-count" class="lm-count-badge">216 фраз</span>
+              </div>
+              <div class="lm-order-bar" id="order-controls" role="group" aria-label="Порядок карточек">
+                <div class="lm-order-seg lm-seg-sliding" id="order-mode-seg">
+                  <span class="lm-seg-thumb" aria-hidden="true"></span>
+                  <button type="button" id="btn-order-ordered" class="lm-order-btn is-active" aria-pressed="true">По порядку</button>
+                  <button type="button" id="btn-order-shuffled" class="lm-order-btn" aria-pressed="false">Вразнобой</button>
+                </div>
+                <button type="button" id="btn-order-reshuffle" class="lm-order-btn lm-order-reshuffle" aria-label="Перемешать заново" title="Сформировать новый случайный порядок">Перемешать</button>
+              </div>
             </div>
-            <div class="lm-order-bar" id="order-controls" role="group" aria-label="Порядок карточек">
-              <button type="button" id="btn-order-ordered" class="lm-order-btn is-active" aria-pressed="true">По порядку</button>
-              <button type="button" id="btn-order-shuffled" class="lm-order-btn" aria-pressed="false">Вразнобой</button>
-              <button type="button" id="btn-order-reshuffle" class="lm-order-btn lm-order-reshuffle" aria-label="Перемешать заново" title="Сформировать новый случайный порядок">Перемешать</button>
-            </div>
-          </div>
 
-          <!-- Desktop-only single-source Visibility Controls (Zero duplication with bottom bar!) -->
-          <div id="desktop-hide-controls" class="lm-desktop-hide-section">
-            <div class="lm-rail-label"><span>Режим скрытия (самопроверка)</span></div>
-            <div id="desk-hide-tip" class="lm-desk-hide-tip" role="region" aria-label="Подсказка о самопроверке">
-              <span>Скрывайте Латынь или Перевод для самопроверки</span>
-              <button id="btn-desk-hide-tip-ok" type="button" class="lm-desk-tip-btn">Понятно</button>
+            <!-- Desktop-only single-source Visibility Controls (Zero duplication with bottom bar!) -->
+            <div id="desktop-hide-controls" class="lm-desktop-hide-section">
+              <div class="lm-rail-label"><span>Режим скрытия (самопроверка)</span></div>
+              <div id="desk-hide-tip" class="lm-desk-hide-tip" role="region" aria-label="Подсказка о самопроверке">
+                <span>Скрывайте Латынь или Перевод для самопроверки</span>
+                <button id="btn-desk-hide-tip-ok" type="button" class="lm-desk-tip-btn">Понятно</button>
+              </div>
+              <div class="lm-hide-pill-col">
+                <button type="button" id="desk-hide-latin" class="lm-hide-toggle" role="switch" aria-checked="false">
+                  <span class="lm-hide-toggle-left">
+                    <span class="lm-ht-ico" aria-hidden="true"></span>
+                    <span class="lm-ht-lbl">Скрыть латынь</span>
+                  </span>
+                  <span class="lm-hide-toggle-right">
+                    <span class="lm-state-pill hidden"></span>
+                    <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
+                  </span>
+                </button>
+                <button type="button" id="desk-hide-ru" class="lm-hide-toggle" role="switch" aria-checked="false">
+                  <span class="lm-hide-toggle-left">
+                    <span class="lm-ht-ico" aria-hidden="true"></span>
+                    <span class="lm-ht-lbl">Скрыть перевод</span>
+                  </span>
+                  <span class="lm-hide-toggle-right">
+                    <span class="lm-state-pill hidden"></span>
+                    <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
+                  </span>
+                </button>
+                <button type="button" id="desk-reset-peeks" class="hidden lm-btn lm-btn-surface" style="width:100%;">Скрыть открытые</button>
+              </div>
             </div>
-            <div class="lm-hide-pill-col">
-              <button type="button" id="desk-hide-latin" class="lm-hide-toggle" role="switch" aria-checked="false">
-                <span class="lm-hide-toggle-left">
-                  <span class="lm-ht-ico" aria-hidden="true"></span>
-                  <span class="lm-ht-lbl">Скрыть латынь</span>
-                </span>
-                <span class="lm-hide-toggle-right">
-                  <span class="lm-state-pill hidden"></span>
-                  <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
-                </span>
-              </button>
-              <button type="button" id="desk-hide-ru" class="lm-hide-toggle" role="switch" aria-checked="false">
-                <span class="lm-hide-toggle-left">
-                  <span class="lm-ht-ico" aria-hidden="true"></span>
-                  <span class="lm-ht-lbl">Скрыть перевод</span>
-                </span>
-                <span class="lm-hide-toggle-right">
-                  <span class="lm-state-pill hidden"></span>
-                  <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
-                </span>
-              </button>
-              <button type="button" id="desk-reset-peeks" class="hidden lm-btn lm-btn-surface" style="width:100%;">Скрыть открытые</button>
+
+            <!-- Session Size (Practice & Exam only) -->
+            <div id="session-size-wrap" class="hidden lm-rail-section">
+              <label for="select-session-size" class="lm-rail-label">Объём занятия</label>
+              <select id="select-session-size" class="lm-select">
+                <option value="0">Все карточки выборки</option>
+                <option value="10">10 карточек</option>
+                <option value="20">20 карточек</option>
+                <option value="40">40 карточек</option>
+              </select>
             </div>
-          </div>
 
-          <!-- Session Size (Practice & Exam only) -->
-          <div id="session-size-wrap" class="hidden lm-rail-section">
-            <label for="select-session-size" class="lm-rail-label">Объём занятия</label>
-            <select id="select-session-size" class="lm-select">
-              <option value="0">Все карточки выборки</option>
-              <option value="10">10 карточек</option>
-              <option value="20">20 карточек</option>
-              <option value="40">40 карточек</option>
-            </select>
-          </div>
-
-          <!-- Status Filters (Disambiguated: Пора повторить vs Отложенные) -->
-          <div class="lm-rail-section">
-            <div class="lm-rail-label"><span>Фильтр состояния</span></div>
-            <div class="lm-seg-group" id="range-pills" role="group" aria-label="Фильтр состояния">
-              <button type="button" data-range="all" class="lm-seg is-active" aria-pressed="true">Весь выбор</button>
-              <button type="button" data-range="unmastered" class="lm-seg" aria-pressed="false">Невыученные</button>
-              <button type="button" data-range="due" class="lm-seg" aria-pressed="false" title="Подошло время интервального повторения">Пора повторить</button>
-              <button type="button" data-range="review" class="lm-seg" aria-pressed="false" title="Отмеченные вручную на повторение">Отложенные</button>
-              <button type="button" data-range="starred" class="lm-seg" aria-pressed="false">Трудные</button>
+            <!-- Status Filters (Disambiguated: Пора повторить vs Отложенные) -->
+            <div class="lm-rail-section">
+              <div class="lm-rail-label"><span id="lbl-status-title">Фильтр состояния</span></div>
+              <div class="lm-seg-group" id="range-pills" role="group" aria-label="Фильтр состояния">
+                <button type="button" data-range="all" class="lm-seg is-active" aria-pressed="true">Весь выбор</button>
+                <button type="button" data-range="unmastered" class="lm-seg" aria-pressed="false">Невыученные</button>
+                <button type="button" data-range="due" class="lm-seg" aria-pressed="false" title="Подошло время интервального повторения">Пора повторить</button>
+                <button type="button" data-range="review" class="lm-seg" aria-pressed="false" title="Отмеченные вручную на повторение">Отложенные</button>
+                <button type="button" data-range="starred" class="lm-seg" aria-pressed="false">Трудные</button>
+              </div>
             </div>
-          </div>
 
-          <!-- Block Range Selector -->
-          <div class="lm-rail-section">
-            <div class="lm-rail-label"><span>Диапазоны афоризмов</span></div>
-            <div class="lm-block-grid" id="block-bars" role="group" aria-label="Блоки по 20 афоризмов"></div>
-          </div>
-
-          <!-- Desktop-only Utilities Disclosure (View options & Print) -->
-          <details id="desktop-view-details" class="lm-details lm-desktop-hide-section">
-            <summary>Вид карточек и печать</summary>
-            <div style="display:flex;flex-direction:column;gap:4px;padding-top:6px;">
-              <label class="lm-check-label">
-                <input id="opt-show-card-actions" type="checkbox" checked />
-                <span>Кнопки отметок на карточках</span>
-              </label>
-              <label class="lm-check-label">
-                <input id="opt-show-dicts" type="checkbox" />
-                <span>Раскрыть все словарные разборы</span>
-              </label>
-              <label class="lm-check-label">
-                <input id="opt-show-rules" type="checkbox" />
-                <span>Показывать правила чтения</span>
-              </label>
-              <label class="lm-check-label">
-                <input id="opt-show-analogues" type="checkbox" />
-                <span>Показывать русские аналоги</span>
-              </label>
-              <button id="btn-print-list" type="button" class="lm-btn lm-btn-surface" style="margin-top:6px;width:100%;">Печать списка</button>
+            <!-- Block Range Selector -->
+            <div class="lm-rail-section">
+              <div class="lm-rail-label"><span id="lbl-ranges-title">Диапазоны афоризмов</span></div>
+              <div class="lm-block-grid" id="block-bars" role="group" aria-label="Блоки по 20 афоризмов"></div>
             </div>
-          </details>
+
+            <!-- Desktop-only Utilities Disclosure (View options & Print — WAI-ARIA switches!) -->
+            <details id="desktop-view-details" class="lm-details lm-desktop-hide-section">
+              <summary>Вид карточек и печать</summary>
+              <div class="lm-switch-list" style="padding-top:6px;">
+                <label class="lm-switch-row lm-switch-compact" for="opt-show-card-actions">
+                  <span id="lbl-opt-show-card-actions" class="lm-switch-row-title">Кнопки отметок на карточках</span>
+                  <span class="lm-switch-ctrl">
+                    <input id="opt-show-card-actions" type="checkbox" role="switch" class="lm-switch-input" checked />
+                    <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
+                  </span>
+                </label>
+                <label class="lm-switch-row lm-switch-compact" for="opt-show-dicts">
+                  <span id="lbl-opt-show-dicts" class="lm-switch-row-title">Раскрыть все словарные разборы</span>
+                  <span class="lm-switch-ctrl">
+                    <input id="opt-show-dicts" type="checkbox" role="switch" class="lm-switch-input" />
+                    <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
+                  </span>
+                </label>
+                <label class="lm-switch-row lm-switch-compact" for="opt-show-rules">
+                  <span id="lbl-opt-show-rules" class="lm-switch-row-title">Показывать правила чтения</span>
+                  <span class="lm-switch-ctrl">
+                    <input id="opt-show-rules" type="checkbox" role="switch" class="lm-switch-input" />
+                    <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
+                  </span>
+                </label>
+                <label class="lm-switch-row lm-switch-compact" for="opt-show-analogues">
+                  <span id="lbl-opt-show-analogues" class="lm-switch-row-title">Показывать русские аналоги</span>
+                  <span class="lm-switch-ctrl">
+                    <input id="opt-show-analogues" type="checkbox" role="switch" class="lm-switch-input" />
+                    <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
+                  </span>
+                </label>
+                <button id="btn-print-list" type="button" class="lm-btn lm-btn-surface" style="margin-top:6px;width:100%;">Печать списка</button>
+              </div>
+            </details>
+          </div>
         </div>
       </aside>
 
@@ -411,9 +429,10 @@
               <div id="fc-opts-drawer" class="hidden lm-stage-opts">
                 <div class="lm-stage-opts-row">
                   <span class="lm-stage-opts-lbl">Направление:</span>
-                  <div class="lm-seg-group" role="group" aria-label="Направление карточек">
-                    <button id="card-dir-rula" type="button" class="lm-seg is-active" aria-pressed="true">RU → LA</button>
-                    <button id="card-dir-laru" type="button" class="lm-seg" aria-pressed="false">LA → RU</button>
+                  <div class="lm-seg-pill-track lm-seg-sliding" id="fc-dir-seg" role="group" aria-label="Направление карточек">
+                    <span class="lm-seg-thumb" aria-hidden="true"></span>
+                    <button id="card-dir-rula" type="button" class="lm-seg-pill-btn is-active" aria-pressed="true">RU → LA</button>
+                    <button id="card-dir-laru" type="button" class="lm-seg-pill-btn" aria-pressed="false">LA → RU</button>
                   </div>
                 </div>
                 <button id="btn-practice-to-exam" type="button" class="lm-btn lm-btn-surface lm-stage-opts-link">Перейти к зачёту</button>
@@ -618,13 +637,17 @@
                 <input id="exam-jump-id-mob" type="number" min="1" max="216" inputmode="numeric" placeholder="Билет #1–216" class="lm-exam-jump-input" title="Быстрый переход к билету по номеру" />
                 <button id="exam-jump-go-mob" type="button" class="lm-icon-btn lm-jump-go-btn" aria-label="Перейти к указанному номеру афоризма" title="Перейти"></button>
               </div>
-              <div class="lm-seg-group" role="group" aria-label="Направление зачёта">
-                <button id="exam-dir-rula" type="button" class="lm-seg is-active" aria-pressed="true">RU → LA</button>
-                <button id="exam-dir-laru" type="button" class="lm-seg" aria-pressed="false">LA → RU</button>
+              <div class="lm-seg-pill-track lm-seg-sliding" id="exam-dir-seg" role="group" aria-label="Направление зачёта">
+                <span class="lm-seg-thumb" aria-hidden="true"></span>
+                <button id="exam-dir-rula" type="button" class="lm-seg-pill-btn is-active" aria-pressed="true">RU → LA</button>
+                <button id="exam-dir-laru" type="button" class="lm-seg-pill-btn" aria-pressed="false">LA → RU</button>
               </div>
-              <label class="lm-check-label">
-                <input id="opt-show-stress" type="checkbox" checked />
-                <span>Ударения</span>
+              <label class="lm-switch-inline" for="opt-show-stress">
+                <span class="lm-switch-inline-lbl">Ударения</span>
+                <span class="lm-switch-ctrl">
+                  <input id="opt-show-stress" type="checkbox" role="switch" class="lm-switch-input" checked />
+                  <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
+                </span>
               </label>
               <label for="opt-prompt-mode" class="sr-only">Формат вопроса</label>
               <select id="opt-prompt-mode" class="lm-select lm-select-compact">
@@ -865,13 +888,19 @@
                   <span class="font-latin" style="font-weight:700;font-size:14px;">Áa</span>
                 </button>
                 <div id="gaud-text-opts-popover" class="lm-gaud-text-opts is-collapsed-mobile" role="region" aria-label="Настройки ударений гимна">
-                  <label class="lm-check-label">
-                    <input id="gaud-show-stress" type="checkbox" checked />
-                    <span>Ударения в тексте</span>
+                  <label class="lm-switch-inline" for="gaud-show-stress">
+                    <span class="lm-switch-inline-lbl">Ударения в тексте</span>
+                    <span class="lm-switch-ctrl">
+                      <input id="gaud-show-stress" type="checkbox" role="switch" class="lm-switch-input" checked />
+                      <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
+                    </span>
                   </label>
-                  <label class="lm-check-label" title="Дополнительные ритмические акценты из учебного конспекта курса и мелодии">
-                    <input id="gaud-show-docx-accents" type="checkbox" />
-                    <span>Ударения при пении</span>
+                  <label class="lm-switch-inline" for="gaud-show-docx-accents" title="Дополнительные ритмические акценты из учебного конспекта курса и мелодии">
+                    <span class="lm-switch-inline-lbl">Ударения при пении</span>
+                    <span class="lm-switch-ctrl">
+                      <input id="gaud-show-docx-accents" type="checkbox" role="switch" class="lm-switch-input" />
+                      <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
+                    </span>
                   </label>
                 </div>
               </div>
@@ -1014,127 +1043,225 @@
     </div>
   </div>
 
-  <!-- Modal: Study Statistics -->
+  <!-- Adaptive Sheet / Dialog: Study Statistics -->
   <div id="stats-modal" role="dialog" aria-modal="true" aria-labelledby="stats-title" class="hidden lm-modal-backdrop">
-    <div class="lm-modal">
+    <div class="lm-modal lm-sheet">
+      <div class="lm-sheet-grabber-wrap" data-sheet-grabber aria-hidden="true"><span class="lm-sheet-grabber"></span></div>
       <div class="lm-modal-head">
         <h3 id="stats-title" class="lm-modal-title">Статистика изучения</h3>
-        <button id="btn-close-stats" type="button" class="lm-icon-btn" aria-label="Закрыть статистику"></button>
+        <button id="btn-close-stats" type="button" class="lm-sheet-close-btn" aria-label="Закрыть статистику"></button>
       </div>
-      <div id="stats-modal-body" style="display:flex;flex-direction:column;gap:12px;"></div>
+      <div class="lm-modal-body">
+        <div id="stats-modal-body" style="display:flex;flex-direction:column;gap:12px;"></div>
+      </div>
     </div>
   </div>
 
-  <!-- Modal: Settings & Progress Transfer -->
+  <!-- Adaptive Sheet / Dialog: Settings (21st.dev @adit-firdaus/sheet + @wensity/drawer + @kemiljk/switch + @pmalay694/segmented-control) -->
   <div id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" class="hidden lm-modal-backdrop">
-    <div class="lm-modal">
+    <div class="lm-modal lm-sheet lm-settings-sheet">
+      <div class="lm-sheet-grabber-wrap" data-sheet-grabber aria-hidden="true"><span class="lm-sheet-grabber"></span></div>
       <div class="lm-modal-head">
-        <h3 id="settings-title" class="lm-modal-title">Настройки и перенос прогресса</h3>
-        <button id="btn-close-settings" type="button" class="lm-icon-btn" aria-label="Закрыть настройки"></button>
+        <h3 id="settings-title" class="lm-modal-title">Настройки</h3>
+        <button id="btn-close-settings" type="button" class="lm-sheet-close-btn" aria-label="Закрыть настройки"></button>
       </div>
 
-      <div style="display:flex;flex-direction:column;gap:14px;">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-          <div>
-            <label for="set-audio-rate" class="lm-field-label">Скорость речи</label>
-            <select id="set-audio-rate" class="lm-select">
-              <option value="0.72">0.72× (очень медленно)</option>
-              <option value="0.9">0.9× (чуть медленнее)</option>
-              <option value="1">1.0× (обычная норма)</option>
-              <option value="1.1">1.1× (быстрее)</option>
-            </select>
-          </div>
-          <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:2px;">
-            <label class="lm-check-label">
-              <input id="set-auto-speak" type="checkbox" />
-              <span>Автоозвучка ответа</span>
-            </label>
-            <label class="lm-check-label">
-              <input id="set-show-stress" type="checkbox" checked />
-              <span>Знаки ударения</span>
-            </label>
-          </div>
-        </div>
+      <div class="lm-modal-body lm-settings-groups">
+        <!-- Group 1: Audio -->
+        <section class="lm-set-group" aria-labelledby="set-sec-audio-lbl">
+          <div id="set-sec-audio-lbl" class="lm-set-eyebrow">Озвучка</div>
+          <div class="lm-set-card">
+            <div class="lm-set-row-stack">
+              <div class="lm-set-row-top">
+                <span id="set-rate-lbl" class="lm-set-row-title">Скорость речи</span>
+                <span id="set-rate-desc" class="lm-set-row-meta">Обычная норма</span>
+              </div>
+              <div id="set-audio-rate-seg" class="lm-seg-pill-track lm-rate-seg lm-seg-sliding is-full" role="radiogroup" aria-labelledby="set-rate-lbl">
+                <span class="lm-seg-thumb" aria-hidden="true"></span>
+                <button type="button" role="radio" data-rate="0.72" class="lm-seg-pill-btn" aria-checked="false" tabindex="-1">0.72×</button>
+                <button type="button" role="radio" data-rate="0.9" class="lm-seg-pill-btn" aria-checked="false" tabindex="-1">0.9×</button>
+                <button type="button" role="radio" data-rate="1" class="lm-seg-pill-btn is-active" aria-checked="true" tabindex="0">1.0×</button>
+                <button type="button" role="radio" data-rate="1.1" class="lm-seg-pill-btn" aria-checked="false" tabindex="-1">1.1×</button>
+              </div>
+              <select id="set-audio-rate" class="sr-only" tabindex="-1" aria-hidden="true">
+                <option value="0.72">0.72× (очень медленно)</option>
+                <option value="0.9">0.9× (чуть медленнее)</option>
+                <option value="1">1.0× (обычная норма)</option>
+                <option value="1.1">1.1× (быстрее)</option>
+              </select>
+            </div>
 
-        <div style="padding-top:12px;border-top:1px solid var(--border-soft);">
-          <div id="set-lang-heading" class="lm-field-label">Язык интерфейса / Language</div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
-            <div class="lm-seg-group" role="group" aria-label="Язык интерфейса / Interface language">
-              <button id="set-lang-ru" type="button" class="lm-seg is-active" aria-pressed="true">Русский (RU)</button>
-              <button id="set-lang-en" type="button" class="lm-seg" aria-pressed="false">English (EN)</button>
+            <label class="lm-switch-row" for="set-auto-speak">
+              <span class="lm-switch-row-text">
+                <span id="lbl-set-auto-speak" class="lm-switch-row-title">Автоозвучка ответа</span>
+                <span id="sub-set-auto-speak" class="lm-switch-row-sub">Произносить латынь после раскрытия</span>
+              </span>
+              <span class="lm-switch-ctrl">
+                <input id="set-auto-speak" type="checkbox" role="switch" class="lm-switch-input" />
+                <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Group 2: Language & Appearance -->
+        <section class="lm-set-group" aria-labelledby="set-sec-lang-lbl">
+          <div id="set-sec-lang-lbl" class="lm-set-eyebrow">Язык и оформление</div>
+          <div class="lm-set-card">
+            <div class="lm-set-row-stack">
+              <div class="lm-set-row-top">
+                <span id="set-lang-heading" class="lm-set-row-title">Язык интерфейса</span>
+              </div>
+              <div id="set-lang-seg" class="lm-seg-pill-track lm-seg-sliding is-full" role="group" aria-labelledby="set-lang-heading">
+                <span class="lm-seg-thumb" aria-hidden="true"></span>
+                <button id="set-lang-ru" type="button" class="lm-seg-pill-btn is-active" aria-pressed="true">Русский (RU)</button>
+                <button id="set-lang-en" type="button" class="lm-seg-pill-btn" aria-pressed="false">English (EN)</button>
+              </div>
+              <p id="set-lang-hint" class="lm-set-hint">Латынь и русско-латинские задания МГУ сохраняются в обоих режимах.</p>
+            </div>
+
+            <div class="lm-set-row-stack">
+              <div class="lm-set-row-top">
+                <span id="set-theme-heading" class="lm-set-row-title">Тема оформления</span>
+              </div>
+              <div id="set-theme-seg" class="lm-seg-pill-track lm-seg-sliding is-full" role="group" aria-labelledby="set-theme-heading">
+                <span class="lm-seg-thumb" aria-hidden="true"></span>
+                <button id="set-theme-light" type="button" class="lm-seg-pill-btn is-active" aria-pressed="true">Светлая</button>
+                <button id="set-theme-dark" type="button" class="lm-seg-pill-btn" aria-pressed="false">Тёмная</button>
+              </div>
+            </div>
+
+            <label class="lm-switch-row" for="set-show-stress">
+              <span class="lm-switch-row-text">
+                <span id="lbl-set-show-stress" class="lm-switch-row-title">Знаки ударения</span>
+              </span>
+              <span class="lm-switch-ctrl">
+                <input id="set-show-stress" type="checkbox" role="switch" class="lm-switch-input" checked />
+                <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
+              </span>
+            </label>
+
+            <label class="lm-switch-row" for="set-show-ru-tr">
+              <span class="lm-switch-row-text">
+                <span id="set-show-ru-tr-lbl" class="lm-switch-row-title">Русская транскрипция [аб инИцио]</span>
+              </span>
+              <span class="lm-switch-ctrl">
+                <input id="set-show-ru-tr" type="checkbox" role="switch" class="lm-switch-input" checked />
+                <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Group 3: Cards -->
+        <section class="lm-set-group" aria-labelledby="set-sec-cards-lbl">
+          <div id="set-sec-cards-lbl" class="lm-set-eyebrow">Карточки</div>
+          <div class="lm-set-card">
+            <label class="lm-switch-row" for="set-show-card-actions">
+              <span class="lm-switch-row-text">
+                <span id="lbl-set-show-card-actions" class="lm-switch-row-title">Кнопки отметок на карточках</span>
+                <span id="sub-set-show-card-actions" class="lm-switch-row-sub">Выучил · Повтор · Трудное</span>
+              </span>
+              <span class="lm-switch-ctrl">
+                <input id="set-show-card-actions" type="checkbox" role="switch" class="lm-switch-input" checked />
+                <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
+              </span>
+            </label>
+
+            <label class="lm-switch-row" for="set-show-dicts">
+              <span class="lm-switch-row-text">
+                <span id="lbl-set-show-dicts" class="lm-switch-row-title">Раскрыть все словарные разборы</span>
+              </span>
+              <span class="lm-switch-ctrl">
+                <input id="set-show-dicts" type="checkbox" role="switch" class="lm-switch-input" />
+                <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
+              </span>
+            </label>
+
+            <label class="lm-switch-row" for="set-show-rules">
+              <span class="lm-switch-row-text">
+                <span id="lbl-set-show-rules" class="lm-switch-row-title">Правила чтения в карточках</span>
+              </span>
+              <span class="lm-switch-ctrl">
+                <input id="set-show-rules" type="checkbox" role="switch" class="lm-switch-input" />
+                <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
+              </span>
+            </label>
+
+            <label class="lm-switch-row" for="set-show-analogues">
+              <span class="lm-switch-row-text">
+                <span id="lbl-set-show-analogues" class="lm-switch-row-title">Русские аналоги афоризмов</span>
+              </span>
+              <span class="lm-switch-ctrl">
+                <input id="set-show-analogues" type="checkbox" role="switch" class="lm-switch-input" />
+                <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
+              </span>
+            </label>
+
+            <div class="lm-set-action-row">
+              <div class="lm-switch-row-text">
+                <span id="set-replay-tips-head" class="lm-switch-row-title">Подсказки интерфейса</span>
+                <span id="set-replay-tips-hint" class="lm-switch-row-sub">Показать стартовые подсказки разделов заново</span>
+              </div>
+              <button id="btn-replay-tips" type="button" class="lm-btn lm-btn-surface lm-btn-compact">Показать</button>
             </div>
           </div>
-          <label class="lm-check-label">
-            <input id="set-show-ru-tr" type="checkbox" checked />
-            <span id="set-show-ru-tr-lbl">Показывать русскую транскрипцию [аб инИцио]</span>
-          </label>
-          <p id="set-lang-hint" style="font-size:12px;color:var(--muted);margin-top:4px;">Латинский текст и русско-латинские задания МГУ сохраняются в обоих режимах.</p>
-        </div>
+        </section>
 
-        <div style="padding-top:12px;border-top:1px solid var(--border-soft);">
-          <div class="lm-field-label">Вид и раскрытие карточек</div>
-          <div style="display:flex;flex-direction:column;gap:4px;">
-            <label class="lm-check-label"><input id="set-show-card-actions" type="checkbox" checked /><span>Показывать кнопки отметок (Выучил / Повтор / Трудное)</span></label>
-            <label class="lm-check-label"><input id="set-show-dicts" type="checkbox" /><span>Словарный разбор</span></label>
-            <label class="lm-check-label"><input id="set-show-rules" type="checkbox" /><span>Фонетические правила в карточках</span></label>
-            <label class="lm-check-label"><input id="set-show-analogues" type="checkbox" /><span>Русские аналоги афоризмов</span></label>
-          </div>
-        </div>
+        <!-- Group 4: Progress & Backup -->
+        <section class="lm-set-group" aria-labelledby="set-sec-progress-lbl">
+          <div id="set-sec-progress-lbl" class="lm-set-eyebrow">Прогресс и резервная копия</div>
+          <div class="lm-set-card">
+            <div class="lm-set-row-stack">
+              <p id="set-backup-hint" class="lm-set-hint" style="margin-top:0;">Сохраните JSON-файл для переноса прогресса между устройствами.</p>
+              <div class="lm-set-backup-grid">
+                <button id="btn-export-progress" type="button" class="lm-btn lm-btn-surface">Экспорт JSON</button>
+                <button id="btn-import-progress" type="button" class="lm-btn lm-btn-surface">Импорт JSON</button>
+                <input id="input-import-file" type="file" accept="application/json,.json" class="hidden" />
+              </div>
+            </div>
 
-        <div style="padding-top:12px;border-top:1px solid var(--border-soft);">
-          <div class="lm-field-label">Перенос и резервная копия прогресса</div>
-          <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">
-            Сохраните файл прогресса для переноса между устройствами или браузерами.
-          </p>
-          <div class="lm-seg-group">
-            <button id="btn-export-progress" type="button" class="lm-btn lm-btn-surface">Экспорт JSON</button>
-            <button id="btn-import-progress" type="button" class="lm-btn lm-btn-surface">Импорт JSON</button>
-            <input id="input-import-file" type="file" accept="application/json,.json" class="hidden" />
-          </div>
-        </div>
-
-        <div style="padding-top:12px;border-top:1px solid var(--border-soft);">
-          <div id="set-replay-tips-head" class="lm-field-label">Подсказки интерфейса</div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-            <span id="set-replay-tips-hint" style="font-size:12px;color:var(--muted);">Показать заново краткие подсказки по скрытию, свайпам и настройкам в шапке</span>
-            <button id="btn-replay-tips" type="button" class="lm-btn lm-btn-surface" style="flex-shrink:0;">Показать снова</button>
-          </div>
-        </div>
-
-        <div style="padding-top:12px;border-top:1px solid var(--border-soft);">
-          <div class="lm-field-label">Сброс данных</div>
-          <div id="reset-confirm-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-            <span style="font-size:12px;color:var(--muted);">Сбросить отметки изучения, трудные, серию и прогресс гимна</span>
-            <button id="btn-ask-reset" type="button" class="lm-btn lm-btn-warn">Сбросить</button>
-          </div>
-          <div id="reset-double-check" class="hidden lm-inline-note" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <span style="font-weight:600;">Подтвердите сброс прогресса</span>
-            <div class="lm-seg-group">
-              <button id="btn-cancel-reset" type="button" class="lm-btn lm-btn-surface">Отмена</button>
-              <button id="btn-do-reset" type="button" class="lm-btn lm-btn-primary">Да, сбросить</button>
+            <div class="lm-set-danger-block">
+              <div id="reset-confirm-row" class="lm-set-action-row lm-set-action-bare">
+                <div class="lm-switch-row-text">
+                  <span id="set-reset-head" class="lm-switch-row-title">Сброс прогресса</span>
+                  <span id="set-reset-hint" class="lm-switch-row-sub">Очистить отметки, трудные, серию, курс и гимн</span>
+                </div>
+                <button id="btn-ask-reset" type="button" class="lm-btn lm-btn-danger-ghost lm-btn-compact">Сбросить</button>
+              </div>
+              <div id="reset-double-check" class="hidden lm-reset-confirm">
+                <span id="set-reset-confirm-lbl" class="lm-reset-confirm-lbl">Подтвердите сброс прогресса</span>
+                <div class="lm-reset-confirm-btns">
+                  <button id="btn-cancel-reset" type="button" class="lm-btn lm-btn-surface lm-btn-compact">Отмена</button>
+                  <button id="btn-do-reset" type="button" class="lm-btn lm-btn-primary lm-btn-compact">Да, сбросить</button>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
+        </section>
       </div>
 
-      <div style="margin-top:16px;text-align:right;">
-        <button id="btn-save-settings" type="button" class="lm-btn lm-btn-ink">Готово</button>
+      <div class="lm-modal-foot">
+        <button id="btn-save-settings" type="button" class="lm-btn lm-btn-ink lm-sheet-done-btn">Готово</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Feedback (no PII) -->
+  <!-- Adaptive Sheet / Dialog: Feedback (no PII) -->
   <div id="feedback-modal" role="dialog" aria-modal="true" aria-labelledby="feedback-title" class="hidden lm-modal-backdrop">
-    <div class="lm-modal">
+    <div class="lm-modal lm-sheet">
+      <div class="lm-sheet-grabber-wrap" data-sheet-grabber aria-hidden="true"><span class="lm-sheet-grabber"></span></div>
       <div class="lm-modal-head">
         <h3 id="feedback-title" class="lm-modal-title">Сообщить о неточности</h3>
-        <button id="btn-close-feedback" type="button" class="lm-icon-btn" aria-label="Закрыть окно"></button>
+        <button id="btn-close-feedback" type="button" class="lm-sheet-close-btn" aria-label="Закрыть окно"></button>
       </div>
-      <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Укажите номер карточки (например, #15) или куплет Gaudeamus и описание замечания. Персональные данные не собираются.</p>
-      <label for="feedback-text" class="sr-only">Описание неточности</label>
-      <textarea id="feedback-text" rows="4" class="lm-textarea" placeholder="Например: #… — уточнить ударение или перевод…"></textarea>
-      <div style="margin-top:12px;text-align:right;">
-        <button id="btn-copy-feedback" type="button" class="lm-btn lm-btn-primary">Скопировать заметку</button>
+      <div class="lm-modal-body">
+        <p style="font-size:13px;color:var(--muted);margin:0 0 10px;">Укажите номер карточки (например, #15) или куплет Gaudeamus и описание замечания. Персональные данные не собираются.</p>
+        <label for="feedback-text" class="sr-only">Описание неточности</label>
+        <textarea id="feedback-text" rows="4" class="lm-textarea" placeholder="Например: #… — уточнить ударение или перевод…"></textarea>
+      </div>
+      <div class="lm-modal-foot">
+        <button id="btn-copy-feedback" type="button" class="lm-btn lm-btn-primary lm-sheet-done-btn">Скопировать заметку</button>
       </div>
     </div>
   </div>

@@ -1184,7 +1184,8 @@
         ];
 
       const semSwitchHtml = sem2Loaded ? `
-        <div class="lm-course-sem-switch" role="group" aria-label="${lang === 'en' ? 'Course semester' : 'Семестр курса'}">
+        <div class="lm-course-sem-switch lm-seg-sliding" id="course-sem-switch" role="group" aria-label="${lang === 'en' ? 'Course semester' : 'Семестр курса'}">
+          <span class="lm-seg-thumb" aria-hidden="true"></span>
           <button type="button" data-course-sem="1" class="lm-course-sem-btn${activeSem === 1 ? ' is-active' : ''}" aria-pressed="${activeSem === 1}">${esc(T('courseSem1'))}</button>
           <button type="button" data-course-sem="2" class="lm-course-sem-btn${activeSem === 2 ? ' is-active' : ''}" aria-pressed="${activeSem === 2}">${esc(T('courseSem2'))}</button>
         </div>
@@ -1285,6 +1286,11 @@
         if (target) {
           try { target.focus({ preventScroll: true }); } catch (err) {}
         }
+      }
+
+      if (typeof window !== 'undefined' && typeof window.lmSyncSegThumb === 'function') {
+        const semSw = root.querySelector('#course-sem-switch');
+        if (semSw) window.lmSyncSegThumb(semSw, false);
       }
     }
 
