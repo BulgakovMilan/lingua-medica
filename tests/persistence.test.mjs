@@ -268,11 +268,14 @@ test('Gaudeamus dataset has 7 stanzas, normative stresses, singing notes and ver
   }
 });
 
-test('all 216 aphorism MP3s, 35 Gaudeamus spoken MP3s and 3 open-licensed vocal MP3s exist on disk', () => {
+test('all 216 aphorism LA MP3s, 216 RU translation MP3s, 35 Gaudeamus spoken MP3s and 3 open-licensed vocal MP3s exist on disk', () => {
   for (let id = 1; id <= 216; id++) {
-    const f = path.join(ROOT, 'audio', 'la', `${String(id).padStart(3, '0')}.mp3`);
-    assert.ok(fs.existsSync(f), `Missing audio file ${f}`);
-    assert.ok(fs.statSync(f).size > 1500, `Suspiciously tiny MP3 ${f}`);
+    const fLa = path.join(ROOT, 'audio', 'la', `${String(id).padStart(3, '0')}.mp3`);
+    assert.ok(fs.existsSync(fLa), `Missing LA audio file ${fLa}`);
+    assert.ok(fs.statSync(fLa).size > 1500, `Suspiciously tiny LA MP3 ${fLa}`);
+    const fRu = path.join(ROOT, 'audio', 'ru', `${String(id).padStart(3, '0')}.mp3`);
+    assert.ok(fs.existsSync(fRu), `Missing RU audio file ${fRu}`);
+    assert.ok(fs.statSync(fRu).size > 1500, `Suspiciously tiny RU MP3 ${fRu}`);
   }
   for (let s = 1; s <= 7; s++) {
     for (let l = 1; l <= 5; l++) {

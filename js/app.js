@@ -3396,7 +3396,7 @@
       const it = APHORISMS.find(x => x.id === id);
       app.openPopoverId = null;
       patchLearnCard(id, `[data-toggle-pop="${id}"]`);
-      if (it) speechCtrl.speakRu(it.ru, `#${it.id} · Перевод`);
+      if (it) speechCtrl.playRuTranslation(it, false);
       return;
     }
     const copyBtn = e.target.closest('[data-copy-item]');
@@ -3952,7 +3952,7 @@
   document.getElementById('fc-speak-ru').addEventListener('click', e => {
     e.stopPropagation();
     closeStageAudioPopovers();
-    if (app.deck[app.cardIdx]) speechCtrl.speakRu(app.deck[app.cardIdx].ru, `#${app.deck[app.cardIdx].id} · Перевод`);
+    if (app.deck[app.cardIdx]) speechCtrl.playRuTranslation(app.deck[app.cardIdx], false);
   });
   document.getElementById('fc-mark-mastered').addEventListener('click', () => gradePracticeFlashcard('mastered'));
   document.getElementById('fc-mark-review').addEventListener('click', () => gradePracticeFlashcard('review'));
@@ -4213,7 +4213,7 @@
     const it = app.deck[app.examIdx];
     if (!it) return;
     if (app.examDir === 'laru') speechCtrl.playAphorism(it, false);
-    else speechCtrl.speakRu(it.ru, `#${it.id} · Перевод`);
+    else speechCtrl.playRuTranslation(it, false);
   });
   document.getElementById('exam-hint-letters').addEventListener('click', () => {
     const it = app.deck[app.examIdx];
@@ -5321,7 +5321,7 @@
     setSelTxt('label[for="set-audio-rate"]', t('settingRateLbl'));
     setSelTxt('#set-audio-rate option[value="0.72"]', lang === 'en' ? '0.72× (very slow)' : '0.72× (очень медленно)');
     setSelTxt('#set-audio-rate option[value="0.9"]', lang === 'en' ? '0.9× (slower)' : '0.9× (чуть медленнее)');
-    setSelTxt('#set-audio-rate option[value="1"]', lang === 'en' ? '1.0× (calm standard)' : '1.0× (спокойная норма)');
+    setSelTxt('#set-audio-rate option[value="1"]', lang === 'en' ? '1.0× (natural standard)' : '1.0× (обычная норма)');
     setSelTxt('#set-audio-rate option[value="1.1"]', lang === 'en' ? '1.1× (faster)' : '1.1× (быстрее)');
     setSpan('fc-speak-la-slow', lang === 'en' ? 'Slow (0.8×)' : 'Медленно (0.8×)');
     setSpan('fc-speak-ru', lang === 'en' ? 'Read translation (RU)' : 'Озвучить перевод (RU)');
@@ -5373,8 +5373,8 @@
     }
     setTxt('phon-audio-sum', lang === 'en' ? 'About the audio engine' : 'О системе озвучки');
     setTxt('phon-audio-body', lang === 'en'
-      ? 'All 216 aphorisms, reading examples, and 35 Gaudeamus lines use pre-recorded 48 kHz studio narration rendered natively at a calm pedagogical pace with clear Medical Latin stress and articulation (lazy-loaded on demand). Extra-slow mode (0.8×) preserves pitch; browser TTS is used only for Russian translation and offline fallback.'
-      : 'Все 216 афоризмов, примеры раздела «Чтение» и 35 строк гимна озвучены студийными аудиозаписями (48 кГц, 128 кбит/с), синтезированными изначально в спокойном учебном темпе с чёткими латинскими ударениями и отчётливыми предлогами (загружаются лениво по запросу). При дополнительном замедлении (0.8×) сохраняется высота тона. Системный синтезатор браузера используется только для озвучивания русского перевода и как резерв при отсутствии сети.');
+      ? 'All 216 aphorisms, reading examples, 35 Gaudeamus lines, and 216 Russian translations use pre-recorded 48 kHz male studio narration at a natural, lively teaching pace with clear Medical Latin stress and articulation (lazy-loaded on demand). Optional slow mode (0.8×) preserves pitch; browser TTS is used only as an offline fallback.'
+      : 'Все 216 афоризмов, примеры раздела «Чтение», 35 строк гимна и 216 русских переводов озвучены студийными аудиозаписями спокойного мужского преподавательского голоса (48 кГц) в естественном живом темпе с точными латинскими ударениями и отчётливыми предлогами (загружаются лениво по запросу). Дополнительный замедленный режим (0.8×) сохраняет высоту тона; системный синтезатор браузера используется только как резерв при отсутствии сети.');
 
     // Footer
     setSelTxt('.lm-footer > span', t('footerNote'));

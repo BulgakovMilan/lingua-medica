@@ -7,7 +7,7 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const AUDIO_VER = 'v6';
+  const AUDIO_VER = 'v7';
 
   function formatId3(id) {
     return String(id).padStart(3, '0');
@@ -15,6 +15,10 @@
 
   function getAphorismAudioPath(id) {
     return `./audio/la/${formatId3(id)}.mp3?${AUDIO_VER}`;
+  }
+
+  function getRuAudioPath(id) {
+    return `./audio/ru/${formatId3(id)}.mp3?${AUDIO_VER}`;
   }
 
   function getGaudeamusReadPath(stanzaNo, lineNo) {
@@ -26,7 +30,8 @@
     const ruVoices = list.filter(v => v && /^ru([-_]|$)/i.test(String(v.lang || '')));
     if (!ruVoices.length) return null;
     return (
-      ruVoices.find(v => /google|milena|svetlana|dmitry|irina|natural|neural|online/i.test(v.name || '')) ||
+      ruVoices.find(v => /dmitry|pavel|yuri|maxim|aleksandr|sergey|oleg|дмитрий|павел|юрий|максим|александр|сергей|олег|\bmale\b/i.test(v.name || '')) ||
+      ruVoices.find(v => /google|natural|neural|online|milena|svetlana|irina/i.test(v.name || '')) ||
       ruVoices[0]
     );
   }
@@ -37,12 +42,15 @@
 
   /**
    * Unified single-source audio engine for Lingua Medica:
-   * - Plays studio pre-rendered 48 kHz 128 kbps medical Latin MP3s (Silero v5_6_ru calm warm voice 'xenia'
-   *   at native pedagogical pace 70% / 58% on short function words, explicit '+' stress, -18 dBFS RMS / -1.5 dBTP
-   *   headroom and zero-clipping mastering) for all 216 aphorisms and 35 Gaudeamus lines.
-   * - Plays real open-licensed vocal recordings for Gaudeamus with exact
+   * - Plays studio pre-rendered 48 kHz male teacher MP3s (Silero v5_6_ru calm, lively male voice 'eugene',
+   *   zero-clipping -18 dBFS RMS / -1.5 dBTP mastering) for:
+   *   * all 216 Medical Latin aphorisms (128 kbps, 82% / 76% on short function words, explicit '+' stress),
+   *   * all 35 Gaudeamus normative reading lines (128 kbps),
+   *   * all 216 Russian translations (96 kbps, natural lively 96% pace).
+   * - Retains optional slow mode (0.8× on cards and configurable rate in Settings) with pitch preservation.
+   * - Plays real open-licensed vocal recordings for Gaudeamus (untouched originals) with exact
    *   [start, end] range playback, precision boundary stop guard, looping, seeking, and live line tracking.
-   * - Uses system ru-RU speechSynthesis ONLY for Russian translations and as an honest
+   * - Uses system ru-RU speechSynthesis (preferring male Russian voices) strictly as an honest
    *   offline fallback (never falling back to en-*, de-*, or it-* voices).
    * - Strictly guarantees zero audio overlap: starting any source stops all others.
    */
@@ -448,7 +456,7 @@
       u.lang = 'ru-RU';
       if (ruVoice) u.voice = ruVoice;
       const baseRuRate = Number(rate) || 1.0;
-      u.rate = Math.max(0.65, Math.min(1.15, Number((baseRuRate * 0.9).toFixed(2))));
+      u.rate = Math.max(0.75, Math.min(1.2, Number((baseRuRate * 0.98).toFixed(2))));
       activeAudioKind = 'tts';
       isPaused = false;
       onShowBar(label || 'Перевод (RU)');
@@ -476,7 +484,7 @@
     }
 
     function playAphorism(item, slow, opts) {
-      if (!item) return { ok: false, reason: 'NO_ITEM' };
+      if (!item || item.id == null) return { ok: false, reason: 'NO_ITEM' };
       const prefRate = getRate() || 1.0;
       const baseRate = slow ? Math.min(0.8, prefRate) : prefRate;
       const mask = !!(opts && opts.maskLabel);
@@ -486,6 +494,19 @@
         rate: baseRate,
         label,
         fallbackRuText: prepareRuPhoneticSpeech(item.tr)
+      });
+    }
+
+    function playRuTranslation(item, slow, opts) {
+      if (!item || item.id == null) return { ok: false, reason: 'NO_ITEM' };
+      const prefRate = getRate() || 1.0;
+      const baseRate = slow ? Math.min(0.8, prefRate) : prefRate;
+      const label = (opts && opts.label) || ((slow ? 'Медленно: ' : '') + `#${item.id} · Перевод`);
+      return playMp3File(getRuAudioPath(item.id), {
+        rate: baseRate,
+        label,
+        album: 'Перевод (RU)',
+        fallbackRuText: item.ru
       });
     }
 
@@ -839,6 +860,7 @@
       refreshVoices,
       stop,
       playAphorism,
+      playRuTranslation,
       playGaudeamusLineRead,
       playMp3File,
       playMp3Sequence,
@@ -846,7 +868,12 @@
       seekVocal,
       setVocalLoop,
       pauseForBackground,
-      speakRu: (text, label) => speakSystemRu(text, label || 'Перевод (RU)', 0.95, false),
+      speakRu: (text, label, opts) => {
+        if (opts && opts.itemId) {
+          return playRuTranslation({ id: opts.itemId, ru: text }, !!opts.slow, { label });
+        }
+        return speakSystemRu(text, label || 'Перевод (RU)', getRate() || 1.0, false);
+      },
       togglePause,
       repeat,
       getState
@@ -855,6 +882,7 @@
 
   return {
     getAphorismAudioPath,
+    getRuAudioPath,
     getGaudeamusReadPath,
     pickRuVoice,
     prepareRuPhoneticSpeech,

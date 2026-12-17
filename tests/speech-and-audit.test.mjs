@@ -64,29 +64,72 @@ test('LatinSpeech enforces single-source audio exclusivity (zero overlap between
     getRate: () => 1.0
   });
 
-  // 1. Play aphorism MP3
+  // 1. Play aphorism MP3 (v7 male teacher voice) & optional slow mode (0.8× with preservesPitch)
   const r1 = ctrl.playAphorism(APHORISMS[0], false);
   assert.equal(r1.ok, true);
-  assert.equal(createdAudios[0].src, './audio/la/001.mp3?v6');
+  assert.equal(createdAudios[0].src, './audio/la/001.mp3?v7');
   assert.equal(createdAudios[0].paused, false);
+  assert.equal(createdAudios[0].playbackRate, 1);
+
+  const r1Slow = ctrl.playAphorism(APHORISMS[0], true);
+  assert.equal(r1Slow.ok, true);
+  assert.equal(createdAudios[0].paused, true, 'Slow mode must stop normal playback');
+  assert.equal(createdAudios[1].src, './audio/la/001.mp3?v7');
+  assert.equal(createdAudios[1].playbackRate, 0.8);
 
   // 2. Starting vocal Gaudeamus MUST pause previous aphorism MP3 immediately
   const r2 = ctrl.playGaudeamusVocal({ id: 'loc1917', src: './audio/gaudeamus-1917.mp3', duration: 186.11 }, { start: 7.97, end: 11.78, loop: true });
   assert.equal(r2.ok, true);
-  assert.equal(createdAudios[0].paused, true, 'Previous aphorism audio must be paused');
-  assert.equal(createdAudios[1].paused, false);
+  assert.equal(createdAudios[1].paused, true, 'Previous aphorism audio must be paused');
+  assert.equal(createdAudios[2].paused, false);
 
   // 3. Looping line wraps time back to start when reaching end
-  createdAudios[1].currentTime = 11.9;
-  createdAudios[1].ontimeupdate();
-  assert.equal(createdAudios[1].currentTime, 7.97);
-  assert.equal(createdAudios[1].paused, false);
+  createdAudios[2].currentTime = 11.9;
+  createdAudios[2].ontimeupdate();
+  assert.equal(createdAudios[2].currentTime, 7.97);
+  assert.equal(createdAudios[2].paused, false);
 
-  // 4. Speaking RU translation pauses vocal track and uses ru-RU voice (never en-US)
+  // 3b. Studio Russian translation MP3 (v7 male teacher voice) pauses vocal track and respects slow mode
+  const rRuMp3 = ctrl.playRuTranslation(APHORISMS[0], false);
+  assert.equal(rRuMp3.ok, true);
+  assert.equal(createdAudios[2].paused, true, 'Vocal track must pause when RU studio MP3 starts');
+  assert.equal(createdAudios[3].src, './audio/ru/001.mp3?v7');
+  assert.equal(createdAudios[3].paused, false);
+
+  const rRuSlow = ctrl.playRuTranslation(APHORISMS[0], true);
+  assert.equal(rRuSlow.ok, true);
+  assert.equal(createdAudios[4].src, './audio/ru/001.mp3?v7');
+  assert.equal(createdAudios[4].playbackRate, 0.8);
+
+  const rRuViaOpt = ctrl.speakRu('С начала', '#1', { itemId: 1 });
+  assert.equal(rRuViaOpt.ok, true);
+  assert.equal(createdAudios[5].src, './audio/ru/001.mp3?v7');
+  assert.equal(LatinSpeech.getGaudeamusReadPath(1, 1), './audio/gaud-read/s1-l1.mp3?v7');
+  assert.equal(ctrl.playAphorism({}).ok, false);
+  assert.equal(ctrl.playRuTranslation({}).ok, false);
+
+  // 4. Direct speakRu without itemId falls back cleanly to system ru-RU voice (preferring male RU voices when available)
   const r3 = ctrl.speakRu('С начала', '#1');
   assert.equal(r3.ok, true);
-  assert.equal(createdAudios[1].paused, true, 'Vocal track must pause when RU TTS starts');
+  assert.equal(createdAudios[5].paused, true, 'RU MP3 must pause when system TTS starts');
   assert.equal(spoken[0].voice.lang, 'ru-RU');
+  assert.equal(
+    LatinSpeech.pickRuVoice([
+      { name: 'Microsoft Irina', lang: 'ru-RU' },
+      { name: 'Microsoft Dmitry Online', lang: 'ru-RU' },
+      { name: 'Google русский', lang: 'ru-RU' }
+    ]).name,
+    'Microsoft Dmitry Online',
+    'pickRuVoice must prioritize male Russian voices for offline fallback consistency'
+  );
+  assert.equal(
+    LatinSpeech.pickRuVoice([
+      { name: 'Милена', lang: 'ru-RU' },
+      { name: 'Дмитрий (Россия)', lang: 'ru-RU' }
+    ]).name,
+    'Дмитрий (Россия)',
+    'pickRuVoice must recognize Cyrillic male voice names'
+  );
 
   // 5. Never falls back to English when only en-US exists
   const enOnlyCtrl = LatinSpeech.createController({
@@ -117,6 +160,9 @@ test('LatinSpeech enforces single-source audio exclusivity (zero overlap between
   failCtrl.playAphorism(APHORISMS[0], false, { maskLabel: true });
   assert.equal(dblSpoken.length, 1, 'Fallback must trigger exactly once even on double error+reject');
   assert.ok(!shownLabel.includes('Ab initio'), 'Masked label must not leak hidden Latin');
+  failCtrl.playRuTranslation(APHORISMS[0], false);
+  assert.equal(dblSpoken.length, 2, 'playRuTranslation must fall back cleanly to item.ru once on error');
+  assert.equal(dblSpoken[1].text, APHORISMS[0].ru);
 
   // 7. MediaSession metadata (playAphorism & playGaudeamusVocal), cached vocal restart at start=0, pauseForBackground & seekVocal
   const prevNav = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
