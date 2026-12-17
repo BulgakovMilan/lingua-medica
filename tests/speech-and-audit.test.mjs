@@ -1012,4 +1012,6 @@ test('Round 19B (v20): Quick-Jump Ctrl+K, Shortcuts sheet, Actionable Stats Hub,
   assert.match(appJs, /Grade in Exam \(Forgot \/ Hesitated \/ Mastered\)/);
   assert.match(appJs, /Irving S\. Gilmore Collection \/ Internet Archive \(irvinggilmore06\)/);
   assert.ok(!/UCSB Cylinder/i.test(appJs), '1902 recording attribution must cite Irving S. Gilmore Collection, not UCSB Cylinder');
+  assert.match(appJs, /skipReturnFocus:\s*!keepFocusReturn/);
+  assert.match(appJs, /Backup saved/);
 });

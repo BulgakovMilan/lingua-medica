@@ -356,8 +356,12 @@
       modalCloseTimers.set(target, timer);
     }
 
-    if (returnEl && typeof returnEl.focus === 'function' && document.contains(returnEl)) {
-      try { returnEl.focus({ preventScroll: true }); } catch (e) {}
+    if (!(opts && opts.skipReturnFocus) && returnEl && typeof returnEl.focus === 'function' && document.contains(returnEl)) {
+      setTimeout(() => {
+        if (!activeModalEl && document.contains(returnEl)) {
+          try { returnEl.focus({ preventScroll: true }); } catch (e) {}
+        }
+      }, 0);
     }
   }
 
@@ -3452,7 +3456,7 @@
     body.querySelectorAll('[data-stats-jump]').forEach(btn => {
       btn.addEventListener('click', () => {
         const dest = btn.dataset.statsJump;
-        closeModal(statsModalEl);
+        closeModal(statsModalEl, { skipReturnFocus: true });
         if (dest === 'sem1') {
           applySemester('sem1', false);
           applyRange('all', false);
@@ -3479,7 +3483,7 @@
     const dueBtn = document.getElementById('stats-go-due');
     if (dueBtn) {
       dueBtn.addEventListener('click', () => {
-        closeModal(statsModalEl);
+        closeModal(statsModalEl, { skipReturnFocus: true });
         applySemester('all', false);
         setTab('practice', true);
         applyRange('due', true);
@@ -5715,7 +5719,7 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast('Резервная копия сохранена');
+    showToast(app.lang === 'en' ? 'Backup saved' : 'Резервная копия сохранена');
   });
   document.getElementById('btn-import-progress').addEventListener('click', () => {
     document.getElementById('input-import-file').click();
@@ -5728,7 +5732,7 @@
     reader.onload = () => {
       const res = LatinState.importBackup(String(reader.result || ''));
       if (!res.ok) {
-        showToast(res.error || 'Не удалось импортировать файл');
+        showToast(res.error || (app.lang === 'en' ? 'Failed to import file' : 'Не удалось импортировать файл'));
         return;
       }
       Object.assign(app, res.state);
@@ -6291,7 +6295,11 @@
 
   function executeQuickJumpItem(item) {
     if (!item) return;
-    closeModal(quickJumpModal, { instant: true });
+    const keepFocusReturn = item.kind === 'action' && (item.action === 'theme' || item.action === 'lang');
+    if (quickJumpInput && document.activeElement === quickJumpInput) {
+      try { quickJumpInput.blur(); } catch (e) {}
+    }
+    closeModal(quickJumpModal, { instant: true, skipReturnFocus: !keepFocusReturn });
     if (item.kind === 'aph') {
       if (app.tab === 'exam') {
         const inp = document.getElementById('exam-jump-id');
@@ -6424,6 +6432,7 @@
       } else if (e.key === 'Enter') {
         if (quickJumpItems[quickJumpActiveIdx]) {
           e.preventDefault();
+          e.stopPropagation();
           executeQuickJumpItem(quickJumpItems[quickJumpActiveIdx]);
         }
       }
