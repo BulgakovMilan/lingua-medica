@@ -1,0 +1,9 @@
+Fonts bundled in assets/fonts/ for offline PWA and reliable Cyrillic + Latin diacritic rendering:
+
+1. Literata (Variable, Optical Size 7..72, Weight 400..700, Normal)
+   Copyright (c) TypeTogether. Licensed under the SIL Open Font License, Version 1.1.
+   https://fonts.google.com/specimen/Literata
+
+2. Golos Text (Variable, Weight 400..700, Normal)
+   Copyright (c) ParaType. Licensed under the SIL Open Font License, Version 1.1.
+   https://fonts.google.com/specimen/Golos+Text

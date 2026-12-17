@@ -269,9 +269,12 @@ test('Lingua Medica brand, navigation order, SVG-only UI (zero emoji), typograph
   assert.ok(fcSurfaceTag && !/role="button"/.test(fcSurfaceTag[0]), '#fc-surface must not wrap interactive buttons in role="button"');
   assert.ok(fcFlipTag && /role="button"/.test(fcFlipTag[0]), '#fc-flip-zone must carry role="button" for keyboard flip');
 
-  // Clean diacritic typography (Noto Sans + Noto Serif + CSS-anchored Cyrillic stress)
-  assert.match(html, /family=Noto\+Sans/);
-  assert.match(html, /family=Noto\+Serif/);
+  // Clean diacritic typography (self-hosted OFL 1.1 Golos Text + Literata WOFF2 + CSS-anchored Cyrillic stress)
+  assert.match(html, /golos-text-normal-cyrillic\.woff2/);
+  assert.match(html, /literata-normal-latin\.woff2/);
+  assert.ok(!/fonts\.googleapis\.com/.test(html), 'Fonts must be self-hosted locally for offline PWA & zero external CDN dependency');
+  assert.match(css, /font-family:\s*'Golos Text'/);
+  assert.match(css, /font-family:\s*'Literata'/);
   assert.ok(!/family=Inter\b|family=Newsreader\b/.test(html));
   assert.match(css, /\.stressed-vowel::before/);
   assert.match(appJs, /replace\(\/\(\[АЕЁИОУЫЭЮЯ\]\)\\u0301\/g,\s*'<span class="stressed-vowel">\$1<\/span>'\)/);
@@ -324,13 +327,13 @@ test('Lingua Medica brand, navigation order, SVG-only UI (zero emoji), typograph
     assert.ok(html.includes(`data-dismiss-section-tip="${sec}"`), `Missing independent dismiss button for ${sec}`);
   }
   assert.ok(!appJs.includes('id="gaud-word-tip"'), 'Duplicate inline #gaud-word-tip must be consolidated into #gaud-section-tip');
-  assert.ok(appJs.includes('.lm-ru-block') && !appJs.includes('.lm-ru-line'), 'Reveal animation must target real .lm-ru-block, not nonexistent .lm-ru-line');
+  assert.ok(appJs.includes('data-ru-slot') && !appJs.includes('.lm-ru-line'), 'Reveal animation must target real [data-ru-slot], not nonexistent .lm-ru-line');
   assert.ok(!css.includes('.lm-gaud-line-gloss'), 'CSS must not contain dead .lm-gaud-line-gloss selector');
   assert.ok(appJs.includes('e.target !== el') && appJs.includes('animationcancel'), 'replayAnimClass must filter bubbled animationend and handle animationcancel');
   assert.ok(appJs.includes('focusSectionPrimaryControl'), 'Dismissing section tips must restore keyboard focus to primary section control');
 
   // Round 18 21st.dev-inspired academic redesign & independent audit regression guards
-  assert.match(css, /\.lm-accordion-wrap\s*\{[\s\S]*grid-template-rows:\s*0fr/, 'CSS must define smooth 0fr -> 1fr accordion');
+  assert.match(css, /\.lm-accordion-wrap\s*\{[\s\S]*overflow:\s*hidden;/, 'CSS must define smooth reversible collapsible accordion wrapper');
   assert.match(css, /\.lm-seg-thumb\s*\{/, 'CSS must define fluid sliding segmented thumb');
   assert.match(css, /\.lm-switch-track\s*\{[\s\S]*background:\s*var\(--border-input\)/, 'Desktop switch OFF track must use WCAG >=3:1 --border-input');
   assert.match(css, /\.lm-deck-layer\s*\{/, 'CSS must define subtle stacked card deck layers');
@@ -341,8 +344,15 @@ test('Lingua Medica brand, navigation order, SVG-only UI (zero emoji), typograph
   assert.match(css, /\.lm-theme-glyph\s*\{/, 'CSS must define smooth sun/moon theme morph');
   assert.match(appJs, /function syncSegmentedThumb\(/, 'app.js must position sliding segmented thumbs');
   assert.match(appJs, /segReadySet\.delete\(container\)/, 'Hidden segmented controls must clear ready flag to prevent stale glide after resize');
-  assert.match(appJs, /cardAccCloseCleanups/, 'Learn accordion close timers must be tracked and cancelled to prevent focus loss races');
-  assert.match(appJs, /ev\.propertyName === 'grid-template-rows'/, 'Accordion close transitionend must filter grid-template-rows, not opacity');
+  assert.match(appJs, /collapsibleAnims/, 'Collapsible animations must be tracked and cancelled cleanly to prevent race conditions');
+  assert.match(appJs, /anim\.onfinish = done;\s*anim\.oncancel = done;/, 'WAAPI collapsible/mask animations must finalize cleanly on external oncancel (e.g. tab hide)');
+  assert.match(appJs, /const shouldOpen = prev \? !prev\.targetOpen : !details\.open;/, 'bindSmoothDetails must track targetOpen to reverse mid-flight cleanly without inverting direction');
+  assert.match(appJs, /borderTopWidth[\s\S]*borderBottomWidth/, 'bindSmoothDetails close height must include border widths');
+  assert.ok(!appJs.includes('cardAccCloseCleanups'), 'Dead cardAccCloseCleanups map must be removed');
+  assert.match(appJs, /function closeGaudeamusGlossarySmooth\(/, 'Gaudeamus gloss close / Escape must collapse smoothly via shared helper');
+  assert.match(html, /literata-normal-latin-ext\.woff2/, 'index.html must preload literata-normal-latin-ext.woff2 for first-paint Latin macrons/breves');
+  const courseJs = fs.readFileSync(path.join(ROOT, 'js/course.js'), 'utf8');
+  assert.match(courseJs, /pracTab\.textContent !== nextTxt[\s\S]*window\.lmSyncSegThumb\(subEl,\s*false\)/, 'Course practice error counter change must resync #course-subtabs sliding thumb');
   assert.ok(html.includes('id="desk-hide-latin" class="lm-hide-toggle" role="switch" aria-checked="false"'), 'Desktop self-test switch must use WAI-ARIA role="switch" + aria-checked');
   assert.ok(html.includes('class="lm-switch-track"') && html.includes('class="lm-deck-layer lm-deck-layer-1"'), 'index.html must include desktop switch and stacked deck markup');
 
@@ -957,7 +967,7 @@ test('Round 19: Adaptive Settings sheet, WAI-ARIA switches, isolated nav spring 
   assert.match(css, /max-height:\s*90vh;\s*max-height:\s*90dvh;/);
   assert.match(css, /\[data-theme="dark"\]\s*\.lm-course-sem-btn\.is-active\s*\{[\s\S]*color:\s*#FFFFFF;/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.lm-sheet/);
-  assert.match(swJs, /lingua-medica-v20/);
+  assert.match(swJs, /lingua-medica-v21/);
 });
 
 test('Round 19B (v20): Quick-Jump Ctrl+K, Shortcuts sheet, Actionable Stats Hub, Equalizer, Unified Gaudeamus Switches & EN parity', () => {
@@ -1014,4 +1024,49 @@ test('Round 19B (v20): Quick-Jump Ctrl+K, Shortcuts sheet, Actionable Stats Hub,
   assert.ok(!/UCSB Cylinder/i.test(appJs), '1902 recording attribution must cite Irving S. Gilmore Collection, not UCSB Cylinder');
   assert.match(appJs, /skipReturnFocus:\s*!keepFocusReturn/);
   assert.match(appJs, /Backup saved/);
+});
+
+test('Round 20 (v21): Touch tap-highlight hygiene, reversible disclosure family, anti-spoiler mask slots, persistent Course shell & self-hosted Literata + Golos Text', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'css', 'design-system.css'), 'utf8');
+  const appJs = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+  const courseJs = fs.readFileSync(path.join(ROOT, 'js', 'course.js'), 'utf8');
+  const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+
+  // 1. Self-hosted WOFF2 fonts exist on disk and are precached in sw.js
+  for (const fname of [
+    'golos-text-normal-cyrillic.woff2',
+    'golos-text-normal-latin-ext.woff2',
+    'golos-text-normal-latin.woff2',
+    'literata-normal-cyrillic.woff2',
+    'literata-normal-latin-ext.woff2',
+    'literata-normal-latin.woff2'
+  ]) {
+    const p = path.join(ROOT, 'assets', 'fonts', fname);
+    assert.ok(fs.existsSync(p) && fs.statSync(p).size > 5000, `Missing font file ${fname}`);
+    assert.ok(swJs.includes(fname), `sw.js must precache ${fname}`);
+  }
+
+  // 2. Android blue tap-highlight removed across interactive elements while preserving :focus-visible
+  assert.match(css, /-webkit-tap-highlight-color:\s*transparent;/);
+  assert.match(css, /:focus-visible\s*\{[\s\S]*outline:\s*2\.5px solid var\(--accent\)/);
+
+  // 3. Unified disclosure control family with centered SVG chevrons & reversible animateCollapsible
+  assert.match(css, /\.lm-chip-chev-svg\b/);
+  assert.match(appJs, /function animateCollapsible\(/);
+  assert.match(appJs, /function animateMaskSlot\(/);
+  assert.match(appJs, /function bindSmoothDetails\(/);
+  assert.match(appJs, /window\.lmMotion\s*=/);
+  assert.match(html, /id="fc-chip-dict"[\s\S]*?lm-chip-chev-svg/);
+  assert.match(html, /id="exam-chip-dict"[\s\S]*?lm-chip-chev-svg/);
+
+  // 4. Persistent Course shell with animated sliding thumbs & in-place check/widget patching
+  assert.match(courseJs, /id="course-body-shell"/);
+  assert.match(courseJs, /id="course-subtabs"/);
+  assert.match(courseJs, /function patchInlineCheckBox\(/);
+  assert.match(courseJs, /function patchWidgetInPlace\(/);
+  assert.match(courseJs, /function patchPracticeStage\(/);
+  assert.match(css, /@keyframes lmMaskRevealIn\b/);
+  assert.match(css, /@keyframes lmMaskVeilIn\b/);
+  assert.match(css, /@keyframes lmCourseRight\b/);
 });

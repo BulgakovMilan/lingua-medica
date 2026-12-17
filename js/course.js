@@ -697,15 +697,50 @@
     }
 
     function renderWidget(name) {
-      if (name === 'syllable_lab') return renderSyllableLabWidget();
-      if (name === 'decl_main_table') return renderDeclMainTableWidget();
-      if (name === 'decl_third_table') return renderDeclThirdTableWidget();
-      if (name === 'noun_lexicon') return renderNounLexiconWidget();
-      if (name === 'adj_lexicon') return renderAdjLexiconWidget();
-      if (name === 'os_trapezoideum') return renderOsTrapezoideumWidget();
-      if (name === 'prepositions') return renderPrepositionsWidget();
-      if (name === 'kr4_terms') return renderKr4TermsWidget();
-      return '';
+      let inner = '';
+      if (name === 'syllable_lab') inner = renderSyllableLabWidget();
+      else if (name === 'decl_main_table') inner = renderDeclMainTableWidget();
+      else if (name === 'decl_third_table') inner = renderDeclThirdTableWidget();
+      else if (name === 'noun_lexicon') inner = renderNounLexiconWidget();
+      else if (name === 'adj_lexicon') inner = renderAdjLexiconWidget();
+      else if (name === 'os_trapezoideum') inner = renderOsTrapezoideumWidget();
+      else if (name === 'prepositions') inner = renderPrepositionsWidget();
+      else if (name === 'kr4_terms') inner = renderKr4TermsWidget();
+      if (!inner) return '';
+      return `<div data-course-widget="${esc(name)}">${inner}</div>`;
+    }
+
+    function patchWidgetInPlace(name, focusSelector, centerKey) {
+      const root = document.getElementById('course-app-root');
+      const wrap = root && root.querySelector(`[data-course-widget="${name}"]`);
+      if (!wrap) { render({ focusSelector, centerKey }); return; }
+      const savedScroll = {};
+      wrap.querySelectorAll('[data-scroll-key]').forEach(el => {
+        savedScroll[el.dataset.scrollKey] = el.scrollLeft;
+      });
+      // Preserve <details open> state inside the widget!
+      const det = wrap.querySelector('details');
+      const wasDetOpen = det ? det.open : null;
+      const tpl = document.createElement('template');
+      tpl.innerHTML = renderWidget(name).trim();
+      const fresh = tpl.content.firstElementChild;
+      if (fresh) wrap.innerHTML = fresh.innerHTML;
+      const newDet = wrap.querySelector('details');
+      if (newDet && wasDetOpen !== null) newDet.open = wasDetOpen;
+      wrap.querySelectorAll('[data-scroll-key]').forEach(el => {
+        const key = el.dataset.scrollKey;
+        if (Object.prototype.hasOwnProperty.call(savedScroll, key)) el.scrollLeft = savedScroll[key];
+        if (centerKey && centerKey === key) {
+          const active = el.querySelector('.is-active');
+          if (active && el.scrollWidth > el.clientWidth) {
+            el.scrollLeft = Math.max(0, active.offsetLeft - (el.clientWidth - active.offsetWidth) / 2);
+          }
+        }
+      });
+      if (focusSelector) {
+        const t = wrap.querySelector(focusSelector) || root.querySelector(focusSelector);
+        if (t) try { t.focus({ preventScroll: true }); } catch (err) {}
+      }
     }
 
     // =========================================================================
@@ -790,9 +825,19 @@
             ` : ''}
           </div>
           <p class="lm-inline-check-prompt">${esc(L(check.prompt))}</p>
-          ${hintOpen && check.hint ? `<div class="lm-course-hint">${esc(L(check.hint))}</div>` : ''}
+          ${check.hint ? `
+            <div class="lm-accordion-wrap lm-course-hint-wrap${hintOpen ? ' is-open' : ''}" data-check-hint-acc="${esc(check.id)}" aria-hidden="${!hintOpen}"${hintOpen ? '' : ' inert'}>
+              <div class="lm-accordion-inner" data-check-hint-inner="${esc(check.id)}">
+                ${hintOpen ? `<div class="lm-course-hint">${esc(L(check.hint))}</div>` : ''}
+              </div>
+            </div>
+          ` : ''}
           ${bodyHtml}
-          ${fbHtml}
+          <div class="lm-accordion-wrap lm-course-fb-wrap${isDone ? ' is-open' : ''}" data-check-fb-acc="${esc(check.id)}" aria-hidden="${!isDone}"${isDone ? '' : ' inert'}>
+            <div class="lm-accordion-inner" data-check-fb-inner="${esc(check.id)}">
+              ${fbHtml}
+            </div>
+          </div>
         </div>
       `;
     }
@@ -1108,9 +1153,17 @@
 
             <div class="lm-stage-body">
               <h4 class="lm-course-q-prompt">${esc(L(q.prompt))}</h4>
-              ${ui.drillHintOpen ? `<div class="lm-course-hint">${esc(L(q.hint))}</div>` : ''}
+              <div class="lm-accordion-wrap lm-course-hint-wrap${ui.drillHintOpen ? ' is-open' : ''}" data-drill-hint-acc="1" aria-hidden="${!ui.drillHintOpen}"${ui.drillHintOpen ? '' : ' inert'}>
+                <div class="lm-accordion-inner" data-drill-hint-inner="1">
+                  ${ui.drillHintOpen ? `<div class="lm-course-hint">${esc(L(q.hint))}</div>` : ''}
+                </div>
+              </div>
               ${inputHtml}
-              ${feedbackHtml}
+              <div class="lm-accordion-wrap lm-course-fb-wrap${isDone ? ' is-open' : ''}" data-drill-fb-acc="1" aria-hidden="${!isDone}"${isDone ? '' : ' inert'}>
+                <div class="lm-accordion-inner" data-drill-fb-inner="1">
+                  ${feedbackHtml}
+                </div>
+              </div>
             </div>
 
             <div class="lm-stage-foot">
@@ -1140,8 +1193,66 @@
     }
 
     // =========================================================================
-    // MAIN RENDER
+    // PERSISTENT SHELL & SURGICAL MAIN RENDER (v21: zero destructive remounts!)
     // =========================================================================
+    let lastRenderedLang = null;
+    let lastRenderedSem = null;
+
+    function getMotion() {
+      return (typeof window !== 'undefined' && window.lmMotion) ? window.lmMotion : null;
+    }
+
+    function updateHeaderProgressAndBadges(root, bumpProgress) {
+      if (!root) return;
+      const app = ctx.getApp();
+      const lang = getLang();
+      const lessonsTotal = CURR ? CURR.LESSONS.length : 25;
+      const lessonsDone = Object.keys(app.courseLessonMastered || {}).length;
+      const masteredKrCount = Object.keys(app.courseMastered || {}).length;
+      const activeSem = ui.activeSem === 2 ? 2 : 1;
+
+      const progEl = root.querySelector('#course-progress-pill');
+      if (progEl) {
+        progEl.title = lang === 'en' ? 'Mastered micro-lessons & KR exercises' : 'Пройдено микроуроков и заданий КР';
+        progEl.innerHTML = `<strong>${lessonsDone}/${lessonsTotal}</strong><span class="lm-course-prog-sep">·</span><span>${lang === 'en' ? 'KR' : 'КР'} ${masteredKrCount}/${DATA.EXERCISES.length}</span>`;
+        if (bumpProgress) {
+          const m = getMotion();
+          if (m && m.replayAnimClass) m.replayAnimClass(progEl, 'is-bump', 240);
+        }
+      }
+
+      const sem1Mastered = Object.keys(app.status || {}).filter(id => Number(id) <= 100 && app.status[id] === 'mastered').length;
+      const sem2Mastered = Object.keys(app.status || {}).filter(id => Number(id) >= 101 && app.status[id] === 'mastered').length;
+      const aphTarget = activeSem === 2 ? 'sem2-learn' : 'sem1-learn';
+      const aphLabel = activeSem === 2
+        ? `${T('courseAphorismsShortSem2')} (${sem2Mastered}/116)`
+        : `${T('courseAphorismsShort')} (${sem1Mastered}/100)`;
+      const aphTitle = activeSem === 2
+        ? (lang === 'en' ? 'Jump to Semester 2 Aphorisms (101–216)' : 'Перейти к афоризмам II семестра (101–216)')
+        : (lang === 'en' ? 'Jump to Semester 1 Aphorisms (1–100)' : 'Перейти к афоризмам I семестра (1–100)');
+      const aphBtn = root.querySelector('[data-course-jump]');
+      if (aphBtn) {
+        aphBtn.dataset.courseJump = aphTarget;
+        aphBtn.title = aphTitle;
+        const sp = aphBtn.querySelector('span');
+        if (sp) sp.textContent = aphLabel;
+      }
+
+      const errCount = Object.keys(app.courseErrors || {}).length;
+      const pracTab = root.querySelector('[data-course-sec="practice"]');
+      if (pracTab) {
+        const baseLbl = activeSem === 2 ? T('courseSubPracticeSem2') : T('courseSubPractice');
+        const nextTxt = errCount > 0 ? `${baseLbl} (${errCount})` : baseLbl;
+        if (pracTab.textContent !== nextTxt) {
+          pracTab.textContent = nextTxt;
+          const subEl = root.querySelector('#course-subtabs');
+          if (subEl && typeof window !== 'undefined' && typeof window.lmSyncSegThumb === 'function') {
+            window.lmSyncSegThumb(subEl, false);
+          }
+        }
+      }
+    }
+
     function render(opts) {
       const root = document.getElementById('course-app-root');
       if (!root) return;
@@ -1183,21 +1294,12 @@
           ['practice', errCount > 0 ? `${T('courseSubPractice')} (${errCount})` : T('courseSubPractice')]
         ];
 
-      const semSwitchHtml = sem2Loaded ? `
-        <div class="lm-course-sem-switch lm-seg-sliding" id="course-sem-switch" role="group" aria-label="${lang === 'en' ? 'Course semester' : 'Семестр курса'}">
-          <span class="lm-seg-thumb" aria-hidden="true"></span>
-          <button type="button" data-course-sem="1" class="lm-course-sem-btn${activeSem === 1 ? ' is-active' : ''}" aria-pressed="${activeSem === 1}">${esc(T('courseSem1'))}</button>
-          <button type="button" data-course-sem="2" class="lm-course-sem-btn${activeSem === 2 ? ' is-active' : ''}" aria-pressed="${activeSem === 2}">${esc(T('courseSem2'))}</button>
-        </div>
-      ` : '';
-
       const subtabsHtml = subtabs.map(([id, lbl]) => `
         <button type="button" data-course-sec="${id}" class="lm-subtab${sec === id ? ' is-active' : ''}" role="tab" aria-selected="${sec === id}" tabindex="${sec === id ? '0' : '-1'}">
           ${esc(lbl)}
         </button>
       `).join('');
 
-      // Compact Resume pill if the user has a saved lesson in another section (or next recommended lesson)
       const savedLesson = CURR && CURR.LESSONS_BY_ID[app.courseLessonId || '1.1'];
       const showResume = savedLesson && (sec === 'practice' || savedLesson.module !== sec);
       const resumeHtml = showResume ? `
@@ -1211,52 +1313,110 @@
         ? renderPracticeSection()
         : renderModuleLessonView(sec);
 
-      const sem1Mastered = Object.keys(app.status || {}).filter(id => Number(id) <= 100 && app.status[id] === 'mastered').length;
-      const sem2Mastered = Object.keys(app.status || {}).filter(id => Number(id) >= 101 && app.status[id] === 'mastered').length;
-      const aphTarget = activeSem === 2 ? 'sem2-learn' : 'sem1-learn';
-      const aphLabel = activeSem === 2
-        ? `${T('courseAphorismsShortSem2')} (${sem2Mastered}/116)`
-        : `${T('courseAphorismsShort')} (${sem1Mastered}/100)`;
-      const aphTitle = activeSem === 2
-        ? (lang === 'en' ? 'Jump to Semester 2 Aphorisms (101–216)' : 'Перейти к афоризмам II семестра (101–216)')
-        : (lang === 'en' ? 'Jump to Semester 1 Aphorisms (1–100)' : 'Перейти к афоризмам I семестра (1–100)');
+      const hasShell = !!root.querySelector('#course-body-shell');
+      const needFullMount = !hasShell || lastRenderedLang !== lang;
 
-      root.innerHTML = `
-        <div class="lm-course-compact-head">
-          <div class="lm-course-compact-top">
-            <h2 class="lm-course-title">${esc(T('courseTitle'))}</h2>
-            <div class="lm-course-head-badges">
-              <span class="lm-course-progress-pill" title="${lang === 'en' ? 'Mastered micro-lessons & KR exercises' : 'Пройдено микроуроков и заданий КР'}">
-                <strong>${lessonsDone}/${lessonsTotal}</strong>
-                <span class="lm-course-prog-sep">·</span>
-                <span>${lang === 'en' ? 'KR' : 'КР'} ${masteredKrCount}/${DATA.EXERCISES.length}</span>
-              </span>
-              <button type="button" data-course-jump="${aphTarget}" class="lm-course-aph-link" title="${esc(aphTitle)}">
-                <span>${esc(aphLabel)}</span>
-                ${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}
-              </button>
+      if (needFullMount) {
+        const semSwitchHtml = sem2Loaded ? `
+          <div class="lm-course-sem-switch lm-seg-sliding" id="course-sem-switch" role="group" aria-label="${lang === 'en' ? 'Course semester' : 'Семестр курса'}">
+            <span class="lm-seg-thumb" aria-hidden="true"></span>
+            <button type="button" data-course-sem="1" class="lm-course-sem-btn${activeSem === 1 ? ' is-active' : ''}" aria-pressed="${activeSem === 1}">${esc(T('courseSem1'))}</button>
+            <button type="button" data-course-sem="2" class="lm-course-sem-btn${activeSem === 2 ? ' is-active' : ''}" aria-pressed="${activeSem === 2}">${esc(T('courseSem2'))}</button>
+          </div>
+        ` : '';
+
+        root.innerHTML = `
+          <div class="lm-course-compact-head" id="course-head-shell">
+            <div class="lm-course-compact-top">
+              <h2 class="lm-course-title">${esc(T('courseTitle'))}</h2>
+              <div class="lm-course-head-badges">
+                <span class="lm-course-progress-pill" id="course-progress-pill"></span>
+                <button type="button" data-course-jump="sem1-learn" class="lm-course-aph-link">
+                  <span></span>
+                  ${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}
+                </button>
+              </div>
+            </div>
+
+            ${semSwitchHtml}
+
+            <div class="lm-subtabs lm-course-subtabs lm-seg-sliding" id="course-subtabs" data-scroll-key="course-subtabs" role="tablist" aria-label="${esc(T('courseTitle'))}">
+              <span class="lm-seg-thumb" aria-hidden="true"></span>
+              ${subtabsHtml}
             </div>
           </div>
 
-          ${semSwitchHtml}
+          <div class="lm-course-body" id="course-body-shell">${resumeHtml}${bodyHtml}</div>
 
-          <div class="lm-subtabs lm-course-subtabs" data-scroll-key="course-subtabs" role="tablist" aria-label="${esc(T('courseTitle'))}">
-            ${subtabsHtml}
+          <div class="lm-panel lm-course-sources-foot" id="course-sources-shell">
+            <details class="lm-details" style="border-top:none;padding-top:0;">
+              <summary>${esc(T('courseShowSources'))}</summary>
+              <div class="lm-details-body" style="font-size:12.5px;color:var(--muted);line-height:1.5;">
+                <p style="margin:0 0 6px;"><strong style="color:var(--ink-soft);">${esc(T('courseProvenanceTag'))}</strong></p>
+                <p style="margin:0;">${esc(T('courseProvenanceBody'))}</p>
+              </div>
+            </details>
           </div>
-        </div>
+        `;
+        lastRenderedLang = lang;
+        lastRenderedSem = activeSem;
+        updateHeaderProgressAndBadges(root, false);
 
-        <div class="lm-course-body">${resumeHtml}${bodyHtml}</div>
+        if (typeof window !== 'undefined' && typeof window.lmSyncSegThumb === 'function') {
+          const semSw = root.querySelector('#course-sem-switch');
+          const subEl = root.querySelector('#course-subtabs');
+          if (semSw) window.lmSyncSegThumb(semSw, false);
+          if (subEl) window.lmSyncSegThumb(subEl, false);
+        }
+      } else {
+        // Persistent header stays alive -> sliding thumbs ACTUALLY glide smoothly!
+        updateHeaderProgressAndBadges(root, !!o.bumpProgress);
+        const semSw = root.querySelector('#course-sem-switch');
+        if (semSw) {
+          semSw.querySelectorAll('[data-course-sem]').forEach(btn => {
+            const on = Number(btn.dataset.courseSem) === activeSem;
+            btn.classList.toggle('is-active', on);
+            btn.setAttribute('aria-pressed', String(on));
+          });
+          if (typeof window !== 'undefined' && typeof window.lmSyncSegThumb === 'function') {
+            window.lmSyncSegThumb(semSw, lastRenderedSem !== activeSem);
+          }
+        }
 
-        <div class="lm-panel lm-course-sources-foot">
-          <details class="lm-details" style="border-top:none;padding-top:0;">
-            <summary>${esc(T('courseShowSources'))}</summary>
-            <div class="lm-details-body" style="font-size:12.5px;color:var(--muted);line-height:1.5;">
-              <p style="margin:0 0 6px;"><strong style="color:var(--ink-soft);">${esc(T('courseProvenanceTag'))}</strong></p>
-              <p style="margin:0;">${esc(T('courseProvenanceBody'))}</p>
-            </div>
-          </details>
-        </div>
-      `;
+        const subEl = root.querySelector('#course-subtabs');
+        const semChanged = lastRenderedSem !== activeSem;
+        if (subEl) {
+          if (semChanged) {
+            subEl.innerHTML = `<span class="lm-seg-thumb" aria-hidden="true"></span>${subtabsHtml}`;
+            if (typeof window !== 'undefined' && typeof window.lmSyncSegThumb === 'function') {
+              window.lmSyncSegThumb(subEl, false);
+            }
+          } else {
+            subEl.querySelectorAll('[data-course-sec]').forEach(btn => {
+              const on = btn.dataset.courseSec === sec;
+              btn.classList.toggle('is-active', on);
+              btn.setAttribute('aria-selected', String(on));
+              btn.setAttribute('tabindex', on ? '0' : '-1');
+            });
+            if (typeof window !== 'undefined' && typeof window.lmSyncSegThumb === 'function') {
+              window.lmSyncSegThumb(subEl, true);
+            }
+          }
+        }
+        lastRenderedSem = activeSem;
+
+        const bodyEl = root.querySelector('#course-body-shell');
+        if (bodyEl) {
+          bodyEl.innerHTML = `${resumeHtml}${bodyHtml}`;
+          const m = getMotion();
+          if (m && m.replayAnimClass && o.transitionDir) {
+            const cls = o.transitionDir === 'right'
+              ? 'is-enter-right'
+              : (o.transitionDir === 'left' ? 'is-enter-left' : 'is-enter-fade');
+            m.replayAnimClass(bodyEl, cls, 230);
+          }
+        }
+      }
 
       root.querySelectorAll('[data-scroll-key]').forEach(el => {
         const key = el.dataset.scrollKey;
@@ -1287,11 +1447,94 @@
           try { target.focus({ preventScroll: true }); } catch (err) {}
         }
       }
+    }
 
-      if (typeof window !== 'undefined' && typeof window.lmSyncSegThumb === 'function') {
-        const semSw = root.querySelector('#course-sem-switch');
-        if (semSw) window.lmSyncSegThumb(semSw, false);
+    function patchInlineCheckBox(checkId, opts) {
+      const root = document.getElementById('course-app-root');
+      const found = findCheckById(checkId);
+      const box = root && root.querySelector(`[data-check-box="${checkId}"]`);
+      if (!found || !box) {
+        render({ focusSelector: `[data-check-box="${checkId}"]`, bumpProgress: !!(opts && opts.bumpProgress) });
+        return;
       }
+      const { lesson, check, isMastery } = found;
+      const tpl = document.createElement('template');
+      tpl.innerHTML = renderInlineCheck(check, isMastery).trim();
+      const fresh = tpl.content.firstElementChild;
+      if (!fresh) return;
+      box.className = fresh.className;
+      box.innerHTML = fresh.innerHTML;
+
+      const m = getMotion();
+      if (opts && opts.animateFeedback && m && m.animateCollapsible) {
+        const fbAcc = box.querySelector(`[data-check-fb-acc="${checkId}"]`);
+        if (fbAcc) {
+          fbAcc.classList.remove('is-open');
+          m.animateCollapsible(fbAcc, null, true);
+        }
+      }
+      updateHeaderProgressAndBadges(root, !!(opts && opts.bumpProgress));
+
+      // Update lesson mastery pill checkmark in-place if mastery check passed!
+      const app = ctx.getApp();
+      if (isMastery && app.courseLessonMastered && app.courseLessonMastered[lesson.id]) {
+        const pill = root.querySelector(`[data-course-open-lesson="${lesson.id}"]`);
+        if (pill && !pill.classList.contains('is-done')) {
+          pill.classList.add('is-done');
+          pill.insertAdjacentHTML('afterbegin', ICO.svg('check', 'lm-ico lm-ico-sm'));
+        }
+        const metaRow = root.querySelector('.lm-lesson-meta-row');
+        if (metaRow && !metaRow.querySelector('.lm-status-tag.is-mastered')) {
+          const lang = getLang();
+          metaRow.insertAdjacentHTML('beforeend', `<span class="lm-status-tag is-mastered">${ICO.svg('check', 'lm-ico lm-ico-sm')} ${lang === 'en' ? 'Lesson mastered' : 'Урок освоен'}</span>`);
+        }
+      }
+      const focusTarget = (opts && opts.focusRetry)
+        ? box.querySelector(`[data-lesson-retry="${checkId}"]`)
+        : box.querySelector('button:not([disabled]), input:not([disabled])');
+      if (focusTarget) try { focusTarget.focus({ preventScroll: true }); } catch (err) {}
+    }
+
+    function patchPracticeStage(opts) {
+      const root = document.getElementById('course-app-root');
+      const bodyEl = root && root.querySelector('#course-body-shell');
+      if (!bodyEl) { render(opts); return; }
+      const savedScroll = {};
+      bodyEl.querySelectorAll('[data-scroll-key]').forEach(el => {
+        savedScroll[el.dataset.scrollKey] = el.scrollLeft;
+      });
+      const prevScrollTop = window.scrollY;
+      const app = ctx.getApp();
+      const lang = getLang();
+      const savedLesson = CURR && CURR.LESSONS_BY_ID[app.courseLessonId || '1.1'];
+      const resumeHtml = savedLesson ? `
+        <button type="button" data-course-open-lesson="${esc(savedLesson.id)}" class="lm-course-resume-pill">
+          <span>${lang === 'en' ? `Resume: ${L(savedLesson.shortTitle)}` : `Продолжить: ${L(savedLesson.shortTitle)}`}</span>
+          ${ICO.svg('arrow-right', 'lm-ico lm-ico-sm')}
+        </button>` : '';
+      bodyEl.innerHTML = `${resumeHtml}${renderPracticeSection()}`;
+      bodyEl.querySelectorAll('[data-scroll-key]').forEach(el => {
+        const key = el.dataset.scrollKey;
+        if (Object.prototype.hasOwnProperty.call(savedScroll, key)) el.scrollLeft = savedScroll[key];
+      });
+      updateHeaderProgressAndBadges(root, !!(opts && opts.bumpProgress));
+      const m = getMotion();
+      if (opts && opts.animateFeedback && m && m.animateCollapsible) {
+        const fbAcc = bodyEl.querySelector('[data-drill-fb-acc="1"]');
+        if (fbAcc) {
+          fbAcc.classList.remove('is-open');
+          m.animateCollapsible(fbAcc, null, true);
+        }
+      }
+      if (opts && opts.drillDir && m && m.replayAnimClass) {
+        const card = bodyEl.querySelector('.lm-course-drill-card');
+        if (card) m.replayAnimClass(card, opts.drillDir > 0 ? 'is-drill-next' : 'is-drill-prev', 220);
+      }
+      if (opts && opts.focusSelector) {
+        const t = bodyEl.querySelector(opts.focusSelector);
+        if (t) try { t.focus({ preventScroll: true }); } catch (err) {}
+      }
+      if (Math.abs(window.scrollY - prevScrollTop) > 2) window.scrollTo(0, prevScrollTop);
     }
 
     // =========================================================================
@@ -1329,7 +1572,7 @@
       }
       ctx.saveState();
       if (typeof ctx.onCourseInteract === 'function') ctx.onCourseInteract();
-      render({ focusSelector: `[data-check-box="${checkId}"]` });
+      patchInlineCheckBox(checkId, { animateFeedback: true, bumpProgress: ok && isMastery, focusRetry: !ok });
     }
 
     function submitAnswer(val) {
@@ -1368,18 +1611,22 @@
       }
       ctx.saveState();
       if (typeof ctx.onCourseInteract === 'function') ctx.onCourseInteract();
-      render({ focusSelector: '[data-course-drill-nav="1"]' });
+      patchPracticeStage({ animateFeedback: true, bumpProgress: ok, focusSelector: '[data-course-drill-nav="1"]' });
     }
 
     function openLesson(lessonId, opts) {
       if (!CURR || !CURR.LESSONS_BY_ID[lessonId]) return;
       const ls = CURR.LESSONS_BY_ID[lessonId];
       const app = ctx.getApp();
+      const prevIdx = CURR.LESSONS.findIndex(x => x.id === app.courseLessonId);
+      const nextIdx = CURR.LESSONS.findIndex(x => x.id === ls.id);
+      const dir = (prevIdx >= 0 && nextIdx >= 0 && prevIdx !== nextIdx) ? (nextIdx > prevIdx ? 'right' : 'left') : 'fade';
       app.courseSection = ls.module;
       app.courseLessonId = ls.id;
       ui.activeSem = (ls.module === 'clinical' || ls.module === 'chem_rx') ? 2 : 1;
       ctx.saveState();
-      render(Object.assign({ centerAll: true, scrollToTop: true }, opts || {}));
+      if (opts && opts.deferRender) return;
+      render(Object.assign({ centerAll: true, scrollToTop: true, transitionDir: dir }, opts || {}));
     }
 
     function navigateDrill(delta) {
@@ -1388,7 +1635,7 @@
         const q = ui.drillQueue[ui.drillIdx];
         ui.drillAnswered = (ui.drillMode === 'mock' && q && ui.mockAnswers[q.id]) ? ui.mockAnswers[q.id] : null;
         ui.drillHintOpen = false;
-        render({ focusSelector: '[data-course-drill-nav="-1"]' });
+        patchPracticeStage({ drillDir: -1, focusSelector: '[data-course-drill-nav="-1"]' });
         return;
       }
       if (delta > 0) {
@@ -1402,7 +1649,7 @@
           ui.drillAnswered = (ui.drillMode === 'mock' && q && ui.mockAnswers[q.id]) ? ui.mockAnswers[q.id] : null;
           ui.drillHintOpen = false;
         }
-        render({ focusSelector: '[data-course-drill-nav="1"]' });
+        patchPracticeStage({ drillDir: 1, focusSelector: '[data-course-drill-nav="1"]' });
       }
     }
 
@@ -1414,6 +1661,8 @@
         const semSwitchBtn = e.target.closest('[data-course-sem]');
         if (semSwitchBtn) {
           const targetSem = Number(semSwitchBtn.dataset.courseSem) === 2 ? 2 : 1;
+          const prevSem = ui.activeSem;
+          if (targetSem === prevSem) return;
           ui.activeSem = targetSem;
           const app = ctx.getApp();
           if (targetSem === 2 && CURR && CURR.MODULES_BY_ID.clinical) {
@@ -1426,13 +1675,18 @@
             if (activeLs) app.courseLessonId = activeLs.id;
           }
           ctx.saveState();
-          render({ focusSelector: `[data-course-sem="${targetSem}"]`, centerAll: true, scrollToTop: true });
+          render({ focusSelector: `[data-course-sem="${targetSem}"]`, centerAll: true, scrollToTop: true, transitionDir: targetSem > prevSem ? 'right' : 'left' });
           return;
         }
         const secBtn = e.target.closest('[data-course-sec]');
         if (secBtn) {
           const app = ctx.getApp();
-          app.courseSection = secBtn.dataset.courseSec;
+          const prevSec = app.courseSection;
+          const nextSec = secBtn.dataset.courseSec;
+          if (prevSec === nextSec) return;
+          const subOrder = Array.from(root.querySelectorAll('#course-subtabs [data-course-sec]')).map(b => b.dataset.courseSec);
+          const dir = subOrder.indexOf(nextSec) >= subOrder.indexOf(prevSec) ? 'right' : 'left';
+          app.courseSection = nextSec;
           if (app.courseSection === 'practice') {
             if (ui.activeSem === 2) resetDrill('kr_clin');
             else if (!ui.drillQueue.length || ui.drillMode === 'kr_clin' || ui.drillMode === 'prac_chem_rx') resetDrill('all');
@@ -1442,7 +1696,7 @@
             if (activeLs) app.courseLessonId = activeLs.id;
           }
           ctx.saveState();
-          render({ focusSelector: `[data-course-sec="${app.courseSection}"]`, centerAll: true });
+          render({ focusSelector: `[data-course-sec="${app.courseSection}"]`, centerAll: true, transitionDir: dir });
           return;
         }
         const openLsBtn = e.target.closest('[data-course-open-lesson]');
@@ -1456,7 +1710,7 @@
           app.courseSection = 'practice';
           resetDrill(krBtn.dataset.courseStartKr || 'all');
           ctx.saveState();
-          render({ centerAll: true, scrollToTop: true });
+          render({ centerAll: true, scrollToTop: true, transitionDir: 'right' });
           return;
         }
         const playAph = e.target.closest('[data-course-play-aph]');
@@ -1469,12 +1723,27 @@
           ctx.jumpToAphorisms(jumpBtn.dataset.courseJump === 'sem2-learn' ? 'sem2' : 'sem1', 'learn');
           return;
         }
-        // Inline micro-lesson checks
+        // Inline micro-lesson checks (ZERO full DOM wipe; preserves open <details> & animates smoothly!)
         const lHint = e.target.closest('[data-lesson-hint]');
         if (lHint) {
           const cid = lHint.dataset.lessonHint;
-          ui.checkHintOpen[cid] = !ui.checkHintOpen[cid];
-          render({ focusSelector: `[data-lesson-hint="${cid}"]` });
+          const nextOpen = !ui.checkHintOpen[cid];
+          ui.checkHintOpen[cid] = nextOpen;
+          lHint.setAttribute('aria-expanded', String(nextOpen));
+          const acc = root.querySelector(`[data-check-hint-acc="${cid}"]`);
+          const inner = root.querySelector(`[data-check-hint-inner="${cid}"]`);
+          const found = findCheckById(cid);
+          const m = getMotion();
+          if (acc && inner && found && found.check && found.check.hint && m && m.animateCollapsible) {
+            m.animateCollapsible(
+              acc,
+              () => { if (nextOpen) inner.innerHTML = `<div class="lm-course-hint">${esc(L(found.check.hint))}</div>`; },
+              nextOpen,
+              { clearOnClose: () => { inner.innerHTML = ''; } }
+            );
+          } else {
+            patchInlineCheckBox(cid);
+          }
           return;
         }
         const lMcq = e.target.closest('[data-lesson-mcq]');
@@ -1493,70 +1762,79 @@
         if (lRetry) {
           const cid = lRetry.dataset.lessonRetry;
           delete ui.checkAttempt[cid];
-          render({ focusSelector: `[data-check-box="${cid}"]` });
+          patchInlineCheckBox(cid);
           return;
         }
-        // Embedded widget controls
+        // Embedded widget controls (in-place surgical updates — ZERO lesson remount!)
         const sylBtn = e.target.closest('[data-course-syl]');
         if (sylBtn) {
           ui.sylIdx = Number(sylBtn.dataset.courseSyl) || 0;
           ui.sylStep = 1;
-          render({ focusSelector: `[data-course-syl="${ui.sylIdx}"]`, centerKey: 'syl-pills' });
+          patchWidgetInPlace('syllable_lab', `[data-course-syl="${ui.sylIdx}"]`, 'syl-pills');
+          const stage = root.querySelector('.lm-syl-stage');
+          const m = getMotion();
+          if (stage && m && m.replayAnimClass) m.replayAnimClass(stage, 'lm-mask-reveal-in', 220);
           return;
         }
         const sylStepBtn = e.target.closest('[data-course-syl-step]');
         if (sylStepBtn) {
           ui.sylStep = Number(sylStepBtn.dataset.courseSylStep) || 1;
-          render({ focusSelector: `[data-course-syl-step="${ui.sylStep}"]` });
+          patchWidgetInPlace('syllable_lab', `[data-course-syl-step="${ui.sylStep}"]`);
+          const boxes = root.querySelector('.lm-syl-boxes');
+          const m = getMotion();
+          if (boxes && m && m.replayAnimClass) m.replayAnimClass(boxes, 'lm-mask-reveal-in', 220);
           return;
         }
         const nfBtn = e.target.closest('[data-course-noun-filter]');
         if (nfBtn) {
           ui.nounFilter = nfBtn.dataset.courseNounFilter || 'all';
-          render({ focusSelector: `[data-course-noun-filter="${ui.nounFilter}"]`, centerKey: 'noun-pills' });
+          patchWidgetInPlace('noun_lexicon', `[data-course-noun-filter="${ui.nounFilter}"]`, 'noun-pills');
           return;
         }
         if (e.target.closest('[data-course-noun-hide]')) {
           ui.nounHideAns = !ui.nounHideAns;
           ui.nounPeeked = {};
-          render({ focusSelector: '[data-course-noun-hide="1"]' });
+          patchWidgetInPlace('noun_lexicon', '[data-course-noun-hide="1"]');
           return;
         }
         const peekBtn = e.target.closest('[data-course-noun-peek]');
         if (peekBtn) {
           ui.nounPeeked[peekBtn.dataset.courseNounPeek] = true;
-          render({ focusSelector: '[data-course-noun-hide="1"]' });
+          patchWidgetInPlace('noun_lexicon', '[data-course-noun-hide="1"]');
           return;
         }
         if (e.target.closest('[data-course-os-hide]')) {
           ui.osHideForms = !ui.osHideForms;
           ui.osPeeked = {};
-          render({ focusSelector: '[data-course-os-hide="1"]' });
+          patchWidgetInPlace('os_trapezoideum', '[data-course-os-hide="1"]');
           return;
         }
         const osPeek = e.target.closest('[data-course-os-peek]');
         if (osPeek) {
           ui.osPeeked[osPeek.dataset.courseOsPeek] = true;
-          render({ focusSelector: '[data-course-os-hide="1"]' });
+          patchWidgetInPlace('os_trapezoideum', '[data-course-os-hide="1"]');
           return;
         }
         const termBtn = e.target.closest('[data-course-term]');
         if (termBtn) {
           ui.termIdx = Number(termBtn.dataset.courseTerm) || 0;
           ui.termPeeked = {};
-          render({ focusSelector: `[data-course-term="${ui.termIdx}"]`, centerKey: 'term-pills' });
+          patchWidgetInPlace('kr4_terms', `[data-course-term="${ui.termIdx}"]`, 'term-pills');
+          const banner = root.querySelector('.lm-kr4-banner');
+          const m = getMotion();
+          if (banner && m && m.replayAnimClass) m.replayAnimClass(banner, 'lm-mask-reveal-in', 220);
           return;
         }
         if (e.target.closest('[data-course-term-test]')) {
           ui.termSelfTest = !ui.termSelfTest;
           ui.termPeeked = {};
-          render({ focusSelector: '[data-course-term-test="1"]' });
+          patchWidgetInPlace('kr4_terms', '[data-course-term-test="1"]');
           return;
         }
         const termPeek = e.target.closest('[data-course-term-peek]');
         if (termPeek) {
           ui.termPeeked[termPeek.dataset.courseTermPeek] = true;
-          render({ focusSelector: '[data-course-term-test="1"]' });
+          patchWidgetInPlace('kr4_terms', '[data-course-term-test="1"]');
           return;
         }
         // Cumulative KR drill controls
@@ -1564,12 +1842,28 @@
         if (dmBtn) {
           const m = dmBtn.dataset.courseDrillMode || 'all';
           resetDrill(m);
-          render({ focusSelector: `[data-course-drill-mode="${m}"]`, centerKey: 'drill-pills' });
+          patchPracticeStage({ drillDir: 1, focusSelector: `[data-course-drill-mode="${m}"]` });
           return;
         }
-        if (e.target.closest('[data-course-hint]')) {
-          ui.drillHintOpen = !ui.drillHintOpen;
-          render({ focusSelector: '[data-course-hint="1"]' });
+        const drillHintBtn = e.target.closest('[data-course-hint]');
+        if (drillHintBtn) {
+          const nextOpen = !ui.drillHintOpen;
+          ui.drillHintOpen = nextOpen;
+          drillHintBtn.setAttribute('aria-expanded', String(nextOpen));
+          const acc = root.querySelector('[data-drill-hint-acc="1"]');
+          const inner = root.querySelector('[data-drill-hint-inner="1"]');
+          const q = ui.drillQueue[ui.drillIdx] || ui.drillQueue[0];
+          const m = getMotion();
+          if (acc && inner && q && m && m.animateCollapsible) {
+            m.animateCollapsible(
+              acc,
+              () => { if (nextOpen) inner.innerHTML = `<div class="lm-course-hint">${esc(L(q.hint))}</div>`; },
+              nextOpen,
+              { clearOnClose: () => { inner.innerHTML = ''; } }
+            );
+          } else {
+            patchPracticeStage({ focusSelector: '[data-course-hint="1"]' });
+          }
           return;
         }
         const chBtn = e.target.closest('[data-course-choice]');
@@ -1618,7 +1912,7 @@
             if (activeLs) app.courseLessonId = activeLs.id;
           }
           ctx.saveState();
-          render({ focusSelector: `[data-course-sec="${nextSec}"]`, centerAll: true });
+          render({ focusSelector: `[data-course-sec="${nextSec}"]`, centerAll: true, transitionDir: e.key === 'ArrowRight' ? 'right' : 'left' });
         }
       });
 

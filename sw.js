@@ -1,10 +1,16 @@
-const CACHE_NAME = 'lingua-medica-v20-1';
+const CACHE_NAME = 'lingua-medica-v21';
 const CORE_ASSETS = [
   './',
   './index.html',
   './css/design-system.css',
   './manifest.webmanifest',
   './assets/favicon.svg',
+  './assets/fonts/golos-text-normal-cyrillic.woff2',
+  './assets/fonts/golos-text-normal-latin-ext.woff2',
+  './assets/fonts/golos-text-normal-latin.woff2',
+  './assets/fonts/literata-normal-cyrillic.woff2',
+  './assets/fonts/literata-normal-latin-ext.woff2',
+  './assets/fonts/literata-normal-latin.woff2',
   './js/icons.js',
   './js/i18n.js',
   './js/state.js',
