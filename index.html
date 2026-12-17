@@ -42,7 +42,15 @@
             if (s.onboardingDismissed === true || (s.onboardingDismissed !== false && hasMarks) || s.showCardActions === false) document.documentElement.dataset.hideOnboard = '1';
             var hasHideOn = !!(s.learnHideLatin || s.learnHideRu);
             if (s.hideBarTipDismissed || hasHideOn || (s.tab && s.tab !== 'learn')) document.documentElement.dataset.hideBarTip = '1';
-            if (s.swipeHintDismissed === true) document.documentElement.dataset.hideSwipeTip = '1';
+            var stips = (s.sectionTipsDismissed && typeof s.sectionTipsDismissed === 'object') ? s.sectionTipsDismissed : null;
+            var hidePr = stips ? !!stips.practice : (s.swipeHintDismissed === true);
+            var hideEx = stips ? !!stips.exam : (s.swipeHintDismissed === true);
+            var hideGd = stips ? !!stips.gaudeamus : (s.gaudWordTipSeen === true);
+            var hideCr = stips ? !!stips.phonetics : false;
+            if (hidePr) document.documentElement.dataset.hideTipPractice = '1';
+            if (hideEx) document.documentElement.dataset.hideTipExam = '1';
+            if (hideGd) document.documentElement.dataset.hideTipGaudeamus = '1';
+            if (hideCr) document.documentElement.dataset.hideTipPhonetics = '1';
             if (s.sidebarCollapsed === true) {
               document.documentElement.dataset.sidebarCollapsed = '1';
               var tabAllows = !s.tab || s.tab === 'learn' || s.tab === 'practice' || s.tab === 'exam';
@@ -116,8 +124,9 @@
         </div>
       </div>
 
-      <!-- Primary Navigation (soft academic tray, pre-populated icon slots prevent CLS before JS boots) -->
-      <nav class="lm-nav" aria-label="Основные разделы">
+      <!-- Primary Navigation (soft academic tray + GPU sliding active indicator, zero CLS) -->
+      <nav id="primary-nav" class="lm-nav" aria-label="Основные разделы">
+        <span id="nav-active-indicator" class="lm-nav-indicator" aria-hidden="true"></span>
         <button type="button" data-tab="learn" class="lm-nav-tab is-active" aria-current="page"><span class="lm-ico" aria-hidden="true"></span><span>Учить</span></button>
         <button type="button" data-tab="practice" class="lm-nav-tab"><span class="lm-ico" aria-hidden="true"></span><span>Тренажёр</span></button>
         <button type="button" data-tab="exam" class="lm-nav-tab"><span class="lm-ico" aria-hidden="true"></span><span>Зачёт</span></button>
@@ -318,7 +327,7 @@
             </div>
             <div class="lm-onboarding-foot">
               <div id="ob-sub" class="lm-onboarding-sub">
-                В шапке: <strong>RU / EN</strong>, тёмная тема и настройки · Скрыть перевод/латынь — <span class="lm-ob-where-mob">внизу экрана</span><span class="lm-ob-where-desk">в панели слева</span><span class="lm-ob-where-desk-col">в кнопке «Панель»</span>
+                В шапке: <strong>RU / EN</strong>, тёмная тема и настройки<span class="lm-ob-where-desk"> · Скрыть перевод/латынь — в панели слева</span><span class="lm-ob-where-desk-col"> · Скрыть перевод/латынь — в кнопке «Панель»</span>
               </div>
               <button id="btn-onboard-dismiss" type="button" class="lm-btn lm-btn-surface lm-onboard-ok">Понятно</button>
             </div>
@@ -358,6 +367,12 @@
             <button id="pmode-type" type="button" class="lm-subtab" role="tab" aria-selected="false" aria-controls="sub-builder">Написать</button>
           </div>
 
+          <!-- Contextual First-Entry Cue for Trainer (dismissed independently!) -->
+          <div id="fc-swipe-tip" class="lm-section-tip lm-swipe-tip" data-section-tip="practice" role="region" aria-label="Подсказка по разделу Тренажёр">
+            <span id="fc-swipe-tip-txt" class="lm-section-tip-txt"><strong>Тренажёр:</strong> нажмите на карточку для ответа, свайп <strong>← на повтор</strong>, <strong>→ выучил</strong> (или кнопки ниже). Сверху — режимы «Карточки / Собрать / Написать».</span>
+            <button type="button" data-dismiss-section-tip="practice" class="lm-swipe-tip-ok">Понятно</button>
+          </div>
+
           <!-- Submode A: Focused Swipeable Flashcards -->
           <div id="sub-cards" role="tabpanel" aria-labelledby="pmode-cards">
             <div id="flashcard-wrap" class="lm-stage-card">
@@ -391,12 +406,6 @@
               </div>
 
               <div class="lm-stage-body">
-                <!-- One-time dismissible swipe orientation strip (never repeats once dismissed or swiped!) -->
-                <div id="fc-swipe-tip" class="lm-swipe-tip" role="note">
-                  <span id="fc-swipe-tip-txt">Свайп карточки: <strong>← на повтор</strong>, <strong>→ выучил</strong> · или кнопки ниже</span>
-                  <button type="button" data-dismiss-swipe-tip="1" class="lm-swipe-tip-ok">Понятно</button>
-                </div>
-
                 <!-- Swipeable focused flashcard (zero nested-interactive: audio buttons live in sibling header!) -->
                 <div class="lm-swipe-viewport">
                   <div id="fc-surface" class="lm-flash-surface">
@@ -548,6 +557,12 @@
         <!-- TAB 3: ЗАЧЁТ (ORAL EXAM — STUDENT & TEACHER)-->
         <!-- ========================================== -->
         <section id="view-exam" class="hidden" aria-label="Устный зачёт">
+          <!-- Contextual First-Entry Cue for Exam (independent from Trainer, symmetric above card!) -->
+          <div id="exam-swipe-tip" class="lm-section-tip lm-swipe-tip" data-section-tip="exam" role="region" aria-label="Подсказка по разделу Зачёт">
+            <span id="exam-swipe-tip-txt" class="lm-section-tip-txt"><strong>Зачёт:</strong> назовите ответ вслух → «Показать ответ»<span class="lm-hint-desk-only"> (Space)</span> → оцените себя <span class="lm-hint-mob-only">кнопками ниже</span><span class="lm-hint-desk-only">кнопками <strong>1–3</strong></span> или свайпом <strong>← / →</strong>. В «Опциях» — направление, таймер и номер билета.</span>
+            <button type="button" data-dismiss-section-tip="exam" class="lm-swipe-tip-ok">Понятно</button>
+          </div>
+
           <div id="exam-card" class="lm-stage-card">
             <div id="exam-timer-track" class="hidden" style="height:3px;background:var(--border-soft);overflow:hidden;">
               <div id="exam-timer-bar" style="height:100%;background:var(--accent);width:100%;"></div>
@@ -607,12 +622,6 @@
             </div>
 
             <div class="lm-stage-body">
-              <!-- One-time dismissible Exam swipe orientation strip -->
-              <div id="exam-swipe-tip" class="lm-swipe-tip" role="note">
-                <span id="exam-swipe-tip-txt">После ответа: свайп <strong>← не помню</strong>, <strong>→ выучил</strong> (или кнопки ниже)</span>
-                <button type="button" data-dismiss-swipe-tip="1" class="lm-swipe-tip-ok">Понятно</button>
-              </div>
-
               <!-- Focused Exam Card Surface (Swipeable left=Не помню / right=Выучил after reveal!) -->
               <div class="lm-swipe-viewport">
                 <div id="exam-surface" class="lm-exam-surface">
@@ -842,6 +851,12 @@
             </div>
           </div>
 
+          <!-- Contextual First-Entry Cue for Gaudeamus (independent, single non-competing hint!) -->
+          <div id="gaud-section-tip" class="lm-section-tip lm-swipe-tip" data-section-tip="gaudeamus" role="region" aria-label="Подсказка по разделу Gaudeamus">
+            <span id="gaud-section-tip-txt" class="lm-section-tip-txt"><strong>Gaudeamus:</strong> сверху — выбор вокальной записи, в строках — чтение и пение; нажмите на любое латинское слово или «Пословно» для перевода.</span>
+            <button type="button" data-dismiss-section-tip="gaudeamus" class="lm-swipe-tip-ok">Понятно</button>
+          </div>
+
           <div id="gaud-container" class="lm-cards-list"></div>
 
           <!-- Archival Sources & Licenses Disclosure (Clean footer below Stanza 7) -->
@@ -857,6 +872,12 @@
         <!-- TAB 5: КУРС И ЧТЕНИЕ (COURSE & PHONETICS)  -->
         <!-- ========================================== -->
         <section id="view-phonetics" class="hidden" aria-label="Курс медицинской латыни и фонетика">
+          <!-- Contextual First-Entry Cue for Course (independent!) -->
+          <div id="course-section-tip" class="lm-section-tip lm-swipe-tip" data-section-tip="phonetics" role="region" aria-label="Подсказка по разделу Курс">
+            <span id="course-section-tip-txt" class="lm-section-tip-txt"><strong>Курс I–II семестров:</strong> проходите модули по порядку — теория с мини-проверками в каждом уроке и итоговая практика; прогресс сохраняется автоматически.</span>
+            <button type="button" data-dismiss-section-tip="phonetics" class="lm-swipe-tip-ok">Понятно</button>
+          </div>
+
           <div id="course-app-root" class="lm-course-root"></div>
 
           <div id="phonetics-legacy-rules" style="margin-top:12px;">
@@ -945,10 +966,10 @@
     <span>К поющей строке</span>
   </button>
 
-  <!-- First-visit Anchored Cue for Floating Bottom Hide Bar (<1024px, Zero-CLS) -->
-  <div id="hide-bar-tip" class="lm-hide-bar-tip" role="region" aria-label="Подсказка о панели самопроверки">
+  <!-- First-visit Anchored Cue for Floating Bottom Hide Bar (<1024px, Zero-CLS, appears cleanly after onboarding-strip!) -->
+  <div id="hide-bar-tip" class="hidden lm-hide-bar-tip" role="region" aria-label="Подсказка о панели самопроверки">
     <span id="ico-hide-tip-slot" class="lm-hide-tip-ico" aria-hidden="true"></span>
-    <span class="lm-hide-tip-text"><strong>Самопроверка:</strong> скрывайте Латынь или Перевод кнопками внизу</span>
+    <span class="lm-hide-tip-text"><strong>Самопроверка:</strong> скрывайте «Латынь» или «Перевод» кнопками ниже</span>
     <button id="btn-hide-bar-tip-ok" type="button" class="lm-btn lm-btn-surface lm-hide-tip-ok">Понятно</button>
   </div>
 

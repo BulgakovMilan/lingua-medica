@@ -90,6 +90,7 @@
       onboardingDismissed: false,
       hideBarTipDismissed: false,
       swipeHintDismissed: false,
+      sectionTipsDismissed: {},
       sidebarCollapsed: false,
       enBannerDismissed: false,
       lang: 'ru',
@@ -282,6 +283,17 @@
         : ((raw.status && Object.keys(raw.status).length > 0) || (raw.starred && Object.keys(raw.starred).length > 0) ? true : def.onboardingDismissed),
       hideBarTipDismissed: typeof raw.hideBarTipDismissed === 'boolean' ? raw.hideBarTipDismissed : def.hideBarTipDismissed,
       swipeHintDismissed: typeof raw.swipeHintDismissed === 'boolean' ? raw.swipeHintDismissed : def.swipeHintDismissed,
+      sectionTipsDismissed: (function () {
+        const cleanTips = sanitizeBoolMap(raw.sectionTipsDismissed, /^(practice|exam|gaudeamus|phonetics)$/);
+        if (raw.sectionTipsDismissed === undefined && raw.swipeHintDismissed === true) {
+          cleanTips.practice = true;
+          cleanTips.exam = true;
+        }
+        if (raw.sectionTipsDismissed === undefined && raw.gaudWordTipSeen === true) {
+          cleanTips.gaudeamus = true;
+        }
+        return cleanTips;
+      })(),
       sidebarCollapsed: typeof raw.sidebarCollapsed === 'boolean' ? raw.sidebarCollapsed : def.sidebarCollapsed,
       enBannerDismissed: typeof raw.enBannerDismissed === 'boolean' ? raw.enBannerDismissed : def.enBannerDismissed,
       lang: VALID_LANGS.has(raw.lang) ? raw.lang : def.lang,

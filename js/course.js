@@ -1322,6 +1322,7 @@
         if (isMastery) app.courseLessonMastered[lesson.id] = true;
       }
       ctx.saveState();
+      if (typeof ctx.onCourseInteract === 'function') ctx.onCourseInteract();
       render({ focusSelector: `[data-check-box="${checkId}"]` });
     }
 
@@ -1360,6 +1361,7 @@
         ui.mockAnswers[q.id] = record;
       }
       ctx.saveState();
+      if (typeof ctx.onCourseInteract === 'function') ctx.onCourseInteract();
       render({ focusSelector: '[data-course-drill-nav="1"]' });
     }
 

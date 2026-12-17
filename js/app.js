@@ -66,6 +66,7 @@
     onboardingDismissed: !!s0.onboardingDismissed,
     hideBarTipDismissed: !!s0.hideBarTipDismissed,
     swipeHintDismissed: !!s0.swipeHintDismissed,
+    sectionTipsDismissed: Object.assign({}, s0.sectionTipsDismissed || {}),
     sidebarCollapsed: !!s0.sidebarCollapsed,
     lang: s0.lang === 'en' ? 'en' : 'ru',
     showRuTranscription: s0.showRuTranscription !== false,
@@ -673,7 +674,40 @@
         (ttsBar && !ttsBar.classList.contains('hidden')) ||
         (resBar && !resBar.classList.contains('hidden')) ||
         (onbEl && !onbEl.classList.contains('hidden'));
-      mobTip.classList.toggle('hidden', !eligible || blockedByDock);
+      const wasHidden = mobTip.classList.contains('hidden');
+      const showMobTip = eligible && !blockedByDock;
+      mobTip.classList.toggle('hidden', !showMobTip);
+
+      // Anchor bottom clearance & caret precisely to the Latin/Translation button group (safe-area & font-scale proof!)
+      if (showMobTip) {
+        const bottomBar = document.getElementById('floating-learn-bar');
+        if (bottomBar) {
+          const barRect = bottomBar.getBoundingClientRect();
+          if (barRect.height > 0) {
+            document.documentElement.style.setProperty('--bottom-bar-h', `${Math.ceil(barRect.height)}px`);
+          }
+          const togglesEl = bottomBar.querySelector('.lm-bottom-toggles');
+          const tipRect = mobTip.getBoundingClientRect();
+          if (togglesEl && tipRect.width > 0) {
+            const togRect = togglesEl.getBoundingClientRect();
+            const targetX = (togRect.left + togRect.width / 2) - tipRect.left;
+            const clampedX = Math.max(24, Math.min(tipRect.width - 24, Math.round(targetX)));
+            mobTip.style.setProperty('--cue-caret-x', `${clampedX}px`);
+          }
+        }
+      }
+
+      // Brief tasteful one-shot highlight on BOTH Latin & Translation bottom buttons when cue appears
+      ['bar-toggle-latin', 'bar-toggle-ru'].forEach(btnId => {
+        const b = document.getElementById(btnId);
+        if (!b) return;
+        b.classList.toggle('is-cue-target', showMobTip);
+        if (showMobTip && wasHidden) {
+          replayAnimClass(b, 'is-cue-highlight', 1600);
+        } else if (!showMobTip) {
+          b.classList.remove('is-cue-highlight');
+        }
+      });
     }
   }
 
@@ -1199,7 +1233,7 @@
     if (nextStatus === 'mastered' || nextStatus === 'review') {
       app.status[id] = nextStatus;
       app.reviewLog = LatinState.recordStudyReview(app.reviewLog, id, nextStatus);
-      if (!app.onboardingDismissed) app.onboardingDismissed = true;
+      if (app.tab === 'learn' && !app.onboardingDismissed) app.onboardingDismissed = true;
     } else {
       delete app.status[id];
       app.reviewLog = LatinState.recordStudyReview(app.reviewLog, id, null);
@@ -1679,13 +1713,39 @@
   let cancelFcSwipe = () => {};
   let cancelExamSwipe = () => {};
   const isReducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  function replayAnimClass(el, cls) {
+  const animCleanups = new WeakMap();
+  function replayAnimClass(el, cls, maxMs) {
     if (!el || isReducedMotion()) return;
+    let map = animCleanups.get(el);
+    if (!map) {
+      map = new Map();
+      animCleanups.set(el, map);
+    }
+    const prev = map.get(cls);
+    if (prev) prev();
+
     el.classList.remove(cls);
     void el.offsetWidth;
     el.classList.add(cls);
-    const cleanup = () => el.classList.remove(cls);
-    el.addEventListener('animationend', cleanup, { once: true });
+
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      el.removeEventListener('animationend', onEnd);
+      el.removeEventListener('animationcancel', onEnd);
+      clearTimeout(fallbackTimer);
+      el.classList.remove(cls);
+      if (map.get(cls) === finish) map.delete(cls);
+    };
+    const onEnd = (e) => {
+      if (e && e.target !== el) return;
+      finish();
+    };
+    const fallbackTimer = setTimeout(finish, typeof maxMs === 'number' ? maxMs : 420);
+    el.addEventListener('animationend', onEnd);
+    el.addEventListener('animationcancel', onEnd);
+    map.set(cls, finish);
   }
 
   function renderFlashcard(renderOpts) {
@@ -2427,12 +2487,7 @@
   }
 
   function markGaudWordTipSeen() {
-    if (!app.gaudWordTipSeen) {
-      app.gaudWordTipSeen = true;
-      const tip = document.getElementById('gaud-word-tip');
-      if (tip) tip.classList.add('hidden');
-      saveState();
-    }
+    dismissSectionTip('gaudeamus');
   }
 
   function buildWordGrammarBodyHtml(entry) {
@@ -2687,7 +2742,6 @@
             </div>
           </div>
 
-          ${(listIdx === 0 && !app.gaudWordTipSeen && app.gaudMode !== 'train-la') ? `<div id="gaud-word-tip" class="lm-gaud-word-tip">Нажмите на любое слово в строке или кнопку «Пословно», чтобы увидеть перевод слов этой строки.</div>` : ''}
           ${(!audioSt.vocalAvailable && altList.length) ? `
             <div class="lm-gaud-alt-bar">
               <span>${escapeHtml(audioSt.unavailableReason || '')}</span>
@@ -2886,7 +2940,47 @@
     if (tBtn) tBtn.setAttribute('aria-expanded', 'false');
   }
 
+  let navIndicatorReady = false;
+  let navIndicatorRaf = 0;
+  function syncNavIndicator(animate) {
+    const nav = document.getElementById('primary-nav') || document.querySelector('.lm-nav');
+    const ind = document.getElementById('nav-active-indicator');
+    if (!nav || !ind) return;
+    const activeBtn = nav.querySelector('.lm-nav-tab.is-active');
+    if (!activeBtn) return;
+    const w = activeBtn.offsetWidth;
+    const h = activeBtn.offsetHeight;
+    if (w <= 0 || h <= 0) return;
+    const x = activeBtn.offsetLeft;
+    const y = activeBtn.offsetTop;
+    const useAnim = !!animate && navIndicatorReady && !isReducedMotion();
+    if (!useAnim) {
+      ind.classList.add('is-instant');
+    } else {
+      ind.classList.remove('is-instant');
+    }
+    ind.style.width = `${w}px`;
+    ind.style.height = `${h}px`;
+    ind.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    nav.classList.add('has-indicator');
+    if (!useAnim) {
+      // Force synchronous layout flush so instant repositioning never animates on same-frame paint
+      void ind.offsetWidth;
+      navIndicatorReady = true;
+      if (navIndicatorRaf) cancelAnimationFrame(navIndicatorRaf);
+      navIndicatorRaf = requestAnimationFrame(() => {
+        navIndicatorRaf = requestAnimationFrame(() => {
+          navIndicatorRaf = 0;
+          ind.classList.remove('is-instant');
+        });
+      });
+    } else if (!navIndicatorReady) {
+      navIndicatorReady = true;
+    }
+  }
+
   function setTab(newTab, persist) {
+    const prevTab = app.tab;
     if (persist !== false && app.tab === 'learn' && newTab !== 'learn') captureLearnPosition();
     if (persist !== false) {
       hideResumeBar();
@@ -2902,6 +2996,7 @@
       if (active) btn.setAttribute('aria-current', 'page');
       else btn.removeAttribute('aria-current');
     });
+    syncNavIndicator(persist !== false && prevTab !== newTab);
 
     const showFilters = (newTab === 'learn' || newTab === 'practice' || newTab === 'exam');
     const ws = document.getElementById('workspace');
@@ -2910,11 +3005,22 @@
     const deskRail = document.getElementById('desktop-sidebar-rail');
     if (deskRail) deskRail.classList.toggle('hidden', !showFilters);
 
-    document.getElementById('view-learn').classList.toggle('hidden', newTab !== 'learn');
-    document.getElementById('view-practice').classList.toggle('hidden', newTab !== 'practice');
-    document.getElementById('view-exam').classList.toggle('hidden', newTab !== 'exam');
-    document.getElementById('view-gaudeamus').classList.toggle('hidden', newTab !== 'gaudeamus');
-    document.getElementById('view-phonetics').classList.toggle('hidden', newTab !== 'phonetics');
+    const tabViews = {
+      learn: document.getElementById('view-learn'),
+      practice: document.getElementById('view-practice'),
+      exam: document.getElementById('view-exam'),
+      gaudeamus: document.getElementById('view-gaudeamus'),
+      phonetics: document.getElementById('view-phonetics')
+    };
+    Object.entries(tabViews).forEach(([k, el]) => {
+      if (!el) return;
+      const isTarget = k === newTab;
+      el.classList.toggle('hidden', !isTarget);
+      if (!isTarget) el.classList.remove('is-tab-entering');
+    });
+    if (persist !== false && prevTab !== newTab && tabViews[newTab]) {
+      replayAnimClass(tabViews[newTab], 'is-tab-entering');
+    }
 
     const bottomBar = document.getElementById('floating-learn-bar');
     const showBottomBar = newTab === 'learn';
@@ -2922,6 +3028,7 @@
     document.body.classList.toggle('has-bottom-bar', showBottomBar);
 
     syncControlsFromState();
+    syncSectionTips();
     updateFollowPill();
     if (showFilters) rebuildDeck({ preservePosition: true });
     else renderCurrentTab();
@@ -2999,7 +3106,6 @@
 
   document.getElementById('btn-onboard-dismiss').addEventListener('click', () => {
     app.onboardingDismissed = true;
-    app.hideBarTipDismissed = true;
     document.getElementById('onboarding-strip').classList.add('hidden');
     document.documentElement.dataset.hideOnboard = '1';
     syncHideBarTip();
@@ -3512,23 +3618,33 @@
     const peekLa = e.target.closest('[data-peek-latin]');
     if (peekLa) {
       const id = Number(peekLa.dataset.peekLatin);
+      const revealedNow = !app.learnRevealedIds[id];
       if (app.learnRevealedIds[id]) delete app.learnRevealedIds[id];
       else app.learnRevealedIds[id] = true;
       syncVisibilityControls();
       renderActiveFilterChips();
       saveState();
       patchLearnCard(id, `[data-peek-latin="${id}"]`);
+      if (revealedNow) {
+        const box = document.querySelector(`#learn-container article[data-item-id="${id}"] .lm-latin-box`);
+        if (box) replayAnimClass(box, 'lm-reveal-fade');
+      }
       return;
     }
     const peekRu = e.target.closest('[data-peek-ru]');
     if (peekRu) {
       const id = Number(peekRu.dataset.peekRu);
+      const revealedNow = !app.learnRevealedRuIds[id];
       if (app.learnRevealedRuIds[id]) delete app.learnRevealedRuIds[id];
       else app.learnRevealedRuIds[id] = true;
       syncVisibilityControls();
       renderActiveFilterChips();
       saveState();
       patchLearnCard(id, `[data-peek-ru="${id}"]`);
+      if (revealedNow) {
+        const ruEl = document.querySelector(`#learn-container article[data-item-id="${id}"] .lm-ru-block`);
+        if (ruEl) replayAnimClass(ruEl, 'lm-reveal-fade');
+      }
       return;
     }
     const drawerBtn = e.target.closest('[data-toggle-drawer]');
@@ -3889,8 +4005,8 @@
     getItemKey: () => app.deck[app.cardIdx] ? `${app.cardIdx}:${app.deck[app.cardIdx].id}` : null,
     leftBadge: document.getElementById('fc-swipe-left-badge'),
     rightBadge: document.getElementById('fc-swipe-right-badge'),
-    onSwipeLeft: () => { dismissSwipeHintQuietly(); gradePracticeFlashcard('review'); },
-    onSwipeRight: () => { dismissSwipeHintQuietly(); gradePracticeFlashcard('mastered'); }
+    onSwipeLeft: () => { dismissSectionTip('practice'); gradePracticeFlashcard('review'); },
+    onSwipeRight: () => { dismissSectionTip('practice'); gradePracticeFlashcard('mastered'); }
   }).cancel;
 
   document.getElementById('fc-flip-btn').addEventListener('click', flipCard);
@@ -3901,7 +4017,7 @@
     app.cardFlipped = false;
     app.fcDrawer = { dict: false, rules: false };
     saveState();
-    renderFlashcard();
+    renderFlashcard({ animateEnter: true });
   });
   document.getElementById('fc-next').addEventListener('click', () => {
     if (!app.deck.length) return;
@@ -3915,7 +4031,7 @@
     app.cardFlipped = false;
     app.fcDrawer = { dict: false, rules: false };
     saveState();
-    renderFlashcard();
+    renderFlashcard({ animateEnter: true });
   });
   document.getElementById('fc-undo-btn').addEventListener('click', undoLastPracticeGrade);
   document.getElementById('fc-chip-dict').addEventListener('click', () => {
@@ -3960,10 +4076,7 @@
     const it = app.deck[app.cardIdx];
     if (!it) return;
     if (app.starred[it.id]) delete app.starred[it.id];
-    else {
-      app.starred[it.id] = true;
-      if (!app.onboardingDismissed) app.onboardingDismissed = true;
-    }
+    else app.starred[it.id] = true;
     updateStats();
     saveState();
     renderFlashcard();
@@ -4047,10 +4160,7 @@
     const it = app.deck[app.builderIdx];
     if (!it) return;
     if (app.starred[it.id]) delete app.starred[it.id];
-    else {
-      app.starred[it.id] = true;
-      if (!app.onboardingDismissed) app.onboardingDismissed = true;
-    }
+    else app.starred[it.id] = true;
     updateStats();
     saveState();
     renderBuilder();
@@ -4137,8 +4247,8 @@
     getItemKey: () => app.deck[app.examIdx] ? `${app.examIdx}:${app.deck[app.examIdx].id}` : null,
     leftBadge: document.getElementById('exam-swipe-left-badge'),
     rightBadge: document.getElementById('exam-swipe-right-badge'),
-    onSwipeLeft: () => { dismissSwipeHintQuietly(); rateExam('again'); },
-    onSwipeRight: () => { dismissSwipeHintQuietly(); rateExam('good'); }
+    onSwipeLeft: () => { dismissSectionTip('exam'); rateExam('again'); },
+    onSwipeRight: () => { dismissSectionTip('exam'); rateExam('good'); }
   }).cancel;
   document.getElementById('exam-undo-btn').addEventListener('click', undoLastExamGrade);
   document.getElementById('exam-chip-dict').addEventListener('click', () => {
@@ -4243,10 +4353,7 @@
     const it = app.deck[app.examIdx];
     if (!it) return;
     if (app.starred[it.id]) delete app.starred[it.id];
-    else {
-      app.starred[it.id] = true;
-      if (!app.onboardingDismissed) app.onboardingDismissed = true;
-    }
+    else app.starred[it.id] = true;
     updateStats();
     saveState();
     updateExamStarBtn(it.id);
@@ -4779,7 +4886,8 @@
       app.courseErrors = res.state.courseErrors || {};
       app.enBannerDismissed = !!res.state.enBannerDismissed;
       app.swipeHintDismissed = !!res.state.swipeHintDismissed;
-      syncSwipeTips();
+      app.sectionTipsDismissed = Object.assign({}, res.state.sectionTipsDismissed || {});
+      syncSectionTips();
       clearAllStageUndo();
       if (courseCtrl && courseCtrl.resetSession) courseCtrl.resetSession();
       else if (courseCtrl && courseCtrl.resetDrill) courseCtrl.resetDrill();
@@ -5002,7 +5110,8 @@
       app.learnHideDict = false;
       app.enBannerDismissed = !!fresh.enBannerDismissed;
       app.swipeHintDismissed = !!fresh.swipeHintDismissed;
-      syncSwipeTips();
+      app.sectionTipsDismissed = Object.assign({}, fresh.sectionTipsDismissed || {});
+      syncSectionTips();
       clearAllStageUndo();
       if (courseCtrl && courseCtrl.resetSession) courseCtrl.resetSession();
       else if (courseCtrl && courseCtrl.resetDrill) courseCtrl.resetDrill();
@@ -5079,26 +5188,75 @@
   // --- Stage 2+: Bilingual RU/EN Interface, Optional RU Transcription & Structured Course ---
   const I18N = window.LatinI18n;
 
-  function syncSwipeTips() {
-    const hide = !!app.swipeHintDismissed;
-    document.documentElement.dataset.hideSwipeTip = hide ? '1' : '0';
-    ['fc-swipe-tip', 'exam-swipe-tip'].forEach(id => {
-      const el = document.getElementById(id);
+  function syncSectionTips() {
+    const tips = app.sectionTipsDismissed || {};
+    const map = [
+      { key: 'practice', id: 'fc-swipe-tip', ds: 'hideTipPractice' },
+      { key: 'exam', id: 'exam-swipe-tip', ds: 'hideTipExam' },
+      { key: 'gaudeamus', id: 'gaud-section-tip', ds: 'hideTipGaudeamus' },
+      { key: 'phonetics', id: 'course-section-tip', ds: 'hideTipPhonetics' }
+    ];
+    map.forEach(item => {
+      const hide = !!tips[item.key];
+      document.documentElement.dataset[item.ds] = hide ? '1' : '0';
+      const el = document.getElementById(item.id);
       if (el) el.classList.toggle('hidden', hide);
     });
+    const allSwipesDone = !!(tips.practice && tips.exam);
+    document.documentElement.dataset.hideSwipeTip = allSwipesDone ? '1' : '0';
   }
 
-  function dismissSwipeHintQuietly() {
-    if (!app.swipeHintDismissed) {
-      app.swipeHintDismissed = true;
-      saveState();
+  function focusSectionPrimaryControl(sectionKey) {
+    let candidates = [];
+    if (sectionKey === 'practice') {
+      candidates = [
+        document.getElementById('fc-flip-btn'),
+        document.getElementById('fc-flip-zone'),
+        document.getElementById('b-check-tiles'),
+        document.getElementById('b-check-type'),
+        document.getElementById('pmode-cards')
+      ];
+    } else if (sectionKey === 'exam') {
+      candidates = [
+        document.getElementById('exam-reveal-btn'),
+        document.getElementById('exam-rate-good'),
+        document.getElementById('exam-prompt-block')
+      ];
+    } else if (sectionKey === 'gaudeamus') {
+      candidates = [document.getElementById('gaud-player-play')];
+    } else if (sectionKey === 'phonetics') {
+      candidates = [document.querySelector('#course-app-root button:not([disabled])')];
     }
-    syncSwipeTips();
+    const target = candidates.find(el => el && el.offsetParent !== null && typeof el.focus === 'function');
+    if (target) {
+      try { target.focus({ preventScroll: true }); } catch (e) {}
+    }
   }
 
-  document.querySelectorAll('[data-dismiss-swipe-tip]').forEach(btn => {
+  function dismissSectionTip(sectionKey, opts) {
+    if (!sectionKey) return;
+    if (!app.sectionTipsDismissed) app.sectionTipsDismissed = {};
+    let changed = false;
+    if (!app.sectionTipsDismissed[sectionKey]) {
+      app.sectionTipsDismissed[sectionKey] = true;
+      changed = true;
+    }
+    if (sectionKey === 'gaudeamus' && !app.gaudWordTipSeen) {
+      app.gaudWordTipSeen = true;
+      changed = true;
+    }
+    if (app.sectionTipsDismissed.practice && app.sectionTipsDismissed.exam && !app.swipeHintDismissed) {
+      app.swipeHintDismissed = true;
+      changed = true;
+    }
+    if (changed) saveState();
+    syncSectionTips();
+    if (opts && opts.moveFocus) focusSectionPrimaryControl(sectionKey);
+  }
+
+  document.querySelectorAll('[data-dismiss-section-tip]').forEach(btn => {
     btn.addEventListener('click', () => {
-      dismissSwipeHintQuietly();
+      dismissSectionTip(btn.dataset.dismissSectionTip, { moveFocus: true });
     });
   });
 
@@ -5108,10 +5266,18 @@
       app.onboardingDismissed = false;
       app.hideBarTipDismissed = false;
       app.swipeHintDismissed = false;
+      app.gaudWordTipSeen = false;
+      app.sectionTipsDismissed = {};
       delete document.documentElement.dataset.hideOnboard;
       delete document.documentElement.dataset.hideBarTip;
-      syncSwipeTips();
+      delete document.documentElement.dataset.hideSwipeTip;
+      delete document.documentElement.dataset.hideTipPractice;
+      delete document.documentElement.dataset.hideTipExam;
+      delete document.documentElement.dataset.hideTipGaudeamus;
+      delete document.documentElement.dataset.hideTipPhonetics;
+      syncSectionTips();
       updateStats();
+      syncHideBarTip();
       saveState();
       closeModal(settingsModal);
       showToast(app.lang === 'en' ? 'Interface tips restored' : 'Подсказки интерфейса снова показаны');
@@ -5121,6 +5287,7 @@
   const courseCtrl = window.LatinCourse ? window.LatinCourse.createCourseController({
     getApp: () => app,
     saveState,
+    onCourseInteract: () => dismissSectionTip('phonetics'),
     formatLatinText,
     formatTranscription,
     getAphorismById: id => APHORISMS.find(x => x.id === id) || null,
@@ -5282,19 +5449,31 @@
     const fcSwipeTip = document.getElementById('fc-swipe-tip-txt');
     if (fcSwipeTip) {
       fcSwipeTip.innerHTML = lang === 'en'
-        ? 'Swipe card: <strong>← review</strong>, <strong>→ mastered</strong> · or tap buttons below'
-        : 'Свайп карточки: <strong>← на повтор</strong>, <strong>→ выучил</strong> · или кнопки ниже';
+        ? '<strong>Trainer:</strong> tap the card to flip, swipe <strong>← Review</strong> or <strong>→ Mastered</strong> (or use buttons below). Switch modes above: Cards, Build, Type.'
+        : '<strong>Тренажёр:</strong> нажмите на карточку для ответа, свайп <strong>← на повтор</strong>, <strong>→ выучил</strong> (или кнопки ниже). Сверху — режимы «Карточки / Собрать / Написать».';
     }
     const exSwipeTip = document.getElementById('exam-swipe-tip-txt');
     if (exSwipeTip) {
       exSwipeTip.innerHTML = lang === 'en'
-        ? 'After reveal: swipe <strong>← forgot</strong>, <strong>→ mastered</strong> (or rate below)'
-        : 'После ответа: свайп <strong>← не помню</strong>, <strong>→ выучил</strong> (или кнопки ниже)';
+        ? '<strong>Exam:</strong> answer aloud → Show Answer<span class="lm-hint-desk-only"> (Space)</span> → self-grade with <span class="lm-hint-mob-only">buttons below</span><span class="lm-hint-desk-only"><strong>1–3</strong></span> or swipe <strong>← / →</strong>. Open Options for direction, timer, and card jump.'
+        : '<strong>Зачёт:</strong> назовите ответ вслух → «Показать ответ»<span class="lm-hint-desk-only"> (Space)</span> → оцените себя <span class="lm-hint-mob-only">кнопками ниже</span><span class="lm-hint-desk-only">кнопками <strong>1–3</strong></span> или свайпом <strong>← / →</strong>. В «Опциях» — направление, таймер и номер билета.';
     }
-    document.querySelectorAll('[data-dismiss-swipe-tip]').forEach(b => {
+    const gdTip = document.getElementById('gaud-section-tip-txt');
+    if (gdTip) {
+      gdTip.innerHTML = lang === 'en'
+        ? '<strong>Gaudeamus:</strong> pick a vocal recording above, use line buttons to read or sing, and tap any Latin word or “Word-by-word” for its meaning.'
+        : '<strong>Gaudeamus:</strong> сверху — выбор вокальной записи, в строках — чтение и пение; нажмите на любое латинское слово или «Пословно» для перевода.';
+    }
+    const crTip = document.getElementById('course-section-tip-txt');
+    if (crTip) {
+      crTip.innerHTML = lang === 'en'
+        ? '<strong>Semesters I–II Course:</strong> follow modules in order — concise theory with inline checks plus practice drills; lesson progress saves automatically.'
+        : '<strong>Курс I–II семестров:</strong> проходите модули по порядку — теория с мини-проверками в каждом уроке и итоговая практика; прогресс сохраняется автоматически.';
+    }
+    document.querySelectorAll('[data-dismiss-section-tip]').forEach(b => {
       b.textContent = lang === 'en' ? 'Got it' : 'Понятно';
     });
-    syncSwipeTips();
+    syncSectionTips();
     setTxt('fc-swipe-left-badge', t('btnReview'));
     setTxt('fc-swipe-right-badge', t('btnMastered'));
     setTxt('exam-swipe-left-badge', t('examAgain'));
@@ -5408,16 +5587,16 @@
     const obSub = document.querySelector('#onboarding-strip .lm-onboarding-sub');
     if (obSub) {
       obSub.innerHTML = lang === 'en'
-        ? 'Header: <strong>RU / EN</strong>, dark theme &amp; settings · Hide Latin/Translation — <span class="lm-ob-where-mob">at the bottom bar</span><span class="lm-ob-where-desk">in the left panel</span><span class="lm-ob-where-desk-col">in “Panel”</span>'
-        : 'В шапке: <strong>RU / EN</strong>, тёмная тема и настройки · Скрыть перевод/латынь — <span class="lm-ob-where-mob">внизу экрана</span><span class="lm-ob-where-desk">в панели слева</span><span class="lm-ob-where-desk-col">в кнопке «Панель»</span>';
+        ? 'Header: <strong>RU / EN</strong>, dark theme &amp; settings<span class="lm-ob-where-desk"> · Hide Latin/Translation in the left panel</span><span class="lm-ob-where-desk-col"> · Hide Latin/Translation in “Panel”</span>'
+        : 'В шапке: <strong>RU / EN</strong>, тёмная тема и настройки<span class="lm-ob-where-desk"> · Скрыть перевод/латынь — в панели слева</span><span class="lm-ob-where-desk-col"> · Скрыть перевод/латынь — в кнопке «Панель»</span>';
     }
     const obOk = document.getElementById('btn-onboard-dismiss');
     if (obOk) obOk.textContent = lang === 'en' ? 'Got it' : 'Понятно';
     const hideTipTxt = document.querySelector('#hide-bar-tip .lm-hide-tip-text');
     if (hideTipTxt) {
       hideTipTxt.innerHTML = lang === 'en'
-        ? '<strong>Self-test:</strong> mask Latin or Translation with the buttons below'
-        : '<strong>Самопроверка:</strong> скрывайте Латынь или Перевод кнопками внизу';
+        ? '<strong>Self-test:</strong> mask “Latin” or “Translation” with the buttons below'
+        : '<strong>Самопроверка:</strong> скрывайте «Латынь» или «Перевод» кнопками ниже';
     }
     const hideTipOk = document.getElementById('btn-hide-bar-tip-ok');
     if (hideTipOk) hideTipOk.textContent = lang === 'en' ? 'Got it' : 'Понятно';
@@ -5427,6 +5606,7 @@
     syncVisibilityControls();
     renderActiveFilterChips();
     if (app.tab === 'phonetics') renderPhonetics();
+    syncNavIndicator(false);
   }
 
   function setLanguage(nextLang) {
@@ -5470,6 +5650,20 @@
   const enTrBtn = document.getElementById('btn-en-toggle-tr');
   if (enTrBtn) enTrBtn.addEventListener('click', () => setShowRuTranscription(!app.showRuTranscription));
 
+  // Keep sliding active-tab indicator accurately aligned on viewport/font changes
+  const primaryNavEl = document.getElementById('primary-nav') || document.querySelector('.lm-nav');
+  if (primaryNavEl && typeof ResizeObserver === 'function') {
+    const navRo = new ResizeObserver(() => syncNavIndicator(false));
+    navRo.observe(primaryNavEl);
+  }
+  window.addEventListener('resize', () => {
+    syncNavIndicator(false);
+    syncHideBarTip();
+  }, { passive: true });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => syncNavIndicator(false)).catch(() => {});
+  }
+
   // --- Boot ---
   initStaticIcons();
   applyLanguageAndTranscription();
@@ -5484,6 +5678,7 @@
   maybeShowResumeBar();
   requestAnimationFrame(() => {
     syncHeaderHeightVar();
+    syncNavIndicator(false);
     app.isInitializing = false;
   });
 })();

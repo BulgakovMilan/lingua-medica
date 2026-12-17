@@ -310,6 +310,25 @@ test('Lingua Medica brand, navigation order, SVG-only UI (zero emoji), typograph
   assert.ok(!/DOCX/.test(html), 'Must not expose internal DOCX jargon in HTML UI');
   assert.ok(!/\(DOCX\)/.test(appJs), 'Must not expose internal DOCX jargon in JS UI');
 
+  // Mobile onboarding decoupling, 5-section contextual hints & animated active-tab indicator guards
+  const onboardClickMatch = /getElementById\('btn-onboard-dismiss'\)\.addEventListener\('click',[\s\S]*?\}\);/.exec(appJs);
+  assert.ok(onboardClickMatch, 'btn-onboard-dismiss handler must exist');
+  assert.ok(!/hideBarTipDismissed\s*=\s*true/.test(onboardClickMatch[0]), 'btn-onboard-dismiss MUST NOT set hideBarTipDismissed=true');
+  assert.match(html, /id="nav-active-indicator"/, 'Primary nav must include animated sliding indicator');
+  assert.match(css, /\.lm-nav-indicator\s*\{/, 'CSS must define .lm-nav-indicator');
+  assert.match(css, /@keyframes lmTabPanelIn\b/, 'CSS must define subtle tab transition animation');
+  assert.match(css, /@keyframes lmCueHighlight\b/, 'CSS must define one-shot bottom button cue highlight');
+  assert.match(appJs, /function syncNavIndicator\(/, 'app.js must position sliding active tab indicator');
+  for (const sec of ['practice', 'exam', 'gaudeamus', 'phonetics']) {
+    assert.ok(html.includes(`data-section-tip="${sec}"`), `Missing contextual section tip for ${sec}`);
+    assert.ok(html.includes(`data-dismiss-section-tip="${sec}"`), `Missing independent dismiss button for ${sec}`);
+  }
+  assert.ok(!appJs.includes('id="gaud-word-tip"'), 'Duplicate inline #gaud-word-tip must be consolidated into #gaud-section-tip');
+  assert.ok(appJs.includes('.lm-ru-block') && !appJs.includes('.lm-ru-line'), 'Reveal animation must target real .lm-ru-block, not nonexistent .lm-ru-line');
+  assert.ok(!css.includes('.lm-gaud-line-gloss'), 'CSS must not contain dead .lm-gaud-line-gloss selector');
+  assert.ok(appJs.includes('e.target !== el') && appJs.includes('animationcancel'), 'replayAnimClass must filter bubbled animationend and handle animationcancel');
+  assert.ok(appJs.includes('focusSectionPrimaryControl'), 'Dismissing section tips must restore keyboard focus to primary section control');
+
   // Privacy, relative paths & Service Worker CORE_ASSETS completeness
   const swText = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   assert.match(swText, /req\.mode === 'navigate'/, 'sw.js must restrict index.html fallback to navigation requests');

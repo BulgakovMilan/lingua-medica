@@ -333,6 +333,36 @@ test('persists Round 15/16 course micro-lessons, Sem 2 exercises, swipe tip & ex
   assert.deepEqual(impLessonOnly.state.courseLessonMastered, { '1.1': true });
 });
 
+test('persists independent per-section tips and never couples onboardingDismissed with hideBarTipDismissed', () => {
+  const mem = LatinState.createMemoryStorage();
+  const st = LatinState.createDefaultState();
+  st.onboardingDismissed = true;
+  st.hideBarTipDismissed = false;
+  st.sectionTipsDismissed = { practice: true, gaudeamus: true, unknownKey: true };
+
+  assert.equal(LatinState.saveState(st, mem).ok, true);
+  const loaded = LatinState.loadState(mem).state;
+  assert.equal(loaded.onboardingDismissed, true);
+  assert.equal(loaded.hideBarTipDismissed, false, 'Dismissing onboarding must NEVER set hideBarTipDismissed');
+  assert.deepEqual(loaded.sectionTipsDismissed, { practice: true, gaudeamus: true });
+  assert.equal(loaded.sectionTipsDismissed.exam, undefined, 'Dismissing practice tip must not suppress exam tip');
+  assert.equal(loaded.sectionTipsDismissed.phonetics, undefined, 'Dismissing other tips must not suppress course tip');
+
+  // Export & import preserves exact independent sectionTipsDismissed
+  const bkp = LatinState.exportBackup(loaded);
+  const imp = LatinState.importBackup(bkp, LatinState.createMemoryStorage());
+  assert.equal(imp.ok, true);
+  assert.equal(imp.state.hideBarTipDismissed, false);
+  assert.deepEqual(imp.state.sectionTipsDismissed, { practice: true, gaudeamus: true });
+
+  // Legacy state with swipeHintDismissed=true and no sectionTipsDismissed migrates practice+exam, keeping phonetics unseen
+  const legacy = LatinState.sanitizeState({ swipeHintDismissed: true, gaudWordTipSeen: false });
+  assert.deepEqual(legacy.sectionTipsDismissed, { practice: true, exam: true });
+  // Explicit empty sectionTipsDismissed (e.g. Replay Tips) stays empty even if swipeHintDismissed is false
+  const replayed = LatinState.sanitizeState({ onboardingDismissed: false, hideBarTipDismissed: false, swipeHintDismissed: false, sectionTipsDismissed: {} });
+  assert.deepEqual(replayed.sectionTipsDismissed, {});
+});
+
 test('all JS scripts and inline boot script parse cleanly without syntax errors', () => {
   const jsFiles = [
     'js/icons.js', 'js/i18n.js', 'js/state.js', 'js/speech.js',

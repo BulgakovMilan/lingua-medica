@@ -93,7 +93,7 @@
       settingResetHint: 'Сбросить отметки изучения, трудные, серию, курс и прогресс гимна',
       settingResetBtn: 'Сбросить',
       settingReplayTipsHead: 'Подсказки интерфейса',
-      settingReplayTipsHint: 'Показать заново краткие подсказки по скрытию, свайпам и настройкам в шапке',
+      settingReplayTipsHint: 'Показать заново контекстные подсказки всех разделов, самопроверки и управления',
       settingReplayTipsBtn: 'Показать снова',
       settingDoneBtn: 'Готово',
       // Bottom bar
@@ -216,7 +216,7 @@
       settingResetHint: 'Clear study marks, difficult cards, streak, course, and Gaudeamus progress',
       settingResetBtn: 'Reset',
       settingReplayTipsHead: 'Interface Tips',
-      settingReplayTipsHint: 'Show the concise first-visit cues for masking, card swipes, theme and language again',
+      settingReplayTipsHint: 'Show the contextual first-visit cues for all sections, self-test masking, and controls again',
       settingReplayTipsBtn: 'Replay tips',
       settingDoneBtn: 'Done',
       // Bottom bar
