@@ -131,7 +131,11 @@
       if (vocalRange.loop) {
         clearVocalGuard();
         if (vocalRange.end - vocalRange.start <= 0.05) {
-          try { audio.pause(); } catch (e) {}
+          try {
+            audio.onpause = null;
+            audio.onplay = null;
+            audio.pause();
+          } catch (e) {}
           activeAudio = null;
           activeAudioKind = null;
           vocalRange = null;
@@ -164,7 +168,11 @@
       }
 
       clearVocalGuard();
-      try { audio.pause(); } catch (e) {}
+      try {
+        audio.onpause = null;
+        audio.onplay = null;
+        audio.pause();
+      } catch (e) {}
       const finishedRange = vocalRange;
       const tm = finishedRange.trackMeta;
       activeAudio = null;
@@ -220,6 +228,52 @@
       return voices;
     }
 
+    function attachExternalPauseSync(audio, myToken) {
+      audio.onplay = () => {
+        if (myToken !== token || activeAudio !== audio) return;
+        if (audio._lmPlayPending) return;
+        if (isPaused) {
+          isPaused = false;
+          onPauseState(false);
+          if (activeAudioKind === 'vocal' && vocalRange) {
+            if (vocalRange.end !== null) scheduleVocalGuard(audio, myToken);
+            onVocalUpdate({
+              active: true,
+              playing: true,
+              trackId: vocalRange.trackId,
+              time: audio.currentTime || 0,
+              duration: audio.duration || 0,
+              rangeStart: vocalRange.start,
+              rangeEnd: vocalRange.end,
+              stanza: vocalRange.stanza,
+              lineNo: vocalRange.lineNo
+            });
+          }
+        }
+      };
+      audio.onpause = () => {
+        if (myToken !== token || activeAudio !== audio || audio.ended) return;
+        if (!isPaused) {
+          clearVocalGuard();
+          isPaused = true;
+          onPauseState(true);
+          if (activeAudioKind === 'vocal' && vocalRange) {
+            onVocalUpdate({
+              active: true,
+              playing: false,
+              trackId: vocalRange.trackId,
+              time: audio.currentTime || 0,
+              duration: audio.duration || 0,
+              rangeStart: vocalRange.start,
+              rangeEnd: vocalRange.end,
+              stanza: vocalRange.stanza,
+              lineNo: vocalRange.lineNo
+            });
+          }
+        }
+      };
+    }
+
     function stopAllAudioOnly() {
       clearVocalGuard();
       clearPreloadedNext();
@@ -227,6 +281,8 @@
         try {
           activeAudio.onended = null;
           activeAudio.onerror = null;
+          activeAudio.onpause = null;
+          activeAudio.onplay = null;
           activeAudio.ontimeupdate = null;
           activeAudio.onloadedmetadata = null;
           activeAudio.pause();
@@ -274,6 +330,7 @@
       activeAudio = audio;
       activeAudioKind = 'speech-mp3';
       isPaused = false;
+      attachExternalPauseSync(audio, myToken);
       if (suppressGlobalBar) onHideBar();
       else onShowBar(label);
       onPauseState(false);
@@ -301,6 +358,8 @@
         try {
           audio.onended = null;
           audio.onerror = null;
+          audio.onpause = null;
+          audio.onplay = null;
           audio.pause();
         } catch (e) {}
         activeAudio = null;
@@ -325,9 +384,21 @@
       audio.onerror = () => triggerFallbackOnce(true);
 
       try {
+        audio._lmPlayPending = true;
         const p = audio.play();
-        if (p && typeof p.catch === 'function') {
-          p.catch(() => triggerFallbackOnce(false));
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            audio._lmPlayPending = false;
+            if (myToken === token && isPaused) {
+              try { audio.pause(); } catch (e) {}
+            }
+          }).catch((err) => {
+            audio._lmPlayPending = false;
+            if (myToken !== token || isPaused || (err && err.name === 'AbortError')) return;
+            triggerFallbackOnce(false);
+          });
+        } else {
+          audio._lmPlayPending = false;
         }
       } catch (e) {
         triggerFallbackOnce(true);
@@ -389,6 +460,7 @@
         activeAudio = audio;
         activeAudioKind = 'speech-mp3';
         isPaused = false;
+        attachExternalPauseSync(audio, myToken);
         onShowBar(step.label || baseLabel);
         onPauseState(false);
         if (opts && typeof opts.onStep === 'function') opts.onStep(step);
@@ -408,16 +480,25 @@
           onNotice('Не удалось загрузить один из аудиофрагментов.');
         };
         try {
+          audio._lmPlayPending = true;
           const p = audio.play();
-          if (p && typeof p.catch === 'function') {
-            p.catch(() => {
-              if (myToken !== token) return;
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              audio._lmPlayPending = false;
+              if (myToken === token && isPaused) {
+                try { audio.pause(); } catch (e) {}
+              }
+            }).catch((err) => {
+              audio._lmPlayPending = false;
+              if (myToken !== token || isPaused || (err && err.name === 'AbortError')) return;
               clearPreloadedNext();
               activeAudio = null;
               activeAudioKind = null;
               onHideBar();
               if (opts && typeof opts.onStep === 'function') opts.onStep(null);
             });
+          } else {
+            audio._lmPlayPending = false;
           }
         } catch (e) {
           clearPreloadedNext();
@@ -563,6 +644,7 @@
         lineNo: rangeOpts && rangeOpts.lineNo ? rangeOpts.lineNo : null
       };
       isPaused = false;
+      attachExternalPauseSync(audio, myToken);
       if (suppressGlobalBar) onHideBar();
       else onShowBar(label);
       onPauseState(false);
@@ -595,18 +677,29 @@
           }
         } catch (e) {}
         try {
+          audio._lmPlayPending = true;
           const p = audio.play();
           scheduleVocalGuard(audio, myToken);
           if (p && typeof p.then === 'function') {
             p.then(() => {
-              if (myToken === token && activeAudio === audio && vocalRange && !audio.paused) {
+              audio._lmPlayPending = false;
+              if (myToken !== token || activeAudio !== audio) return;
+              if (isPaused) {
+                try { audio.pause(); } catch (e) {}
+                clearVocalGuard();
+                return;
+              }
+              if (vocalRange && !audio.paused) {
                 scheduleVocalGuard(audio, myToken);
               }
-            }).catch(() => {
-              if (myToken !== token) return;
+            }).catch((err) => {
+              audio._lmPlayPending = false;
+              if (myToken !== token || isPaused || (err && err.name === 'AbortError')) return;
               clearVocalGuard();
               onNotice('Нажмите «Воспроизвести» ещё раз, если браузер ограничил автозапуск.');
             });
+          } else {
+            audio._lmPlayPending = false;
           }
         } catch (e) {}
       };
@@ -740,9 +833,9 @@
     function pauseForBackground() {
       if (activeAudio && activeAudioKind === 'vocal') {
         clearVocalGuard();
-        if (!activeAudio.paused) {
-          try { activeAudio.pause(); } catch (e) {}
+        if (!isPaused || !activeAudio.paused) {
           isPaused = true;
+          try { activeAudio.pause(); } catch (e) {}
           onPauseState(true);
           if (vocalRange) {
             onVocalUpdate({
@@ -770,22 +863,32 @@
 
     function togglePause() {
       if (activeAudio && (activeAudioKind === 'speech-mp3' || activeAudioKind === 'vocal')) {
-        if (activeAudio.paused) {
+        if (isPaused) {
           const resumeToken = token;
           const resumedAudio = activeAudio;
           isPaused = false;
           try {
+            resumedAudio._lmPlayPending = true;
             const p = resumedAudio.play();
             if (activeAudioKind === 'vocal' && vocalRange && vocalRange.end !== null) {
               scheduleVocalGuard(resumedAudio, resumeToken);
             }
             if (p && typeof p.then === 'function') {
               p.then(() => {
-                if (resumeToken === token && activeAudio === resumedAudio && activeAudioKind === 'vocal' && vocalRange && vocalRange.end !== null && !resumedAudio.paused) {
+                resumedAudio._lmPlayPending = false;
+                if (resumeToken !== token || activeAudio !== resumedAudio) return;
+                if (isPaused) {
+                  try { resumedAudio.pause(); } catch (e) {}
+                  clearVocalGuard();
+                  return;
+                }
+                if (activeAudioKind === 'vocal' && vocalRange && vocalRange.end !== null && !resumedAudio.paused) {
                   scheduleVocalGuard(resumedAudio, resumeToken);
                 }
-              }).catch(() => {
+              }).catch((err) => {
+                resumedAudio._lmPlayPending = false;
                 if (resumeToken !== token || activeAudio !== resumedAudio) return;
+                if (isPaused && err && err.name === 'AbortError') return;
                 clearVocalGuard();
                 isPaused = true;
                 onPauseState(true);
@@ -803,6 +906,8 @@
                   });
                 }
               });
+            } else {
+              resumedAudio._lmPlayPending = false;
             }
           } catch (e) {
             clearVocalGuard();

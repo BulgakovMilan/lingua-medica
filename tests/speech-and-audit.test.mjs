@@ -967,7 +967,7 @@ test('Round 19: Adaptive Settings sheet, WAI-ARIA switches, isolated nav spring 
   assert.match(css, /max-height:\s*90vh;\s*max-height:\s*90dvh;/);
   assert.match(css, /\[data-theme="dark"\]\s*\.lm-course-sem-btn\.is-active\s*\{[\s\S]*color:\s*#FFFFFF;/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.lm-sheet/);
-  assert.match(swJs, /lingua-medica-v22/);
+  assert.match(swJs, /lingua-medica-v23/);
 });
 
 test('Round 19B (v20): Quick-Jump Ctrl+K, Shortcuts sheet, Actionable Stats Hub, Equalizer, Unified Gaudeamus Switches & EN parity', () => {
@@ -1071,14 +1071,15 @@ test('Round 20 (v21): Touch tap-highlight hygiene, reversible disclosure family,
   assert.match(css, /@keyframes lmCourseRight\b/);
 });
 
-test('Round 21 (v22): Editorial swipe/rating ledger, clean bottom toast, balanced Latin box, bespoke icons & Gaudeamus line/sticky separation', () => {
+test('Round 21–22 (v23): Editorial swipe/rating ledger, clean bottom toast, balanced Latin box, bespoke icons, Gaudeamus active/slider/underline polish & Literata diacritics', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(ROOT, 'css/design-system.css'), 'utf8');
   const appJs = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
+  const stateJs = fs.readFileSync(path.join(ROOT, 'js/state.js'), 'utf8');
   const iconsJs = fs.readFileSync(path.join(ROOT, 'js/icons.js'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
-  assert.ok(swJs.includes("CACHE_NAME = 'lingua-medica-v22'"), 'Service Worker must bump cache to lingua-medica-v22');
+  assert.ok(swJs.includes("CACHE_NAME = 'lingua-medica-v23'"), 'Service Worker must bump cache to lingua-medica-v23');
 
   // 1-2. Swipe cues & joined ledger rating bars (no ALL-CAPS stamps, no full-card wash)
   assert.match(css, /\.lm-swipe-stamp\s*\{[\s\S]*text-transform:\s*none;/, 'Swipe gesture pill must use refined sentence case, never ALL CAPS');
@@ -1096,16 +1097,132 @@ test('Round 21 (v22): Editorial swipe/rating ledger, clean bottom toast, balance
   }
   assert.match(css, /\.lm-latin-row\s*\{[\s\S]*align-items:\s*center;/, 'Latin reading row must vertically center text and audio actions');
 
-  // 5. Gaudeamus toolbar before sticky player + lyric-row-only active highlight + audio dock clearance
+  // 5. Gaudeamus toolbar before sticky player + zero crooked dot + zero pink box + calm warm parchment + paused state + custom 21st.dev scrubber + clean hairline word underlines
   const toolbarIdx = html.indexOf('class="lm-gaud-toolbar"');
   const playerIdx = html.indexOf('id="gaud-vocal-player"');
   assert.ok(toolbarIdx > 0 && playerIdx > toolbarIdx, 'Gaudeamus stanza toolbar must precede sticky vocal player in DOM to prevent overlap');
-  assert.match(css, /\.lm-gaud-line\.is-singing\s+\.lm-gaud-line-top\s*\{/, 'Gaudeamus singing highlight must scope strictly to .lm-gaud-line-top (never action chips)');
+  assert.ok(!css.includes('.lm-gaud-line-top::before'), 'Crooked floating dot pseudo-element on .lm-gaud-line-top must be removed');
+  assert.ok(!css.includes('lmGaudDotPulse'), 'Old pulsing dot keyframes must be removed');
+  assert.match(css, /\.lm-gaud-line\.is-singing\s+\.lm-gaud-line-top\s*\{[\s\S]*var\(--surface-alt\)/, 'Gaudeamus active line must use calm warm neutral parchment, not heavy pink box');
+  assert.match(css, /\.lm-gaud-line\.is-singing\.is-paused\s+\.lm-gaud-line-top\s*\{/, 'Gaudeamus active line must style paused state distinctly');
   assert.match(css, /\.lm-gaud-line\.is-singing\[data-play-mode="read"\]\s+\[data-gaud-read-line\]/, 'Gaudeamus reading mode must highlight speaker icon rather than vocal note icon');
+  assert.match(css, /\.lm-range-input::-webkit-slider-runnable-track[\s\S]*--seek-pct/, 'Vocal scrubber must use custom optical track with --seek-pct fill');
+  assert.match(css, /\.lm-range-input::-webkit-slider-thumb[\s\S]*margin-top:\s*-4px;/, 'Vocal scrubber thumb must mathematically center on 4px track');
+  assert.match(css, /\.lm-word-btn\s*\{[\s\S]*text-decoration-style:\s*solid;[\s\S]*text-decoration-skip-ink:\s*auto;/, 'Interactive Gaudeamus words must use uniform solid hairline underline with skip-ink');
+  assert.match(appJs, /function setScrubberFill\(/, 'app.js must sync --seek-pct on scrubber progress and input');
+  assert.match(appJs, /cur\.setAttribute\('aria-current',\s*'true'\)/, 'Active Gaudeamus line must expose aria-current="true"');
+
+  // 6. Literata diacritics calibration (line-height:1 invariant, zero mid-word break, diaeresis + caps) & RU transcription default ON without mobile hiding
+  assert.match(css, /\.latin-macron-acute\s*\{[\s\S]*line-height:\s*1;/, 'Latin macron-acute wrapper must lock line-height:1 for cross-context stability');
+  assert.match(css, /\.lm-diac-word\s*\{\s*white-space:\s*nowrap;\s*\}/, 'Words with inline-block macron-acute must never split mid-word');
+  assert.match(css, /\.latin-macron-acute\.is-diaer::before/, 'Diaeresis+acute (poë́tĭca) must have dedicated vertical calibration');
+  assert.ok(stateJs.includes('showRuTranscription: true'), 'Russian transcription must default to true');
+  assert.ok(!/@media[^{]*max-width[^{]*\{[^}]*\.tr-line[^}]*display:\s*none/i.test(css), 'No mobile media query may hide .tr-line');
+
+  // Preserve v22 touch & keyboard a11y gates
   assert.match(css, /\.lm-grade-btn:focus-visible,\s*\.lm-grade-flip:focus-visible\s*\{[\s\S]*outline-offset:\s*-2px;/, 'Trainer ledger buttons must use inset -2px focus-visible inside overflow:hidden dock');
   assert.match(css, /\.lm-audio-dock\s+\.lm-dock-btn\s*\{[\s\S]*min-width:\s*44px;\s*min-height:\s*44px;/, 'Mobile audio dock buttons must preserve >=44x44px touch targets');
   assert.match(css, /\.lm-toast-action\s*\{[\s\S]*min-height:\s*44px;/, 'Mobile toast action button must preserve >=44px touch height');
   assert.match(css, /html\[data-scroll-locked="1"\]\s+body\.has-bottom-bar\.has-audio-dock\s+\.lm-toast\s*\{[\s\S]*top:\s*calc\(14px/, 'Modal-open toast must rise into top scrim even when bottom bar and audio dock are active');
   assert.ok(appJs.includes("document.body.classList.add('has-audio-dock')"), 'Floating audio dock must toggle body.has-audio-dock for safe bottom spacing');
   assert.ok(appJs.includes('setActiveSingingHighlight(step ? step.singKey : null, \'read\')'), 'Gaudeamus stanza reading must pass explicit read mode');
+  assert.ok(appJs.includes("!(stNow.activeKind === 'speech-mp3' && app.activeSingingMode === 'read')"), 'Idle vocal player UI refresh must preserve active Gaudeamus read-mode highlight');
+  assert.match(css, /\.latin-macron-acute\.is-diaer\.is-cap::before\s*\{/, 'Uppercase diaeresis+acute must not be overridden by lowercase .is-diaer');
+});
+
+test('LatinSpeech playMp3Sequence handles early togglePause (AbortError & late resolve), buffering pauseForBackground, and external OS pause sync', async () => {
+  const created = [];
+  class DeferredPlayAudio {
+    constructor(src) {
+      this.src = src;
+      this.paused = true;
+      this.ended = false;
+      this.currentTime = 0;
+      this.duration = 40;
+      this.readyState = 2;
+      this._pending = null;
+      created.push(this);
+    }
+    play() {
+      return new Promise((resolve, reject) => {
+        this._pending = { resolve, reject };
+      });
+    }
+    pause() {
+      this.paused = true;
+      if (typeof this.onpause === 'function') this.onpause();
+    }
+    resolvePlay() {
+      this.paused = false;
+      if (this._pending) {
+        const { resolve } = this._pending;
+        this._pending = null;
+        resolve();
+      }
+      if (typeof this.onplay === 'function') this.onplay();
+    }
+    rejectAbort() {
+      if (this._pending) {
+        const { reject } = this._pending;
+        this._pending = null;
+        const err = new Error('The play() request was interrupted by a call to pause().');
+        err.name = 'AbortError';
+        reject(err);
+      }
+    }
+  }
+
+  let hideCalls = 0;
+  const pauseEvents = [];
+  const stepEvents = [];
+  const ctrl = LatinSpeech.createController({
+    AudioCtor: DeferredPlayAudio,
+    synth: { getVoices: () => [], cancel() {}, speak() {} },
+    UtteranceCtor: class {},
+    onHideBar: () => { hideCalls++; },
+    onPauseState: (p) => pauseEvents.push(p),
+    onVocalUpdate: () => {}
+  });
+
+  // Case 1: Early pause during playMp3Sequence followed by AbortError must NOT kill sequence or hide dock
+  ctrl.playMp3Sequence([
+    { src: './audio/gaud-read/s1-l1.mp3', label: '1.1', singKey: '1:1' },
+    { src: './audio/gaud-read/s1-l2.mp3', label: '1.2', singKey: '1:2' }
+  ], { onStep: (s) => stepEvents.push(s ? s.singKey : null) });
+  const a1 = created[0];
+  assert.equal(ctrl.togglePause(), true);
+  a1.rejectAbort();
+  await new Promise(r => setTimeout(r, 15));
+  assert.equal(ctrl.getState().activeKind, 'speech-mp3', 'AbortError after early pause must keep sequence active');
+  assert.equal(ctrl.getState().isPaused, true);
+  assert.equal(hideCalls, 0, 'AbortError after early pause must not hide audio dock');
+  assert.equal(stepEvents[stepEvents.length - 1], '1:1');
+
+  // Case 2: Early pause followed by late play() resolve must immediately re-pause audio
+  ctrl.playMp3Sequence([{ src: './audio/gaud-read/s1-l1.mp3', label: '1.1', singKey: '1:1' }]);
+  const a2 = created[created.length - 1];
+  assert.equal(ctrl.togglePause(), true);
+  a2.resolvePlay();
+  await new Promise(r => setTimeout(r, 15));
+  assert.equal(a2.paused, true, 'Late play() resolve while isPaused=true must re-pause audio');
+  assert.equal(ctrl.getState().isPaused, true);
+
+  // Case 3: External OS/headset pause syncs internal isPaused cleanly
+  ctrl.togglePause(); // resume
+  a2.resolvePlay();
+  await new Promise(r => setTimeout(r, 15));
+  assert.equal(ctrl.getState().isPaused, false);
+  a2.pause(); // simulated OS/headset pause
+  assert.equal(ctrl.getState().isPaused, true, 'External OS audio.onpause must sync isPaused=true');
+
+  // Case 4: pauseForBackground during buffering vocal track pauses it cleanly
+  ctrl.playGaudeamusVocal(GAUD_AUDIO.TRACKS.loc1917, { start: 0, end: 15, stanza: 1, suppressGlobalBar: true });
+  const av = created[created.length - 1];
+  assert.equal(av.paused, true, 'Vocal track still buffering before play() resolves');
+  assert.equal(ctrl.pauseForBackground(), 'paused_vocal');
+  assert.equal(ctrl.getState().isPaused, true);
+  av.resolvePlay();
+  await new Promise(r => setTimeout(r, 15));
+  assert.equal(av.paused, true, 'Buffering vocal paused by pauseForBackground must not start playing on hidden tab');
+  ctrl.stop();
 });

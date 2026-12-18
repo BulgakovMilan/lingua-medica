@@ -118,6 +118,7 @@
     activeWordKey: null,
     activeSingingKey: null,
     activeSingingMode: 'vocal',
+    isAudioPaused: false,
     activeVocalTrackId: 'loc1917',
     gaudAutoPausedByUser: false,
     isScrubbing: false,
@@ -164,9 +165,24 @@
   function formatLatinText(str) {
     const safe = escapeHtml(String(str || '').normalize('NFC'));
     const preMap = { '\u1E17': 'ē', '\u1E53': 'ō', '\u1E16': 'Ē', '\u1E52': 'Ō' };
-    return safe
-      .replace(/([\u1E17\u1E53\u1E16\u1E52])/g, (_, ch) => `<span class="latin-macron-acute">${preMap[ch]}</span>`)
-      .replace(/([āēīōūȳĀĒĪŌŪȲ])\u0301/g, '<span class="latin-macron-acute">$1</span>');
+    const tokenRx = /([\p{L}\u0300-\u036F]*?(?:[\u1E17\u1E53\u1E16\u1E52]|[āēīōūȳĀĒĪŌŪȲëË]\u0301)[\p{L}\u0300-\u036F]*)/gu;
+    return safe.replace(tokenRx, (word) => {
+      const inner = word
+        .replace(/([\u1E17\u1E53\u1E16\u1E52])/g, (_, ch) => {
+          const base = preMap[ch];
+          const isCap = base === 'Ē' || base === 'Ō';
+          return `<span class="latin-macron-acute${isCap ? ' is-cap' : ''}">${base}</span>`;
+        })
+        .replace(/([āēīōūȳĀĒĪŌŪȲ])\u0301/g, (_, ch) => {
+          const isCap = ch === ch.toUpperCase() && ch !== ch.toLowerCase();
+          return `<span class="latin-macron-acute${isCap ? ' is-cap' : ''}">${ch}</span>`;
+        })
+        .replace(/([ëË])\u0301/g, (_, ch) => {
+          const isCap = ch === 'Ë';
+          return `<span class="latin-macron-acute is-diaer${isCap ? ' is-cap' : ''}">${ch}</span>`;
+        });
+      return `<span class="lm-diac-word">${inner}</span>`;
+    });
   }
 
   function getLatinDisplay(item) {
@@ -488,6 +504,7 @@
     getRate: () => app.audioRate,
     onShowBar: (label) => {
       hideResumeBar();
+      app.isAudioPaused = false;
       const bar = document.getElementById('tts-player-bar');
       const lbl = document.getElementById('tts-now-playing');
       const eq = document.getElementById('tts-eq-bars');
@@ -500,6 +517,7 @@
       syncHideBarTip();
     },
     onHideBar: () => {
+      app.isAudioPaused = false;
       const bar = document.getElementById('tts-player-bar');
       if (bar) bar.classList.add('hidden');
       document.body.classList.remove('has-audio-dock');
@@ -512,9 +530,13 @@
       syncHideBarTip();
     },
     onPauseState: (paused) => {
+      app.isAudioPaused = !!paused;
       const btn = document.getElementById('tts-btn-pause');
       const eq = document.getElementById('tts-eq-bars');
-      if (eq) eq.classList.toggle('is-paused', !!paused);
+      if (eq) eq.classList.toggle('is-paused', app.isAudioPaused);
+      document.querySelectorAll('.lm-gaud-line.is-singing').forEach(el => {
+        el.classList.toggle('is-paused', app.isAudioPaused);
+      });
       const isEn = app.lang === 'en';
       const want = (paused ? 'play' : 'pause') + ':' + (isEn ? 'en' : 'ru');
       if (btn && btn.dataset.iconState !== want) {
@@ -609,13 +631,29 @@
     }
   }
 
+  function setScrubberFill(scrubEl, val, maxVal) {
+    if (!scrubEl) return;
+    const m = Number(maxVal) || Number(scrubEl.max) || 0;
+    const v = Math.max(0, Math.min(m, Number(val) || 0));
+    const pct = m > 0 ? Math.max(0, Math.min(100, (v / m) * 100)) : 0;
+    scrubEl.style.setProperty('--seek-pct', `${pct.toFixed(2)}%`);
+  }
+
   function setActiveSingingHighlight(key, mode) {
     const nextMode = mode === 'read' ? 'read' : 'vocal';
-    if (app.activeSingingKey === key && (!key || app.activeSingingMode === nextMode)) return;
+    const pausedNow = !!app.isAudioPaused;
+    if (app.activeSingingKey === key && (!key || app.activeSingingMode === nextMode)) {
+      if (key) {
+        const curExisting = document.querySelector(`[data-gaud-line="${key}"]`);
+        if (curExisting) curExisting.classList.toggle('is-paused', pausedNow);
+      }
+      return;
+    }
     if (app.activeSingingKey) {
       const prev = document.querySelector(`[data-gaud-line="${app.activeSingingKey}"]`);
       if (prev) {
-        prev.classList.remove('is-singing');
+        prev.classList.remove('is-singing', 'is-paused');
+        prev.removeAttribute('aria-current');
         delete prev.dataset.playMode;
       }
     }
@@ -625,6 +663,8 @@
       const cur = document.querySelector(`[data-gaud-line="${key}"]`);
       if (cur) {
         cur.classList.add('is-singing');
+        cur.classList.toggle('is-paused', pausedNow);
+        cur.setAttribute('aria-current', 'true');
         cur.dataset.playMode = nextMode;
         if (app.gaudAutoScroll && !app.gaudAutoPausedByUser && app.tab === 'gaudeamus') {
           scrollLineIntoSafeZone(cur);
@@ -670,6 +710,7 @@
         const maxStr = String(Math.ceil(dur));
         if (scrub.max !== maxStr) scrub.max = maxStr;
         scrub.value = String(curSec);
+        setScrubberFill(scrub, curSec, Number(maxStr));
       }
       if (!app.isScrubbing) {
         const curStr = formatTime(curSec);
@@ -713,7 +754,10 @@
       updateFollowPill();
     } else if (info && !info.active) {
       app.gaudAutoPausedByUser = false;
-      setActiveSingingHighlight(null);
+      const stNow = speechCtrl.getState();
+      if (!(stNow.activeKind === 'speech-mp3' && app.activeSingingMode === 'read')) {
+        setActiveSingingHighlight(null);
+      }
       const tid = getPreferredVocalTrackId();
       const tr = GAUD_AUDIO.TRACKS[tid];
       const disp = getGaudTrackDisplay(tid, isEn);
@@ -722,6 +766,7 @@
         const maxStr = String(Math.ceil(dur));
         if (scrub.max !== maxStr) scrub.max = maxStr;
         scrub.value = '0';
+        setScrubberFill(scrub, 0, Number(maxStr));
       }
       if (tCur && !app.isScrubbing) { tCur.textContent = '0:00'; lastCurTimeStr = '0:00'; }
       const durStr = formatTime(dur);
@@ -3461,8 +3506,9 @@
     const showLineBar = (!hideLa && entries.length > 0) || hasNote;
     const chev = ICO.svg('chevron-down', 'lm-chip-chev-svg');
 
+    const isActiveLine = app.activeSingingKey === singKey;
     return `
-      <div class="lm-gaud-line ${app.activeSingingKey === singKey ? 'is-singing' : ''}" data-gaud-line="${singKey}"${app.activeSingingKey === singKey ? ` data-play-mode="${app.activeSingingMode || 'vocal'}"` : ''}>
+      <div class="lm-gaud-line ${isActiveLine ? `is-singing${app.isAudioPaused ? ' is-paused' : ''}` : ''}" data-gaud-line="${singKey}"${isActiveLine ? ` aria-current="true" data-play-mode="${app.activeSingingMode || 'vocal'}"` : ''}>
         <div class="lm-gaud-line-top">
           <div class="lm-gaud-line-main">
             <div class="lm-mask-slot" data-gaud-la-slot="${key}">
@@ -3553,6 +3599,10 @@
     tpl.innerHTML = buildGaudeamusLineHtml(st, line, audioSt).trim();
     const fresh = tpl.content.firstElementChild;
     existing.className = fresh.className;
+    if (fresh.hasAttribute('aria-current')) existing.setAttribute('aria-current', fresh.getAttribute('aria-current'));
+    else existing.removeAttribute('aria-current');
+    if (fresh.dataset.playMode) existing.dataset.playMode = fresh.dataset.playMode;
+    else delete existing.dataset.playMode;
     existing.innerHTML = fresh.innerHTML;
     if (focusSelector) {
       const target = existing.querySelector(focusSelector);
@@ -5756,6 +5806,7 @@
       if (st.activeKind === 'vocal') {
         const tCur = document.getElementById('gaud-time-cur');
         if (tCur) { tCur.textContent = formatTime(st.time || 0); lastCurTimeStr = tCur.textContent; }
+        setScrubberFill(scrubber, st.time || 0, scrubber.max);
       }
     }
   };
@@ -5763,6 +5814,7 @@
     const v = Number(scrubber.value) || 0;
     app.isScrubbing = false;
     app.scrubDirty = false;
+    setScrubberFill(scrubber, v, scrubber.max);
     const st = speechCtrl.getState();
     const tid = st.activeKind === 'vocal' ? (app.activeVocalTrackId || getPreferredVocalTrackId()) : getPreferredVocalTrackId();
     const fallbackTr = GAUD_AUDIO.TRACKS[tid] || GAUD_AUDIO.TRACKS.loc1917;
@@ -5774,6 +5826,7 @@
     app.isScrubbing = true;
     app.scrubDirty = true;
     const v = Number(e.target.value) || 0;
+    setScrubberFill(e.target, v, e.target.max);
     const tCur = document.getElementById('gaud-time-cur');
     if (tCur) { tCur.textContent = formatTime(v); lastCurTimeStr = tCur.textContent; }
   });
@@ -7401,7 +7454,7 @@
     if (audioStNow.activeKind !== 'vocal') {
       updateVocalPlayerUI({ active: false });
     } else {
-      updateVocalPlayerUI({ active: !curPaused, trackId: app.activeVocalTrackId || getPreferredVocalTrackId(), time: Number((document.getElementById('gaud-scrubber') || {}).value) || 0 });
+      updateVocalPlayerUI({ active: true, playing: !curPaused, trackId: app.activeVocalTrackId || getPreferredVocalTrackId(), time: Number((document.getElementById('gaud-scrubber') || {}).value) || 0 });
     }
     setTxt('storage-warning', isEn
       ? 'Local storage is restricted by this browser — progress stays in the current tab only. Save a copy via Settings → Export.'
