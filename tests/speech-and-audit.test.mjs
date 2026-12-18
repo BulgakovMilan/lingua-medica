@@ -967,7 +967,7 @@ test('Round 19: Adaptive Settings sheet, WAI-ARIA switches, isolated nav spring 
   assert.match(css, /max-height:\s*90vh;\s*max-height:\s*90dvh;/);
   assert.match(css, /\[data-theme="dark"\]\s*\.lm-course-sem-btn\.is-active\s*\{[\s\S]*color:\s*#FFFFFF;/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.lm-sheet/);
-  assert.match(swJs, /lingua-medica-v21/);
+  assert.match(swJs, /lingua-medica-v22/);
 });
 
 test('Round 19B (v20): Quick-Jump Ctrl+K, Shortcuts sheet, Actionable Stats Hub, Equalizer, Unified Gaudeamus Switches & EN parity', () => {
@@ -1069,4 +1069,43 @@ test('Round 20 (v21): Touch tap-highlight hygiene, reversible disclosure family,
   assert.match(css, /@keyframes lmMaskRevealIn\b/);
   assert.match(css, /@keyframes lmMaskVeilIn\b/);
   assert.match(css, /@keyframes lmCourseRight\b/);
+});
+
+test('Round 21 (v22): Editorial swipe/rating ledger, clean bottom toast, balanced Latin box, bespoke icons & Gaudeamus line/sticky separation', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'css/design-system.css'), 'utf8');
+  const appJs = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
+  const iconsJs = fs.readFileSync(path.join(ROOT, 'js/icons.js'), 'utf8');
+  const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+
+  assert.ok(swJs.includes("CACHE_NAME = 'lingua-medica-v22'"), 'Service Worker must bump cache to lingua-medica-v22');
+
+  // 1-2. Swipe cues & joined ledger rating bars (no ALL-CAPS stamps, no full-card wash)
+  assert.match(css, /\.lm-swipe-stamp\s*\{[\s\S]*text-transform:\s*none;/, 'Swipe gesture pill must use refined sentence case, never ALL CAPS');
+  assert.match(css, /\.lm-rate-grid\s*\{[\s\S]*gap:\s*0;[\s\S]*border:\s*1px solid var\(--border\);/, 'Exam 3-tier grading must use cohesive hairline ledger bar');
+  assert.match(css, /\.lm-fc-primary-dock\s*\{[\s\S]*gap:\s*0;[\s\S]*border:\s*1px solid var\(--border\);/, 'Trainer primary dock must match Exam cohesive hairline ledger bar');
+
+  // 3. No redundant semester/range/order/language toasts; bottom-safe toast positioning
+  assert.ok(!appJs.includes('Все выражения (1–216)'), 'Redundant semester switch toast must be removed');
+  assert.ok(!appJs.includes('Интерфейс переключён на русский'), 'Redundant language switch toast must be removed');
+  assert.match(css, /\.lm-toast\s*\{[\s\S]*top:\s*auto;[\s\S]*bottom:\s*calc\(16px/, 'Toast must dock in bottom safe zone, never overlapping top semester switcher');
+
+  // 4. Bespoke academic status icons & vertically balanced Latin reading box
+  for (const name of ['mark-learned', 'mark-learned-on', 'mark-review', 'mark-flag', 'mark-flag-on']) {
+    assert.ok(iconsJs.includes(`'${name}':`), `Missing bespoke academic icon ${name}`);
+  }
+  assert.match(css, /\.lm-latin-row\s*\{[\s\S]*align-items:\s*center;/, 'Latin reading row must vertically center text and audio actions');
+
+  // 5. Gaudeamus toolbar before sticky player + lyric-row-only active highlight + audio dock clearance
+  const toolbarIdx = html.indexOf('class="lm-gaud-toolbar"');
+  const playerIdx = html.indexOf('id="gaud-vocal-player"');
+  assert.ok(toolbarIdx > 0 && playerIdx > toolbarIdx, 'Gaudeamus stanza toolbar must precede sticky vocal player in DOM to prevent overlap');
+  assert.match(css, /\.lm-gaud-line\.is-singing\s+\.lm-gaud-line-top\s*\{/, 'Gaudeamus singing highlight must scope strictly to .lm-gaud-line-top (never action chips)');
+  assert.match(css, /\.lm-gaud-line\.is-singing\[data-play-mode="read"\]\s+\[data-gaud-read-line\]/, 'Gaudeamus reading mode must highlight speaker icon rather than vocal note icon');
+  assert.match(css, /\.lm-grade-btn:focus-visible,\s*\.lm-grade-flip:focus-visible\s*\{[\s\S]*outline-offset:\s*-2px;/, 'Trainer ledger buttons must use inset -2px focus-visible inside overflow:hidden dock');
+  assert.match(css, /\.lm-audio-dock\s+\.lm-dock-btn\s*\{[\s\S]*min-width:\s*44px;\s*min-height:\s*44px;/, 'Mobile audio dock buttons must preserve >=44x44px touch targets');
+  assert.match(css, /\.lm-toast-action\s*\{[\s\S]*min-height:\s*44px;/, 'Mobile toast action button must preserve >=44px touch height');
+  assert.match(css, /html\[data-scroll-locked="1"\]\s+body\.has-bottom-bar\.has-audio-dock\s+\.lm-toast\s*\{[\s\S]*top:\s*calc\(14px/, 'Modal-open toast must rise into top scrim even when bottom bar and audio dock are active');
+  assert.ok(appJs.includes("document.body.classList.add('has-audio-dock')"), 'Floating audio dock must toggle body.has-audio-dock for safe bottom spacing');
+  assert.ok(appJs.includes('setActiveSingingHighlight(step ? step.singKey : null, \'read\')'), 'Gaudeamus stanza reading must pass explicit read mode');
 });

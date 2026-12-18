@@ -815,7 +815,57 @@
         <!-- TAB 4: GAUDEAMUS (SLIM PLAYER + GLOSSARY)  -->
         <!-- ========================================== -->
         <section id="view-gaudeamus" class="hidden" aria-label="Студенческий гимн Gaudeamus">
-          <!-- Slim Sticky Vocal Audio Player (<= 62px, contextual Stop, integrated Settings popover) -->
+          <!-- Compact 2-Row Gaudeamus Navigation & Text Bar (ALWAYS above sticky player — zero scroll overlap!) -->
+          <div class="lm-gaud-toolbar">
+            <!-- Row 1: Single-line horizontal stanza strip + mastered counter -->
+            <div class="lm-stanza-strip-wrap">
+              <div class="lm-stanza-strip" id="gaud-stanza-pills" role="group" aria-label="Выбор куплета">
+                <button type="button" data-gaud-stanza="0" class="lm-stanza-pill lm-stanza-all is-active" aria-pressed="true">Все 7</button>
+                <button type="button" data-gaud-stanza="1" class="lm-stanza-pill" aria-pressed="false">1</button>
+                <button type="button" data-gaud-stanza="2" class="lm-stanza-pill" aria-pressed="false">2</button>
+                <button type="button" data-gaud-stanza="3" class="lm-stanza-pill" aria-pressed="false">3</button>
+                <button type="button" data-gaud-stanza="4" class="lm-stanza-pill" aria-pressed="false">4</button>
+                <button type="button" data-gaud-stanza="5" class="lm-stanza-pill" aria-pressed="false">5</button>
+                <button type="button" data-gaud-stanza="6" class="lm-stanza-pill" aria-pressed="false">6</button>
+                <button type="button" data-gaud-stanza="7" class="lm-stanza-pill" aria-pressed="false">7</button>
+              </div>
+              <span id="gaud-progress-badge" class="lm-count-badge lm-gaud-badge" title="Выучено куплетов">0/7</span>
+            </div>
+
+            <!-- Row 2: Text display mode + compact stress/singing-accents popover (inline on >=1024px) -->
+            <div class="lm-gaud-mode-row">
+              <div class="lm-gaud-mode-grid lm-seg-sliding" id="gaud-mode-pills" role="group" aria-label="Режим отображения текста">
+                <span class="lm-seg-thumb" aria-hidden="true"></span>
+                <button type="button" data-gaud-mode="read" class="lm-seg is-active" aria-pressed="true">Весь текст</button>
+                <button type="button" data-gaud-mode="hide-ru" class="lm-seg" aria-pressed="false">Без перевода</button>
+                <button type="button" data-gaud-mode="train-la" class="lm-seg" aria-pressed="false">Без латыни</button>
+              </div>
+
+              <div class="lm-gaud-text-opts-wrap">
+                <button id="gaud-text-opts-btn" type="button" class="lm-icon-btn lm-gaud-aa-btn" aria-expanded="false" aria-controls="gaud-text-opts-popover" aria-label="Ударения и ритм пения" title="Ударения и ритм пения">
+                  <span class="font-latin" style="font-weight:700;font-size:14px;">Áa</span>
+                </button>
+                <div id="gaud-text-opts-popover" class="lm-gaud-text-opts is-collapsed-mobile" role="region" aria-label="Настройки ударений гимна">
+                  <label class="lm-switch-inline" for="gaud-show-stress">
+                    <span id="gaud-show-stress-lbl" class="lm-switch-inline-lbl">Ударения в тексте</span>
+                    <span class="lm-switch-ctrl">
+                      <input id="gaud-show-stress" type="checkbox" role="switch" class="lm-switch-input" checked />
+                      <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
+                    </span>
+                  </label>
+                  <label class="lm-switch-inline" for="gaud-show-docx-accents" title="Дополнительные ритмические акценты из учебного конспекта курса и мелодии">
+                    <span id="gaud-show-docx-lbl" class="lm-switch-inline-lbl">Ударения при пении</span>
+                    <span class="lm-switch-ctrl">
+                      <input id="gaud-show-docx-accents" type="checkbox" role="switch" class="lm-switch-input" />
+                      <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slim Sticky Vocal Audio Player (<= 60px, sits cleanly BELOW stanza toolbar, sticks cleanly on scroll!) -->
           <div id="gaud-vocal-player" class="lm-vocal-player">
             <div class="lm-vocal-slim-row">
               <button id="gaud-player-play" type="button" class="lm-play-circle" data-icon-state="play" aria-label="Воспроизвести вокальную запись"></button>
@@ -867,56 +917,6 @@
                     <span class="lm-switch-track"><span class="lm-switch-thumb"></span></span>
                   </span>
                 </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Compact 2-Row Gaudeamus Navigation & Text Bar (~104px total!) -->
-          <div class="lm-gaud-toolbar">
-            <!-- Row 1: Single-line horizontal stanza strip + mastered counter -->
-            <div class="lm-stanza-strip-wrap">
-              <div class="lm-stanza-strip" id="gaud-stanza-pills" role="group" aria-label="Выбор куплета">
-                <button type="button" data-gaud-stanza="0" class="lm-stanza-pill lm-stanza-all is-active" aria-pressed="true">Все 7</button>
-                <button type="button" data-gaud-stanza="1" class="lm-stanza-pill" aria-pressed="false">1</button>
-                <button type="button" data-gaud-stanza="2" class="lm-stanza-pill" aria-pressed="false">2</button>
-                <button type="button" data-gaud-stanza="3" class="lm-stanza-pill" aria-pressed="false">3</button>
-                <button type="button" data-gaud-stanza="4" class="lm-stanza-pill" aria-pressed="false">4</button>
-                <button type="button" data-gaud-stanza="5" class="lm-stanza-pill" aria-pressed="false">5</button>
-                <button type="button" data-gaud-stanza="6" class="lm-stanza-pill" aria-pressed="false">6</button>
-                <button type="button" data-gaud-stanza="7" class="lm-stanza-pill" aria-pressed="false">7</button>
-              </div>
-              <span id="gaud-progress-badge" class="lm-count-badge lm-gaud-badge" title="Выучено куплетов">0/7</span>
-            </div>
-
-            <!-- Row 2: Text display mode + compact stress/singing-accents popover (inline on >=1024px) -->
-            <div class="lm-gaud-mode-row">
-              <div class="lm-gaud-mode-grid lm-seg-sliding" id="gaud-mode-pills" role="group" aria-label="Режим отображения текста">
-                <span class="lm-seg-thumb" aria-hidden="true"></span>
-                <button type="button" data-gaud-mode="read" class="lm-seg is-active" aria-pressed="true">Весь текст</button>
-                <button type="button" data-gaud-mode="hide-ru" class="lm-seg" aria-pressed="false">Без перевода</button>
-                <button type="button" data-gaud-mode="train-la" class="lm-seg" aria-pressed="false">Без латыни</button>
-              </div>
-
-              <div class="lm-gaud-text-opts-wrap">
-                <button id="gaud-text-opts-btn" type="button" class="lm-icon-btn lm-gaud-aa-btn" aria-expanded="false" aria-controls="gaud-text-opts-popover" aria-label="Ударения и ритм пения" title="Ударения и ритм пения">
-                  <span class="font-latin" style="font-weight:700;font-size:14px;">Áa</span>
-                </button>
-                <div id="gaud-text-opts-popover" class="lm-gaud-text-opts is-collapsed-mobile" role="region" aria-label="Настройки ударений гимна">
-                  <label class="lm-switch-inline" for="gaud-show-stress">
-                    <span id="gaud-show-stress-lbl" class="lm-switch-inline-lbl">Ударения в тексте</span>
-                    <span class="lm-switch-ctrl">
-                      <input id="gaud-show-stress" type="checkbox" role="switch" class="lm-switch-input" checked />
-                      <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
-                    </span>
-                  </label>
-                  <label class="lm-switch-inline" for="gaud-show-docx-accents" title="Дополнительные ритмические акценты из учебного конспекта курса и мелодии">
-                    <span id="gaud-show-docx-lbl" class="lm-switch-inline-lbl">Ударения при пении</span>
-                    <span class="lm-switch-ctrl">
-                      <input id="gaud-show-docx-accents" type="checkbox" role="switch" class="lm-switch-input" />
-                      <span class="lm-switch-track" aria-hidden="true"><span class="lm-switch-thumb"></span></span>
-                    </span>
-                  </label>
-                </div>
               </div>
             </div>
           </div>

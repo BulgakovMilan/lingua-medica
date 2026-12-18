@@ -117,6 +117,7 @@
     suppressSwipeClickUntil: 0,
     activeWordKey: null,
     activeSingingKey: null,
+    activeSingingMode: 'vocal',
     activeVocalTrackId: 'loc1917',
     gaudAutoPausedByUser: false,
     isScrubbing: false,
@@ -189,6 +190,11 @@
       const h = Math.round(hdr.getBoundingClientRect().height);
       if (h > 40) document.documentElement.style.setProperty('--header-h', `${h}px`);
     }
+    const bottomBar = document.getElementById('floating-learn-bar');
+    if (bottomBar) {
+      const bh = Math.ceil(bottomBar.getBoundingClientRect().height);
+      if (bh > 0) document.documentElement.style.setProperty('--bottom-bar-h', `${bh}px`);
+    }
   }
 
   let toastTimer = null;
@@ -200,6 +206,7 @@
     const actBtn = document.getElementById('toast-action');
     if (el) el.classList.remove('is-visible');
     if (actBtn) actBtn.classList.add('hidden');
+    syncHideBarTip();
   }
 
   function showToast(msg, opts) {
@@ -223,12 +230,14 @@
     }
 
     el.classList.add('is-visible');
+    syncHideBarTip();
     clearTimeout(toastTimer);
-    const dur = (opts && opts.durationMs) ? opts.durationMs : (toastActionHandler ? 4800 : 2200);
+    const dur = (opts && opts.durationMs) ? opts.durationMs : (toastActionHandler ? 4200 : 2000);
     toastTimer = setTimeout(() => {
       el.classList.remove('is-visible');
       toastActionHandler = null;
       if (actBtn) actBtn.classList.add('hidden');
+      syncHideBarTip();
     }, dur);
   }
 
@@ -268,6 +277,7 @@
 
   function openModal(modalEl, triggerEl) {
     if (!modalEl) return;
+    hideToast();
     if (activeModalEl && activeModalEl !== modalEl) {
       closeModal(activeModalEl, { instant: true });
     }
@@ -486,11 +496,13 @@
       if (lbl) lbl.textContent = label || (app.lang === 'en' ? 'Playing…' : 'Воспроизведение…');
       if (eq) eq.classList.remove('is-paused');
       if (bar) bar.classList.remove('hidden');
+      document.body.classList.add('has-audio-dock');
       syncHideBarTip();
     },
     onHideBar: () => {
       const bar = document.getElementById('tts-player-bar');
       if (bar) bar.classList.add('hidden');
+      document.body.classList.remove('has-audio-dock');
       const eq = document.getElementById('tts-eq-bars');
       if (eq) eq.classList.remove('is-paused');
       setSpeakingAphorism(null);
@@ -575,6 +587,7 @@
     const st = speechCtrl.getState();
     const show = app.tab === 'gaudeamus' && st.activeKind === 'vocal' && !st.isPaused && app.gaudAutoPausedByUser;
     pill.classList.toggle('hidden', !show);
+    document.body.classList.toggle('has-follow-pill', !!show);
   }
 
   function scrollLineIntoSafeZone(el) {
@@ -596,17 +609,23 @@
     }
   }
 
-  function setActiveSingingHighlight(key) {
-    if (app.activeSingingKey === key) return;
+  function setActiveSingingHighlight(key, mode) {
+    const nextMode = mode === 'read' ? 'read' : 'vocal';
+    if (app.activeSingingKey === key && (!key || app.activeSingingMode === nextMode)) return;
     if (app.activeSingingKey) {
       const prev = document.querySelector(`[data-gaud-line="${app.activeSingingKey}"]`);
-      if (prev) prev.classList.remove('is-singing');
+      if (prev) {
+        prev.classList.remove('is-singing');
+        delete prev.dataset.playMode;
+      }
     }
     app.activeSingingKey = key;
+    app.activeSingingMode = key ? nextMode : 'vocal';
     if (key) {
       const cur = document.querySelector(`[data-gaud-line="${key}"]`);
       if (cur) {
         cur.classList.add('is-singing');
+        cur.dataset.playMode = nextMode;
         if (app.gaudAutoScroll && !app.gaudAutoPausedByUser && app.tab === 'gaudeamus') {
           scrollLineIntoSafeZone(cur);
         }
@@ -728,9 +747,9 @@
     setHtml('btn-mobile-more', ICO.svg('more', 'lm-ico'));
     setHtml('learn-search-clear', ICO.svg('x', 'lm-ico lm-ico-sm'));
     setHtml('btn-resume-dismiss', ICO.svg('x', 'lm-ico lm-ico-sm'));
-    setHtml('ico-ob-check', ICO.svg('check', 'lm-ico'));
-    setHtml('ico-ob-review', ICO.svg('rotate-cw', 'lm-ico'));
-    setHtml('ico-ob-star', ICO.svg('star', 'lm-ico'));
+    setHtml('ico-ob-check', ICO.svg('mark-learned-on', 'lm-ico'));
+    setHtml('ico-ob-review', ICO.svg('mark-review', 'lm-ico'));
+    setHtml('ico-ob-star', ICO.svg('mark-flag-on', 'lm-ico'));
     setHtml('ico-desk-restore-slot', ICO.svg('eye', 'lm-ico'));
     setHtml('ico-hide-tip-slot', ICO.svg('eye-off', 'lm-ico'));
     setHtml('ico-sidebar-collapse', ICO.svg('panel-left-close', 'lm-ico lm-ico-sm'));
@@ -782,8 +801,8 @@
     setHtml('pmode-cards', `${ICO.svg('layers', 'lm-ico lm-ico-sm')}<span>Карточки</span>`);
     setHtml('pmode-tiles', `${ICO.svg('puzzle', 'lm-ico lm-ico-sm')}<span>Собрать</span>`);
     setHtml('pmode-type', `${ICO.svg('keyboard', 'lm-ico lm-ico-sm')}<span>Написать</span>`);
-    setHtml('fc-mark-review', `<span class="lm-grade-cue" aria-hidden="true">←</span>${ICO.svg('rotate-cw', 'lm-ico lm-ico-sm')}<span class="lm-grade-main">На повтор</span>`);
-    setHtml('fc-mark-mastered', `${ICO.svg('check', 'lm-ico lm-ico-sm')}<span class="lm-grade-main">Выучил</span><span class="lm-grade-cue" aria-hidden="true">→</span>`);
+    setHtml('fc-mark-review', `<span class="lm-grade-cue" aria-hidden="true">←</span><span class="lm-grade-dot is-review" aria-hidden="true"></span><span class="lm-grade-main">На повтор</span>`);
+    setHtml('fc-mark-mastered', `<span class="lm-grade-dot is-mastered" aria-hidden="true"></span><span class="lm-grade-main">Выучил</span><span class="lm-grade-cue" aria-hidden="true">→</span>`);
     setHtml('fc-speak-la', ICO.svg('volume-2', 'lm-ico'));
     setHtml('fc-audio-more-btn', ICO.svg('more-vertical', 'lm-ico'));
     setHtml('fc-speak-la-slow', `${ICO.svg('gauge', 'lm-ico lm-ico-sm')}<span>Медленно (0.8×)</span>`);
@@ -964,9 +983,11 @@
     if (mobTip) {
       const ttsBar = document.getElementById('tts-player-bar');
       const resBar = document.getElementById('resume-bar');
+      const toastEl = document.getElementById('toast');
       const blockedByDock =
         (ttsBar && !ttsBar.classList.contains('hidden')) ||
         (resBar && !resBar.classList.contains('hidden')) ||
+        (toastEl && toastEl.classList.contains('is-visible')) ||
         onbOpen;
       const wasHidden = mobTip.classList.contains('hidden');
       const showMobTip = eligible && !blockedByDock;
@@ -1384,8 +1405,6 @@
     syncControlsFromState();
     rebuildDeck({ preservePosition: true });
     saveState();
-    const isEn = app.lang === 'en';
-    showToast(app.orderMode === 'shuffled' ? (isEn ? 'Order: shuffled' : 'Режим: вразнобой') : (isEn ? 'Order: sequential' : 'Режим: по порядку'));
   }
 
   function reshuffleOrder() {
@@ -1411,13 +1430,6 @@
     rebuildDeck({ preservePosition: false });
     saveState();
     if (app.tab === 'learn') window.scrollTo(0, 0);
-    if (notify !== false) {
-      const isEn = app.lang === 'en';
-      const lbl = isEn
-        ? (newSem === 'sem1' ? 'Semester 1 (1–100)' : (newSem === 'sem2' ? 'Semester 2 (101–216)' : 'All phrases (1–216)'))
-        : (newSem === 'sem1' ? '1 семестр (1–100)' : (newSem === 'sem2' ? '2 семестр (101–216)' : 'Все выражения (1–216)'));
-      showToast(`${lbl}: ${getOrderedAphorisms().length}${isEn ? '' : ' шт.'}`);
-    }
   }
 
   function applyRange(newRange, notify) {
@@ -1430,13 +1442,6 @@
     rebuildDeck({ preservePosition: false });
     saveState();
     if (app.tab === 'learn') window.scrollTo(0, 0);
-    if (notify !== false) {
-      const isEn = app.lang === 'en';
-      const names = isEn
-        ? { all: 'All items', unmastered: 'Unmastered', due: 'Due for review', review: 'Marked review', starred: 'Difficult' }
-        : { all: 'Весь выбор', unmastered: 'Невыученные', due: 'Пора повторить', review: 'Отложенные', starred: 'Трудные' };
-      showToast(`${names[newRange] || ((isEn ? 'Block ' : 'Блок ') + newRange)}: ${getOrderedAphorisms().length}${isEn ? '' : ' шт.'}`);
-    }
   }
 
   function resetAllFilters(keepSearch) {
@@ -1582,13 +1587,13 @@
     const markItemsHtml = (!app.showCardActions) ? `
       <div class="lm-pop-sep" role="separator"></div>
       <button type="button" role="menuitemcheckbox" aria-checked="${st === 'mastered'}" data-pop-master="${it.id}" class="lm-pop-item ${st === 'mastered' ? 'is-mastered' : ''}">
-        ${ICO.svg(st === 'mastered' ? 'check-circle' : 'check', 'lm-ico lm-ico-sm')}<span>${st === 'mastered' ? (en ? 'Unmark Mastered' : 'Снять «Выучил»') : (en ? 'Mark Mastered' : 'Отметить: Выучил')}</span>
+        ${ICO.svg(st === 'mastered' ? 'mark-learned-on' : 'mark-learned', 'lm-ico lm-ico-sm')}<span>${st === 'mastered' ? (en ? 'Unmark Mastered' : 'Снять «Выучил»') : (en ? 'Mark Mastered' : 'Отметить: Выучил')}</span>
       </button>
       <button type="button" role="menuitemcheckbox" aria-checked="${st === 'review'}" data-pop-review="${it.id}" class="lm-pop-item ${st === 'review' ? 'is-review' : ''}">
-        ${ICO.svg('rotate-cw', 'lm-ico lm-ico-sm')}<span>${st === 'review' ? (en ? 'Remove from review' : 'Снять с повтора') : (en ? 'Mark for review' : 'На повтор')}</span>
+        ${ICO.svg('mark-review', 'lm-ico lm-ico-sm')}<span>${st === 'review' ? (en ? 'Remove from review' : 'Снять с повтора') : (en ? 'Mark for review' : 'На повтор')}</span>
       </button>
       <button type="button" role="menuitemcheckbox" aria-checked="${starred}" data-pop-star="${it.id}" class="lm-pop-item ${starred ? 'is-starred' : ''}">
-        ${ICO.svg(starred ? 'star-filled' : 'star', 'lm-ico lm-ico-sm')}<span>${starred ? (en ? 'Remove from difficult' : 'Убрать из трудных') : (en ? 'Mark difficult' : 'Трудное')}</span>
+        ${ICO.svg(starred ? 'mark-flag-on' : 'mark-flag', 'lm-ico lm-ico-sm')}<span>${starred ? (en ? 'Remove from difficult' : 'Убрать из трудных') : (en ? 'Mark difficult' : 'Трудное')}</span>
       </button>
     ` : '';
 
@@ -2042,19 +2047,19 @@
             <div class="lm-card-head-actions" role="group" aria-label="${en ? `Progress marks for aphorism #${it.id}` : `Отметки для афоризма #${it.id}`}">
               <button type="button" data-toggle-master="${it.id}" class="lm-head-act ${st === 'mastered' ? 'is-mastered' : ''}" aria-pressed="${st === 'mastered'}" aria-label="${en ? `Mark #${it.id} as mastered` : `Отметить #${it.id} как выученный`}" title="${lblMastered}">
                 <span class="lm-head-act-pill">
-                  ${ICO.svg(st === 'mastered' ? 'check-circle' : 'check', 'lm-ico')}
+                  ${ICO.svg(st === 'mastered' ? 'mark-learned-on' : 'mark-learned', 'lm-ico')}
                   <span class="lm-head-act-lbl">${lblMastered}</span>
                 </span>
               </button>
               <button type="button" data-toggle-review="${it.id}" class="lm-head-act ${st === 'review' ? 'is-review' : ''}" aria-pressed="${st === 'review'}" aria-label="${en ? `Mark #${it.id} for review` : `Отложить #${it.id} на повторение`}" title="${lblReview}">
                 <span class="lm-head-act-pill">
-                  ${ICO.svg('rotate-cw', 'lm-ico')}
+                  ${ICO.svg('mark-review', 'lm-ico')}
                   <span class="lm-head-act-lbl">${lblReview}</span>
                 </span>
               </button>
               <button type="button" data-toggle-star="${it.id}" class="lm-head-act ${starred ? 'is-starred' : ''}" aria-pressed="${starred}" aria-label="${en ? `Mark #${it.id} as difficult` : `Отметить #${it.id} как трудный`}" title="${lblHard}">
                 <span class="lm-head-act-pill">
-                  ${ICO.svg(starred ? 'star-filled' : 'star', 'lm-ico')}
+                  ${ICO.svg(starred ? 'mark-flag-on' : 'mark-flag', 'lm-ico')}
                   <span class="lm-head-act-lbl">${lblHard}</span>
                 </span>
               </button>
@@ -2573,7 +2578,7 @@
 
     const starBtn = document.getElementById('fc-star');
     const starred = !!app.starred[item.id];
-    starBtn.innerHTML = ICO.svg(starred ? 'star-filled' : 'star', 'lm-ico lm-ico-sm');
+    starBtn.innerHTML = ICO.svg(starred ? 'mark-flag-on' : 'mark-flag', 'lm-ico lm-ico-sm');
     starBtn.classList.toggle('is-active', starred);
     starBtn.setAttribute('aria-pressed', String(starred));
 
@@ -2761,7 +2766,7 @@
     const bStar = document.getElementById('b-star');
     if (bStar) {
       const starred = !!app.starred[item.id];
-      bStar.innerHTML = ICO.svg(starred ? 'star-filled' : 'star', 'lm-ico lm-ico-sm');
+      bStar.innerHTML = ICO.svg(starred ? 'mark-flag-on' : 'mark-flag', 'lm-ico lm-ico-sm');
       bStar.classList.toggle('is-active', starred);
       bStar.setAttribute('aria-pressed', String(starred));
     }
@@ -2908,7 +2913,7 @@
     const btn = document.getElementById('exam-star');
     if (!btn) return;
     const st = !!app.starred[id];
-    btn.innerHTML = ICO.svg(st ? 'star-filled' : 'star', 'lm-ico lm-ico-sm');
+    btn.innerHTML = ICO.svg(st ? 'mark-flag-on' : 'mark-flag', 'lm-ico lm-ico-sm');
     btn.classList.toggle('is-active', st);
     btn.setAttribute('aria-pressed', String(st));
   }
@@ -3457,7 +3462,7 @@
     const chev = ICO.svg('chevron-down', 'lm-chip-chev-svg');
 
     return `
-      <div class="lm-gaud-line ${app.activeSingingKey === singKey ? 'is-singing' : ''}" data-gaud-line="${singKey}">
+      <div class="lm-gaud-line ${app.activeSingingKey === singKey ? 'is-singing' : ''}" data-gaud-line="${singKey}"${app.activeSingingKey === singKey ? ` data-play-mode="${app.activeSingingMode || 'vocal'}"` : ''}>
         <div class="lm-gaud-line-top">
           <div class="lm-gaud-line-main">
             <div class="lm-mask-slot" data-gaud-la-slot="${key}">
@@ -3505,16 +3510,20 @@
           <div class="lm-gaud-line-bar">
             ${(!hideLa && entries.length > 0) ? `
               <button type="button" data-gaud-gloss-toggle="${key}" aria-expanded="${glossAllOpen}" class="lm-line-chip ${glossAllOpen ? 'is-open' : ''} ${hideRu && !glossAllOpen ? 'is-masked' : ''}">
-                ${hideRu && !glossAllOpen ? ICO.svg('eye-off', 'lm-ico lm-chip-ico') : ICO.svg('book-open', 'lm-ico lm-chip-ico')}
-                <span>${isEn ? 'Words' : 'Пословно'}</span>
-                <span class="lm-chip-count">${entries.length}</span>
-                ${chev}
+                <span class="lm-chip-pill">
+                  ${hideRu && !glossAllOpen ? ICO.svg('eye-off', 'lm-ico lm-chip-ico') : ICO.svg('book-open', 'lm-ico lm-chip-ico')}
+                  <span>${isEn ? 'Words' : 'Пословно'}</span>
+                  <span class="lm-chip-count">${entries.length}</span>
+                  ${chev}
+                </span>
               </button>` : ''}
             ${hasNote ? `
               <button type="button" data-gaud-note="${key}" aria-expanded="${noteOpen}" class="lm-line-chip ${noteOpen ? 'is-open' : ''}" title="${isEn ? 'Normative stress vs sung rhythm notes' : 'Различия нормативного ударения и пения'}">
-                ${ICO.svg('info', 'lm-ico lm-chip-ico')}
-                <span>${isEn ? 'Note' : 'Примечание'}</span>
-                ${chev}
+                <span class="lm-chip-pill">
+                  ${ICO.svg('info', 'lm-ico lm-chip-ico')}
+                  <span>${isEn ? 'Note' : 'Примечание'}</span>
+                  ${chev}
+                </span>
               </button>` : ''}
           </div>` : ''}
 
@@ -3597,7 +3606,7 @@
                 ${ICO.svg('music', 'lm-ico lm-ico-sm')}<span>${audioSt.vocalAvailable ? (isEn ? 'Sing' : 'Как поётся') : (isEn ? 'No vocal' : 'Нет в записи')}</span>
               </button>
               <button type="button" data-gaud-master="${st.stanza}" class="lm-act-btn ${mastered ? 'is-mastered' : ''}" aria-pressed="${mastered}">
-                ${ICO.svg(mastered ? 'check-circle' : 'check', 'lm-ico lm-ico-sm')}<span>${isEn ? 'Mastered' : 'Выучил'}</span>
+                ${ICO.svg(mastered ? 'mark-learned-on' : 'mark-learned', 'lm-ico lm-ico-sm')}<span>${isEn ? 'Mastered' : 'Выучил'}</span>
               </button>
             </div>
           </div>
@@ -4962,8 +4971,8 @@
       surfaceEl.style.transform = '';
       surfaceEl.style.opacity = '';
       surfaceEl.classList.remove('is-dragging', 'is-flying', 'is-swiping-left', 'is-swiping-right');
-      setBadge(opts.leftBadge, 0, 0.88);
-      setBadge(opts.rightBadge, 0, 0.88);
+      setBadge(opts.leftBadge, 0, 0.94);
+      setBadge(opts.rightBadge, 0, 0.94);
     };
 
     const cancel = () => {
@@ -5051,8 +5060,8 @@
       const prog = Math.min(1, Math.max(0, (Math.abs(dx) - 14) / Math.max(20, threshold - 14)));
       surfaceEl.classList.toggle('is-swiping-right', dx > 14);
       surfaceEl.classList.toggle('is-swiping-left', dx < -14);
-      setBadge(opts.rightBadge, dx > 14 ? Number(prog.toFixed(2)) : 0, 0.88 + 0.12 * prog);
-      setBadge(opts.leftBadge, dx < -14 ? Number(prog.toFixed(2)) : 0, 0.88 + 0.12 * prog);
+      setBadge(opts.rightBadge, dx > 14 ? Number(prog.toFixed(2)) : 0, 0.94 + 0.06 * prog);
+      setBadge(opts.leftBadge, dx < -14 ? Number(prog.toFixed(2)) : 0, 0.94 + 0.06 * prog);
     };
 
     const endDrag = (endX, cancelled) => {
@@ -5992,7 +6001,7 @@
         }));
         speechCtrl.playMp3Sequence(steps, {
           label: isEn ? `Reading: Stanza ${sn}` : `Чтение: Куплет ${sn}`,
-          onStep: (step) => setActiveSingingHighlight(step ? step.singKey : null)
+          onStep: (step) => setActiveSingingHighlight(step ? step.singKey : null, 'read')
         });
       }
       return;
@@ -6026,7 +6035,10 @@
       const st = GAUDEAMUS.find(x => x.stanza === sn);
       const ln = st && st.lines.find(x => x.lineNo === lno);
       const masked = app.gaudMode === 'train-la' && !app.gaudRevealedLines[`${sn}-${lno}`];
-      if (ln) speechCtrl.playGaudeamusLineRead(sn, ln, false, { maskLabel: masked });
+      if (ln) {
+        speechCtrl.playGaudeamusLineRead(sn, ln, false, { maskLabel: masked });
+        setActiveSingingHighlight(`${sn}:${lno}`, 'read');
+      }
       return;
     }
     const singLn = e.target.closest('[data-gaud-sing-line]');
@@ -6061,7 +6073,7 @@
       if (art) art.classList.toggle('is-mastered', !!next);
       masterBtn.classList.toggle('is-mastered', !!next);
       masterBtn.setAttribute('aria-pressed', String(!!next));
-      masterBtn.innerHTML = `${ICO.svg(next ? 'check-circle' : 'check', 'lm-ico lm-ico-sm')}<span>${app.lang === 'en' ? 'Mastered' : 'Выучил'}</span>`;
+      masterBtn.innerHTML = `${ICO.svg(next ? 'mark-learned-on' : 'mark-learned', 'lm-ico lm-ico-sm')}<span>${app.lang === 'en' ? 'Mastered' : 'Выучил'}</span>`;
       return;
     }
     const noteBtn = e.target.closest('[data-gaud-note]');
@@ -7214,7 +7226,7 @@
     };
     const setSpan = (id, text) => {
       const el = document.getElementById(id);
-      const sp = el && el.querySelector('span:not(.lm-ico):not(.lm-grade-cue):not(.lm-opts-dot):not(#ico-fc-opts-slot):not(#ico-exam-opts-slot):not(.lm-kbd-hint)');
+      const sp = el && el.querySelector('span:not(.lm-ico):not(.lm-grade-cue):not(.lm-grade-dot):not(.lm-opts-dot):not(#ico-fc-opts-slot):not(#ico-exam-opts-slot):not(.lm-kbd-hint)');
       if (sp) sp.textContent = text;
     };
     const setBrandSub = document.querySelector('.lm-brand-sub');
@@ -7565,8 +7577,8 @@
     const obLeg = document.querySelector('#onboarding-strip .lm-onboard-legend');
     if (obLeg) {
       obLeg.innerHTML = lang === 'en'
-        ? `<span class="lm-onboard-pill is-mastered">${ICO.svg('check', 'lm-ico lm-ob-ico')}Mastered</span><span class="lm-onboard-pill is-review">${ICO.svg('rotate-cw', 'lm-ico lm-ob-ico')}Review</span><span class="lm-onboard-pill is-starred">${ICO.svg('star', 'lm-ico lm-ob-ico')}Hard</span>`
-        : `<span class="lm-onboard-pill is-mastered">${ICO.svg('check', 'lm-ico lm-ob-ico')}Выучил</span><span class="lm-onboard-pill is-review">${ICO.svg('rotate-cw', 'lm-ico lm-ob-ico')}Повтор</span><span class="lm-onboard-pill is-starred">${ICO.svg('star', 'lm-ico lm-ob-ico')}Трудное</span>`;
+        ? `<span class="lm-onboard-pill is-mastered">${ICO.svg('mark-learned-on', 'lm-ico lm-ob-ico')}Mastered</span><span class="lm-onboard-pill is-review">${ICO.svg('mark-review', 'lm-ico lm-ob-ico')}Review</span><span class="lm-onboard-pill is-starred">${ICO.svg('mark-flag-on', 'lm-ico lm-ob-ico')}Hard</span>`
+        : `<span class="lm-onboard-pill is-mastered">${ICO.svg('mark-learned-on', 'lm-ico lm-ob-ico')}Выучил</span><span class="lm-onboard-pill is-review">${ICO.svg('mark-review', 'lm-ico lm-ob-ico')}Повтор</span><span class="lm-onboard-pill is-starred">${ICO.svg('mark-flag-on', 'lm-ico lm-ob-ico')}Трудное</span>`;
     }
     const obSub = document.querySelector('#onboarding-strip .lm-onboarding-sub');
     if (obSub) {
@@ -7612,7 +7624,6 @@
     syncControlsFromState({ animateThumbs: false, skipEl: animLang ? langSegEl : null });
     renderCurrentTab();
     syncHeaderHeightVar();
-    showToast(app.lang === 'en' ? 'Interface switched to English' : 'Интерфейс переключён на русский');
   }
 
   const enBannerCloseBtn = document.getElementById('btn-en-banner-close');
