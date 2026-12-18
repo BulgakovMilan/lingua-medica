@@ -73,9 +73,10 @@
   };
 
   function svg(name, cls) {
-    const body = PATHS[name] || '';
+    const safeName = Object.prototype.hasOwnProperty.call(PATHS, name) ? name : '';
+    const body = safeName ? PATHS[safeName] : '';
     const classes = cls ? ` class="${cls}"` : ' class="lm-ico"';
-    return `<svg${classes} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+    return `<svg${classes} data-ico="${safeName}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
   }
 
   return { PATHS, svg };

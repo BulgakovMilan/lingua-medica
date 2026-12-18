@@ -89,6 +89,8 @@
   --accent-text: #7F1D2C;
   --accent-soft: #F9EBEE;
   --accent-soft-border: #D9AEB6;
+  --chip-bg: #F6F3ED;
+  --chip-open-hover-bg: #F4DFE4;
 
   /* Semantic academic tones (all >= 6.5:1 text contrast on soft surfaces) */
   --ok: #1D6442;
@@ -115,8 +117,10 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.28, 1.14, 0.36, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-disclosure: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 140ms;
   --dur-base: 210ms;
+  --dur-disclosure: 210ms;
   --dur-tab: 260ms;
   --dur-sheet: 270ms;
   --dur-sheet-out: 185ms;
@@ -164,6 +168,8 @@
   --accent-text: #F28B9B;
   --accent-soft: #2C1820;
   --accent-soft-border: #5E2836;
+  --chip-bg: #1F232D;
+  --chip-open-hover-bg: #361D27;
 
   --ok: #5FD397;
   --ok-soft: #13281E;
@@ -607,13 +613,29 @@ a { color: inherit; text-decoration: none; touch-action: manipulation; }
   font-size: 13px;
   font-weight: 600;
   flex-shrink: 0;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  transition: background-color var(--dur-disclosure) var(--ease-disclosure), border-color var(--dur-disclosure) var(--ease-disclosure), color var(--dur-disclosure) var(--ease-disclosure), transform 95ms var(--ease-out);
 }
-.lm-icon-btn:hover { background: var(--surface-hover); color: var(--ink); border-color: var(--border-input); }
-.lm-icon-btn.is-active {
-  background: var(--accent-soft);
+.lm-icon-btn:active:not(:disabled) {
+  transform: scale(0.975);
+}
+.lm-icon-btn.is-active,
+.lm-icon-btn[aria-expanded="true"] {
+  background-color: var(--accent-soft);
   border-color: var(--accent-soft-border);
   color: var(--accent-text);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lm-icon-btn:not(.is-active):not([aria-expanded="true"]):hover {
+    background-color: var(--surface-hover);
+    color: var(--ink);
+    border-color: var(--border-input);
+  }
+  .lm-icon-btn.is-active:hover,
+  .lm-icon-btn[aria-expanded="true"]:hover {
+    background-color: var(--chip-open-hover-bg);
+    border-color: var(--accent-soft-border);
+    color: var(--accent-text);
+  }
 }
 .lm-btn-label-md { display: none; }
 @media (min-width: 720px) {
@@ -1342,7 +1364,9 @@ body.has-bottom-bar.has-audio-dock .lm-main {
   font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
+  transition: background-color var(--dur-disclosure) var(--ease-disclosure), border-color var(--dur-disclosure) var(--ease-disclosure), color var(--dur-disclosure) var(--ease-disclosure), transform 95ms var(--ease-out);
 }
+.lm-filter-toggle-btn:active { transform: scale(0.975); }
 @media (max-width: 399px) {
   .lm-filter-toggle-btn { padding: 0 8px; font-size: 12px; gap: 4px; }
 }
@@ -2498,21 +2522,21 @@ body.has-bottom-bar.has-audio-dock .lm-main {
   height: 30px;
   padding: 0 8px;
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--surface-alt) 62%, var(--surface));
+  background-color: var(--chip-bg);
   border: 1px solid var(--border-soft);
   color: var(--ink-soft);
   font-size: 12px;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
-  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease, transform 90ms var(--ease-out);
+  transition: background-color var(--dur-disclosure) var(--ease-disclosure), border-color var(--dur-disclosure) var(--ease-disclosure), color var(--dur-disclosure) var(--ease-disclosure), transform 95ms var(--ease-out);
 }
 .lm-chip-ico {
   width: 12.5px;
   height: 12.5px;
   color: var(--muted);
   flex-shrink: 0;
-  transition: color var(--dur-fast) ease;
+  transition: color var(--dur-disclosure) var(--ease-disclosure);
 }
 .lm-chip-count {
   font-size: 11px;
@@ -2520,7 +2544,7 @@ body.has-bottom-bar.has-audio-dock .lm-main {
   font-variant-numeric: tabular-nums;
   color: var(--muted);
   padding-left: 1px;
-  transition: color var(--dur-fast) ease;
+  transition: color var(--dur-disclosure) var(--ease-disclosure);
 }
 .lm-chip-chev-svg {
   width: 12px;
@@ -2529,46 +2553,58 @@ body.has-bottom-bar.has-audio-dock .lm-main {
   color: var(--muted);
   transform: rotate(0deg);
   transform-origin: center;
-  transition: transform 210ms var(--ease-out), color var(--dur-fast) ease;
+  transition: transform var(--dur-disclosure) var(--ease-disclosure), color var(--dur-disclosure) var(--ease-disclosure);
 }
 @media (min-width: 560px) {
   .lm-chip-pill { height: 31px; padding: 0 10px; gap: 5px; font-size: 12.5px; }
   .lm-chip-ico { width: 13.5px; height: 13.5px; }
   .lm-chip-chev-svg { width: 13px; height: 13px; }
 }
-.lm-chip-toggle.is-open .lm-chip-chev-svg,
-.lm-line-chip.is-open .lm-chip-chev-svg {
-  transform: rotate(180deg);
-  color: var(--accent-text);
-}
 @media (min-width: 1024px) {
   .lm-chip-toggle { min-width: auto; min-height: 30px; margin: 0; padding: 0; }
   .lm-chip-pill { height: 30px; padding: 0 10px; font-size: 12px; }
 }
-@media (hover: hover) {
-  .lm-chip-toggle:hover .lm-chip-pill {
-    background: var(--surface-hover);
+.lm-chip-toggle.is-masked .lm-chip-pill,
+.lm-line-chip.is-masked .lm-chip-pill {
+  border-style: dashed;
+  border-color: var(--border-input);
+  background-color: transparent;
+  color: var(--muted);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lm-chip-toggle:not(.is-open):not(.is-masked):hover .lm-chip-pill,
+  .lm-line-chip:not(.is-open):not(.is-masked):hover .lm-chip-pill {
+    background-color: var(--surface-hover);
     border-color: var(--border);
     color: var(--ink);
   }
-  .lm-chip-toggle:hover .lm-chip-ico,
-  .lm-chip-toggle:hover .lm-chip-chev-svg,
-  .lm-line-chip:hover .lm-chip-ico,
-  .lm-line-chip:hover .lm-chip-chev-svg {
+  .lm-chip-toggle.is-masked:not(.is-open):hover .lm-chip-pill,
+  .lm-line-chip.is-masked:not(.is-open):hover .lm-chip-pill {
+    background-color: var(--surface-hover);
+    border-color: var(--border-input);
+    color: var(--ink);
+  }
+  .lm-chip-toggle:not(.is-open):hover .lm-chip-ico,
+  .lm-chip-toggle:not(.is-open):hover .lm-chip-count,
+  .lm-chip-toggle:not(.is-open):hover .lm-chip-chev-svg,
+  .lm-line-chip:not(.is-open):hover .lm-chip-ico,
+  .lm-line-chip:not(.is-open):hover .lm-chip-count,
+  .lm-line-chip:not(.is-open):hover .lm-chip-chev-svg {
     color: var(--ink);
   }
 }
-.lm-chip-toggle:active .lm-chip-pill {
+.lm-chip-toggle:active .lm-chip-pill,
+.lm-line-chip:active .lm-chip-pill {
   transform: scale(0.975);
-  background: var(--accent-soft);
-  border-color: var(--accent-soft-border);
 }
-.lm-chip-toggle:focus-visible .lm-chip-pill {
+.lm-chip-toggle:focus-visible .lm-chip-pill,
+.lm-line-chip:focus-visible .lm-chip-pill {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.lm-chip-toggle.is-open .lm-chip-pill {
-  background: var(--accent-soft);
+.lm-chip-toggle.is-open .lm-chip-pill,
+.lm-line-chip.is-open .lm-chip-pill {
+  background-color: var(--accent-soft);
   border-color: var(--accent-soft-border);
   color: var(--accent-text);
 }
@@ -2578,10 +2614,26 @@ body.has-bottom-bar.has-audio-dock .lm-main {
 .lm-line-chip.is-open .lm-chip-count {
   color: var(--accent-text);
 }
-.lm-chip-toggle.is-masked .lm-chip-pill {
-  border: 1px dashed var(--border-input);
-  background: transparent;
-  color: var(--muted);
+.lm-chip-toggle.is-open .lm-chip-chev-svg,
+.lm-line-chip.is-open .lm-chip-chev-svg {
+  transform: rotate(180deg);
+  color: var(--accent-text);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lm-chip-toggle.is-open:hover .lm-chip-pill,
+  .lm-line-chip.is-open:hover .lm-chip-pill {
+    background-color: var(--chip-open-hover-bg);
+    border-color: var(--accent-soft-border);
+    color: var(--accent-text);
+  }
+  .lm-chip-toggle.is-open:hover .lm-chip-ico,
+  .lm-chip-toggle.is-open:hover .lm-chip-count,
+  .lm-chip-toggle.is-open:hover .lm-chip-chev-svg,
+  .lm-line-chip.is-open:hover .lm-chip-ico,
+  .lm-line-chip.is-open:hover .lm-chip-count,
+  .lm-line-chip.is-open:hover .lm-chip-chev-svg {
+    color: var(--accent-text);
+  }
 }
 /* Legacy span chevron fallback (centered cleanly without vertical margin jump) */
 .lm-chip-chev {
@@ -2591,7 +2643,7 @@ body.has-bottom-bar.has-audio-dock .lm-main {
   border-right: 1.6px solid currentColor;
   border-bottom: 1.6px solid currentColor;
   transform: translateY(-1.5px) rotate(45deg);
-  transition: transform 210ms var(--ease-out);
+  transition: transform var(--dur-disclosure) var(--ease-disclosure), color var(--dur-disclosure) var(--ease-disclosure);
 }
 .lm-chip-toggle.is-open .lm-chip-chev,
 .lm-line-chip.is-open .lm-chip-chev {
@@ -2800,6 +2852,7 @@ body.has-bottom-bar.has-audio-dock .lm-main {
   user-select: none;
   padding: 4px 2px;
   border-radius: 6px;
+  transition: color var(--dur-disclosure) var(--ease-disclosure);
 }
 @media (min-width: 1024px) {
   .lm-details > summary { min-height: 36px; }
@@ -2812,14 +2865,16 @@ body.has-bottom-bar.has-audio-dock .lm-main {
   border-right: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   transform: rotate(-45deg);
-  transition: transform 0.16s ease;
+  transition: transform var(--dur-disclosure) var(--ease-disclosure);
   flex-shrink: 0;
   margin-left: 3px;
 }
-.lm-details[open] > summary::before {
+.lm-details[open]:not(.is-closing) > summary::before {
   transform: rotate(45deg);
 }
-.lm-details > summary:hover { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .lm-details > summary:hover { color: var(--ink); }
+}
 
 .lm-details-body {
   padding: 4px 0 8px 16px;
@@ -3071,25 +3126,38 @@ body.has-bottom-bar.has-audio-dock .lm-main {
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
-}
-.lm-stage-mini-btn:hover {
-  background: var(--surface-hover);
-  color: var(--ink);
+  transition: background-color var(--dur-disclosure) var(--ease-disclosure), border-color var(--dur-disclosure) var(--ease-disclosure), color var(--dur-disclosure) var(--ease-disclosure), transform 95ms var(--ease-out);
 }
 .lm-stage-mini-btn.is-active,
 .lm-stage-mini-btn[aria-expanded="true"] {
-  background: var(--surface);
+  background-color: var(--surface);
   border-color: var(--border);
   color: var(--accent-text);
 }
 .lm-stage-mini-btn.is-warn-mini {
   color: var(--warn);
-  background: var(--warn-soft);
+  background-color: var(--warn-soft);
   border-color: var(--warn-border);
   min-height: 44px;
   margin: -5px 0;
   padding: 0 9px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lm-stage-mini-btn:not(.is-active):not([aria-expanded="true"]):not(.is-warn-mini):hover {
+    background-color: var(--surface-hover);
+    color: var(--ink);
+  }
+  .lm-stage-mini-btn.is-active:hover,
+  .lm-stage-mini-btn[aria-expanded="true"]:hover {
+    background-color: var(--surface-hover);
+    border-color: var(--border);
+    color: var(--accent-text);
+  }
+  .lm-stage-mini-btn.is-warn-mini:hover {
+    background-color: var(--warn-soft);
+    border-color: var(--warn);
+    color: var(--warn);
+  }
 }
 .lm-opts-dot {
   width: 6px;
@@ -4679,34 +4747,9 @@ body.has-bottom-bar.has-audio-dock .lm-main {
   background: transparent;
 }
 .lm-line-chip:focus-visible { outline: none; }
-.lm-line-chip:focus-visible .lm-chip-pill {
-  outline: 2.5px solid var(--accent);
-  outline-offset: 2px;
-}
+/* Visual states, hover/open/masked/active & focus-visible live in unified .lm-chip-toggle / .lm-line-chip rules above */
 @media (min-width: 1024px) {
   .lm-line-chip { min-width: auto; min-height: 30px; margin: 0; padding: 0; }
-}
-@media (hover: hover) {
-  .lm-line-chip:hover .lm-chip-pill {
-    background: var(--surface-hover);
-    border-color: var(--border);
-    color: var(--ink);
-  }
-}
-.lm-line-chip:active .lm-chip-pill {
-  transform: scale(0.975);
-  background: var(--accent-soft);
-  border-color: var(--accent-soft-border);
-}
-.lm-line-chip.is-open .lm-chip-pill {
-  background: var(--accent-soft);
-  border-color: var(--accent-soft-border);
-  color: var(--accent-text);
-}
-.lm-line-chip.is-masked .lm-chip-pill {
-  border: 1px dashed var(--border-input);
-  background: transparent;
-  color: var(--muted);
 }
 .lm-gaud-stanza-enter {
   animation: lmCourseFade 185ms var(--ease-out);
@@ -4720,8 +4763,8 @@ body.has-bottom-bar.has-audio-dock .lm-main {
 }
 .lm-word-btn {
   display: inline;
-  padding: 0;
-  margin: 0;
+  padding: 1px 2px;
+  margin: -1px -2px;
   border: 0;
   background: transparent;
   font: inherit;
@@ -4735,7 +4778,7 @@ body.has-bottom-bar.has-audio-dock .lm-main {
   text-underline-offset: 0.22em;
   text-decoration-thickness: 1px;
   text-decoration-skip-ink: auto;
-  transition: background-color 0.12s ease, text-decoration-color 0.12s ease;
+  transition: background-color var(--dur-disclosure) var(--ease-disclosure), color var(--dur-disclosure) var(--ease-disclosure), text-decoration-color var(--dur-disclosure) var(--ease-disclosure);
 }
 [data-theme="dark"] .lm-word-btn {
   text-decoration-color: color-mix(in srgb, var(--ink) 28%, transparent);
@@ -4752,10 +4795,16 @@ body.has-bottom-bar.has-audio-dock .lm-main {
   text-decoration-thickness: 1px;
   text-decoration-skip-ink: auto;
 }
-.lm-word-btn:hover,
+@media (hover: hover) and (pointer: fine) {
+  .lm-word-btn:hover {
+    background-color: var(--accent-soft);
+    text-decoration-style: solid;
+    text-decoration-color: var(--accent);
+    color: var(--accent-text);
+  }
+}
 .lm-word-btn.is-selected {
-  background: var(--accent-soft);
-  box-shadow: 0 0 0 2px var(--accent-soft);
+  background-color: var(--accent-soft);
   text-decoration-style: solid;
   text-decoration-color: var(--accent);
   color: var(--accent-text);
@@ -6101,7 +6150,6 @@ html[data-hide-en-banner="1"] #en-aphorism-banner {
 .lm-course-mcq .lm-mcq-opt,
 .lm-pill,
 .lm-subtab,
-.lm-stage-mini-btn,
 .lm-stage-nav-btn,
 .lm-tbl-reveal,
 .lm-course-aph-link,
@@ -7810,6 +7858,17 @@ html[data-hide-en-banner="1"] #en-aphorism-banner {
   .lm-nav-hover-indicator,
   .lm-seg-thumb,
   .lm-accordion-wrap,
+  .lm-chip-pill,
+  .lm-chip-ico,
+  .lm-chip-count,
+  .lm-chip-chev-svg,
+  .lm-chip-chev,
+  .lm-stage-mini-btn,
+  .lm-filter-toggle-btn,
+  .lm-icon-btn,
+  .lm-details > summary,
+  .lm-details > summary::before,
+  .lm-word-btn,
   .lm-switch-thumb,
   .lm-theme-ico,
   .lm-deck-layer,

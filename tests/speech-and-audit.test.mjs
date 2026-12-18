@@ -967,7 +967,7 @@ test('Round 19: Adaptive Settings sheet, WAI-ARIA switches, isolated nav spring 
   assert.match(css, /max-height:\s*90vh;\s*max-height:\s*90dvh;/);
   assert.match(css, /\[data-theme="dark"\]\s*\.lm-course-sem-btn\.is-active\s*\{[\s\S]*color:\s*#FFFFFF;/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.lm-sheet/);
-  assert.match(swJs, /lingua-medica-v23/);
+  assert.match(swJs, /lingua-medica-v24/);
 });
 
 test('Round 19B (v20): Quick-Jump Ctrl+K, Shortcuts sheet, Actionable Stats Hub, Equalizer, Unified Gaudeamus Switches & EN parity', () => {
@@ -1079,7 +1079,7 @@ test('Round 21–22 (v23): Editorial swipe/rating ledger, clean bottom toast, ba
   const iconsJs = fs.readFileSync(path.join(ROOT, 'js/icons.js'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
-  assert.ok(swJs.includes("CACHE_NAME = 'lingua-medica-v23'"), 'Service Worker must bump cache to lingua-medica-v23');
+  assert.ok(swJs.includes("CACHE_NAME = 'lingua-medica-v24'"), 'Service Worker must bump cache to lingua-medica-v24');
 
   // 1-2. Swipe cues & joined ledger rating bars (no ALL-CAPS stamps, no full-card wash)
   assert.match(css, /\.lm-swipe-stamp\s*\{[\s\S]*text-transform:\s*none;/, 'Swipe gesture pill must use refined sentence case, never ALL CAPS');
@@ -1225,4 +1225,62 @@ test('LatinSpeech playMp3Sequence handles early togglePause (AbortError & late r
   await new Promise(r => setTimeout(r, 15));
   assert.equal(av.paused, true, 'Buffering vocal paused by pauseForBackground must not start playing on hidden tab');
   ctrl.stop();
+});
+
+test('Round 23 (v24): Synchronized disclosure button color/motion transitions without DOM replacement, :active color flash, or hover cascade conflicts', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'css/design-system.css'), 'utf8');
+  const appJs = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
+  const iconsJs = fs.readFileSync(path.join(ROOT, 'js/icons.js'), 'utf8');
+  const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+
+  assert.ok(swJs.includes("CACHE_NAME = 'lingua-medica-v24'"), 'Service Worker must be at lingua-medica-v24');
+  assert.ok(!/transition\s*:\s*all\b/i.test(css), 'CSS must never use transition: all');
+
+  // Unified solid chip tokens & synchronized disclosure motion tokens
+  assert.match(css, /--chip-bg:\s*#F6F3ED;/);
+  assert.match(css, /--chip-open-hover-bg:\s*#F4DFE4;/);
+  assert.match(css, /--chip-bg:\s*#1F232D;/);
+  assert.match(css, /--chip-open-hover-bg:\s*#361D27;/);
+  assert.match(css, /--dur-disclosure:\s*210ms;/);
+  assert.match(css, /--ease-disclosure:\s*cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\);/);
+
+  // .lm-chip-pill uses solid --chip-bg and explicit synchronized transitions (no color-mix)
+  const chipPillBlock = css.match(/\.lm-chip-pill\s*\{[^}]*\}/);
+  assert.ok(chipPillBlock, '.lm-chip-pill rule must exist');
+  assert.ok(!chipPillBlock[0].includes('color-mix('), '.lm-chip-pill must use solid hex token --chip-bg instead of color-mix');
+  assert.match(chipPillBlock[0], /background-color\s+var\(--dur-disclosure\)\s+var\(--ease-disclosure\)/);
+  assert.match(chipPillBlock[0], /border-color\s+var\(--dur-disclosure\)\s+var\(--ease-disclosure\)/);
+  assert.match(chipPillBlock[0], /color\s+var\(--dur-disclosure\)\s+var\(--ease-disclosure\)/);
+
+  // :active on disclosure chips must ONLY scale, never flash background/border color before toggle
+  const chipActiveBlock = css.match(/\.lm-chip-toggle:active\s+\.lm-chip-pill,\s*\.lm-line-chip:active\s+\.lm-chip-pill\s*\{[^}]*\}/);
+  assert.ok(chipActiveBlock, 'Unified :active rule for .lm-chip-toggle/.lm-line-chip must exist');
+  assert.ok(!/background|border-color/i.test(chipActiveBlock[0]), 'Disclosure :active must not paint background/border before toggle');
+
+  // Hover strictly gated to (hover: hover) and (pointer: fine), separated into :not(.is-open):hover, masked hover, and .is-open:hover
+  assert.match(css, /@media \(hover: hover\) and \(pointer: fine\)\s*\{\s*\.lm-chip-toggle:not\(\.is-open\):not\(\.is-masked\):hover\s+\.lm-chip-pill/);
+  assert.match(css, /\.lm-line-chip\.is-masked:not\(\.is-open\):hover\s+\.lm-chip-pill\s*\{[\s\S]*border-color:\s*var\(--border-input\);/);
+  assert.match(css, /\.lm-chip-toggle\.is-open:hover\s+\.lm-chip-chev-svg[\s\S]*color:\s*var\(--accent-text\);/);
+  assert.match(css, /\.lm-stage-mini-btn:not\(\.is-active\):not\(\[aria-expanded="true"\]\):not\(\.is-warn-mini\):hover/);
+  assert.match(css, /\.lm-stage-mini-btn\.is-warn-mini:hover\s*\{[\s\S]*color:\s*var\(--warn\);/);
+  assert.match(css, /\.lm-icon-btn\.is-active,\s*\.lm-icon-btn\[aria-expanded="true"\]\s*\{/);
+  assert.match(css, /\.lm-icon-btn:active:not\(:disabled\)\s*\{\s*transform:\s*scale\(0\.975\);\s*\}/);
+  const wordBtnBlock = css.match(/\.lm-word-btn\.is-selected\s*\{[^}]*\}/);
+  assert.ok(wordBtnBlock && !/box-shadow/i.test(wordBtnBlock[0]), '.lm-word-btn.is-selected must animate via background-color without unanimated box-shadow');
+
+  // Reduced motion explicitly covers disclosure pills/icons/chevrons/details
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.lm-chip-pill[\s\S]*\.lm-chip-chev-svg[\s\S]*transition:\s*none !important;/);
+
+  // JS: no curIco.replaceWith in syncGaudeamusGlossBtnState; icon keeps safe data-ico and swaps childNodes only if changed
+  assert.match(iconsJs, /hasOwnProperty\.call\(PATHS,\s*name\)/);
+  assert.match(iconsJs, /data-ico="\$\{safeName\}"/);
+  const syncGlossFn = appJs.slice(appJs.indexOf('function syncGaudeamusGlossBtnState'), appJs.indexOf('function closeGaudeamusGlossarySmooth'));
+  assert.ok(!syncGlossFn.includes('replaceWith'), 'syncGaudeamusGlossBtnState must not replace the SVG node');
+  assert.ok(syncGlossFn.includes("curIco.getAttribute('data-ico') !== wantIcon"), 'syncGaudeamusGlossBtnState must skip SVG mutation when icon name is unchanged');
+
+  // JS: closeGaudeamusGlossarySmooth & glossToggle clear .is-selected, word buttons declare aria-expanded, and bindSmoothDetails uses .is-closing for symmetric chevron collapse
+  assert.ok(appJs.includes('aria-expanded="${isSelected}"'), 'Gaudeamus interactive word buttons must declare aria-expanded');
+  assert.ok((appJs.match(/\[data-gaud-word\]\.is-selected/g) || []).length >= 2, 'Both closeGaudeamusGlossarySmooth and glossToggle must clear .is-selected on words');
+  assert.ok(appJs.includes("details.classList.add('is-closing')"), 'bindSmoothDetails must mark .is-closing at t=0 for synchronized chevron collapse');
+  assert.match(css, /\.lm-details\[open\]:not\(\.is-closing\)\s*>\s*summary::before/);
 });

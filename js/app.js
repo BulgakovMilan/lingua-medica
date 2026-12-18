@@ -1722,7 +1722,7 @@
         return;
       }
       const fromOp = startH <= 1 ? 0 : Math.max(0.85, startOp);
-      const dur = Math.min(255, Math.max(180, 160 + Math.round(Math.abs(targetH - startH) * 0.24)));
+      const dur = Math.min(235, Math.max(195, 190 + Math.round(Math.abs(targetH - startH) * 0.14)));
       const anim = wrapEl.animate(
         [
           { height: `${startH.toFixed(1)}px`, opacity: fromOp },
@@ -1754,7 +1754,7 @@
         return;
       }
       wrapEl.classList.add('is-open', 'is-animating');
-      const dur = Math.min(225, Math.max(165, 150 + Math.round(startH * 0.2)));
+      const dur = Math.min(235, Math.max(195, 190 + Math.round(startH * 0.14)));
       const anim = wrapEl.animate(
         [
           { height: `${startH.toFixed(1)}px`, opacity: Math.max(0.1, startOp), offset: 0 },
@@ -1877,6 +1877,7 @@
         prev.cancelled = true;
         try { prev.anim.cancel(); } catch (err) {}
         detailsAnims.delete(details);
+        details.classList.remove('is-closing');
       }
 
       if (!shouldOpen) {
@@ -1886,10 +1887,11 @@
           parseFloat(cs.paddingBottom || '0') +
           parseFloat(cs.borderTopWidth || '0') +
           parseFloat(cs.borderBottomWidth || '0');
+        details.classList.add('is-closing');
         details.style.overflow = 'hidden';
         const anim = details.animate(
           [{ height: `${startH.toFixed(1)}px` }, { height: `${Math.ceil(endH)}px` }],
-          { duration: 195, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          { duration: 210, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
         );
         const rec = { anim, cancelled: false, targetOpen: false };
         detailsAnims.set(details, rec);
@@ -1897,6 +1899,7 @@
           if (rec.cancelled) return;
           rec.cancelled = true;
           if (detailsAnims.get(details) === rec) detailsAnims.delete(details);
+          details.classList.remove('is-closing');
           details.open = false;
           details.style.height = '';
           details.style.overflow = '';
@@ -1904,13 +1907,14 @@
         anim.onfinish = finishClose;
         anim.oncancel = finishClose;
       } else {
+        details.classList.remove('is-closing');
         details.open = true;
         details.style.height = '';
         const endH = details.getBoundingClientRect().height;
         details.style.overflow = 'hidden';
         const anim = details.animate(
           [{ height: `${startH.toFixed(1)}px` }, { height: `${endH.toFixed(1)}px` }],
-          { duration: 215, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          { duration: 210, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
         );
         const rec = { anim, cancelled: false, targetOpen: true };
         detailsAnims.set(details, rec);
@@ -3355,7 +3359,7 @@
       while (endIdx < normStr.length && /[,;:.!?]/.test(normStr[endIdx])) {
         trail += normStr[endIdx++];
       }
-      const btnHtml = `<button type="button" class="lm-word-btn${isSelected ? ' is-selected' : ''}" data-gaud-word="${key}:${wordIdx}"${wordTitle}>${formatLatinText(tok)}</button>`;
+      const btnHtml = `<button type="button" class="lm-word-btn${isSelected ? ' is-selected' : ''}" data-gaud-word="${key}:${wordIdx}" aria-expanded="${isSelected}"${wordTitle}>${formatLatinText(tok)}</button>`;
       out += trail ? `<span class="lm-word-unit">${btnHtml}${escapeHtml(trail)}</span>` : btnHtml;
       wordIdx++;
       lastIdx = endIdx;
@@ -5916,11 +5920,14 @@
     glossBtn.classList.toggle('is-open', !!isOpen);
     glossBtn.classList.toggle('is-masked', masked);
     glossBtn.setAttribute('aria-expanded', String(!!isOpen));
+    const wantIcon = masked ? 'eye-off' : 'book-open';
     const curIco = glossBtn.querySelector('.lm-chip-ico');
-    if (curIco) {
+    if (curIco && curIco.getAttribute('data-ico') !== wantIcon) {
+      curIco.setAttribute('data-ico', wantIcon);
       const tpl = document.createElement('template');
-      tpl.innerHTML = ICO.svg(masked ? 'eye-off' : 'book-open', 'lm-ico lm-chip-ico').trim();
-      if (tpl.content.firstElementChild) curIco.replaceWith(tpl.content.firstElementChild);
+      tpl.innerHTML = ICO.svg(wantIcon, 'lm-ico lm-chip-ico').trim();
+      const freshSvg = tpl.content.firstElementChild;
+      if (freshSvg) curIco.replaceChildren(...freshSvg.childNodes);
     }
   }
 
@@ -5935,8 +5942,8 @@
       const hideRu = app.gaudMode === 'hide-ru' && !app.gaudRevealedLines[key];
       const glossBtn = lineEl.querySelector(`[data-gaud-gloss-toggle="${key}"]`);
       syncGaudeamusGlossBtnState(glossBtn, false, hideRu);
-      lineEl.querySelectorAll('[data-gaud-word].is-active').forEach(w => {
-        w.classList.remove('is-active');
+      lineEl.querySelectorAll('[data-gaud-word].is-selected').forEach(w => {
+        w.classList.remove('is-selected');
         w.setAttribute('aria-expanded', 'false');
       });
       animateCollapsible(acc, null, false, { clearOnClose: () => { inner.innerHTML = ''; } });
@@ -5991,6 +5998,10 @@
       const hideRu = app.gaudMode === 'hide-ru' && !app.gaudRevealedLines[key];
       if (st && line && acc && inner) {
         syncGaudeamusGlossBtnState(glossToggle, true, hideRu);
+        lineEl.querySelectorAll('[data-gaud-word].is-selected').forEach(w => {
+          w.classList.remove('is-selected');
+          w.setAttribute('aria-expanded', 'false');
+        });
         animateCollapsible(
           acc,
           () => { inner.innerHTML = buildLineGlossaryHtml(st, line, key, hideRu); },
