@@ -214,46 +214,120 @@
   }
 
   let toastTimer = null;
+  let toastExitTimer = null;
+  let toastExitEndListener = null;
+  let toastSeq = 0;
   let toastActionHandler = null;
-  function hideToast() {
+
+  function clearToastExitPending() {
+    clearTimeout(toastExitTimer);
+    toastExitTimer = null;
+    const el = document.getElementById('toast');
+    if (el && toastExitEndListener) {
+      el.removeEventListener('transitionend', toastExitEndListener);
+      toastExitEndListener = null;
+    }
+  }
+
+  function finalizeToastDom(instant) {
+    clearToastExitPending();
+    const el = document.getElementById('toast');
+    const msgEl = document.getElementById('toast-msg');
+    const actBtn = document.getElementById('toast-action');
+    const actPill = actBtn && actBtn.querySelector('.lm-toast-action-pill');
+    if (el) {
+      if (instant) el.classList.add('is-instant');
+      el.classList.remove('is-visible', 'is-exiting', 'has-action', 'is-top');
+      try { el.inert = true; } catch (e) {}
+    }
+    if (actBtn) {
+      actBtn.classList.add('hidden');
+      actBtn.removeAttribute('tabindex');
+    }
+    if (actPill) actPill.textContent = '';
+    else if (actBtn) actBtn.textContent = '';
+    if (msgEl) msgEl.textContent = '';
+    if (el && instant) {
+      void el.offsetWidth;
+      el.classList.remove('is-instant');
+    }
+    syncHideBarTip();
+  }
+
+  function hideToast(opts) {
     clearTimeout(toastTimer);
+    toastTimer = null;
+    clearToastExitPending();
     toastActionHandler = null;
     const el = document.getElementById('toast');
+    if (!el) return;
     const actBtn = document.getElementById('toast-action');
-    if (el) el.classList.remove('is-visible');
-    if (actBtn) actBtn.classList.add('hidden');
-    syncHideBarTip();
+    const seq = ++toastSeq;
+    const wasVisible = el.classList.contains('is-visible');
+    const immediate = !!(opts && opts.immediate) || isReducedMotion() || !wasVisible;
+    if (immediate) {
+      finalizeToastDom(true);
+      return;
+    }
+    // Keep text & action button mounted with identical geometry until opacity exit completes, but remove from focus/hit-testing!
+    el.classList.remove('is-visible');
+    el.classList.add('is-exiting');
+    try { el.inert = true; } catch (e) {}
+    if (actBtn) {
+      actBtn.tabIndex = -1;
+      if (document.activeElement === actBtn) try { actBtn.blur(); } catch (e) {}
+    }
+    const finish = () => {
+      if (seq !== toastSeq) return;
+      finalizeToastDom();
+    };
+    toastExitEndListener = (ev) => {
+      if (ev.target === el && ev.propertyName === 'opacity') finish();
+    };
+    el.addEventListener('transitionend', toastExitEndListener);
+    toastExitTimer = setTimeout(finish, 240);
   }
 
   function showToast(msg, opts) {
     const el = document.getElementById('toast');
     const msgEl = document.getElementById('toast-msg');
     const actBtn = document.getElementById('toast-action');
+    const actPill = actBtn && actBtn.querySelector('.lm-toast-action-pill');
     if (!el) return;
+    const seq = ++toastSeq;
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    clearToastExitPending();
+    el.classList.remove('is-exiting');
+    try { el.inert = false; } catch (e) {}
+
     if (msgEl) msgEl.textContent = msg;
     else el.textContent = msg;
 
     toastActionHandler = null;
+    const hasAction = !!(actBtn && opts && opts.actionLabel && typeof opts.onAction === 'function');
     if (actBtn) {
-      if (opts && opts.actionLabel && typeof opts.onAction === 'function') {
-        actBtn.textContent = opts.actionLabel;
+      actBtn.removeAttribute('tabindex');
+      if (hasAction) {
+        if (actPill) actPill.textContent = opts.actionLabel;
+        else actBtn.textContent = opts.actionLabel;
         actBtn.classList.remove('hidden');
         toastActionHandler = opts.onAction;
       } else {
         actBtn.classList.add('hidden');
-        actBtn.textContent = '';
+        if (actPill) actPill.textContent = '';
+        else actBtn.textContent = '';
       }
     }
-
+    el.classList.toggle('is-top', !!activeModalEl);
+    el.classList.toggle('has-action', hasAction);
     el.classList.add('is-visible');
     syncHideBarTip();
-    clearTimeout(toastTimer);
-    const dur = (opts && opts.durationMs) ? opts.durationMs : (toastActionHandler ? 4200 : 2000);
+
+    const dur = (opts && opts.durationMs) ? opts.durationMs : (toastActionHandler ? 4200 : 2200);
     toastTimer = setTimeout(() => {
-      el.classList.remove('is-visible');
-      toastActionHandler = null;
-      if (actBtn) actBtn.classList.add('hidden');
-      syncHideBarTip();
+      if (seq !== toastSeq) return;
+      hideToast();
     }, dur);
   }
 
@@ -293,7 +367,7 @@
 
   function openModal(modalEl, triggerEl) {
     if (!modalEl) return;
-    hideToast();
+    hideToast({ immediate: true });
     if (activeModalEl && activeModalEl !== modalEl) {
       closeModal(activeModalEl, { instant: true });
     }
@@ -1032,7 +1106,7 @@
       const blockedByDock =
         (ttsBar && !ttsBar.classList.contains('hidden')) ||
         (resBar && !resBar.classList.contains('hidden')) ||
-        (toastEl && toastEl.classList.contains('is-visible')) ||
+        (toastEl && (toastEl.classList.contains('is-visible') || toastEl.classList.contains('is-exiting'))) ||
         onbOpen;
       const wasHidden = mobTip.classList.contains('hidden');
       const showMobTip = eligible && !blockedByDock;
@@ -3918,6 +3992,7 @@
   function hideResumeBar() {
     const bar = document.getElementById('resume-bar');
     if (bar) bar.classList.add('hidden');
+    document.body.classList.remove('has-resume-dock');
     syncHideBarTip();
   }
 
@@ -4088,7 +4163,7 @@
     if (persist !== false && app.tab === 'learn' && newTab !== 'learn') captureLearnPosition();
     if (persist !== false) {
       hideResumeBar();
-      hideToast();
+      hideToast({ immediate: true });
     }
     closeGaudPopovers();
     if (app.tab === 'exam' && newTab !== 'exam') stopExamTimer();
@@ -4312,11 +4387,9 @@
   });
   document.getElementById('toast-action').addEventListener('click', () => {
     const fn = toastActionHandler;
-    toastActionHandler = null;
-    clearTimeout(toastTimer);
-    document.getElementById('toast').classList.remove('is-visible');
-    document.getElementById('toast-action').classList.add('hidden');
-    if (typeof fn === 'function') fn();
+    if (typeof fn !== 'function') return;
+    hideToast();
+    fn();
   });
   document.getElementById('select-session-size').addEventListener('change', e => {
     app.sessionSize = Number(e.target.value) || 0;
@@ -6354,10 +6427,10 @@
       updateStats();
       setTab(app.tab, false);
       const isEn = app.lang === 'en';
+      closeModal(settingsModal);
       showToast(res.persistent
         ? (isEn ? 'Progress restored from backup' : 'Прогресс восстановлен из резервной копии')
         : (isEn ? 'Progress loaded for current tab only (storage restricted)' : 'Прогресс загружен только на текущую сессию (ограничение хранилища)'));
-      closeModal(settingsModal);
     };
     reader.readAsText(file, 'utf-8');
   });
@@ -6407,9 +6480,9 @@
     const payload = `[Lingua Medica · ${isEn ? 'note' : 'замечание'}]\n${text}`;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(payload).then(() => {
-        showToast(isEn ? 'Note copied' : 'Заметка скопирована');
         document.getElementById('feedback-text').value = '';
         closeModal(fbModal);
+        showToast(isEn ? 'Note copied' : 'Заметка скопирована');
       }).catch(() => showToast(isEn ? 'Copy text manually' : 'Скопируйте текст вручную'));
     } else {
       showToast(isEn ? 'Clipboard unavailable — copy manually' : 'Копирование недоступно — скопируйте текст вручную');
@@ -6653,6 +6726,7 @@
       : `${pref} · ${it.plain}`;
     txt.textContent = labelText;
     bar.classList.remove('hidden');
+    document.body.classList.add('has-resume-dock');
     syncHideBarTip();
   }
 

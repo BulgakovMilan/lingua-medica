@@ -967,7 +967,7 @@ test('Round 19: Adaptive Settings sheet, WAI-ARIA switches, isolated nav spring 
   assert.match(css, /max-height:\s*90vh;\s*max-height:\s*90dvh;/);
   assert.match(css, /\[data-theme="dark"\]\s*\.lm-course-sem-btn\.is-active\s*\{[\s\S]*color:\s*#FFFFFF;/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.lm-sheet/);
-  assert.match(swJs, /lingua-medica-v24/);
+  assert.match(swJs, /lingua-medica-v25/);
 });
 
 test('Round 19B (v20): Quick-Jump Ctrl+K, Shortcuts sheet, Actionable Stats Hub, Equalizer, Unified Gaudeamus Switches & EN parity', () => {
@@ -1079,7 +1079,7 @@ test('Round 21–22 (v23): Editorial swipe/rating ledger, clean bottom toast, ba
   const iconsJs = fs.readFileSync(path.join(ROOT, 'js/icons.js'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
-  assert.ok(swJs.includes("CACHE_NAME = 'lingua-medica-v24'"), 'Service Worker must bump cache to lingua-medica-v24');
+  assert.ok(swJs.includes("CACHE_NAME = 'lingua-medica-v25'"), 'Service Worker must bump cache to lingua-medica-v25');
 
   // 1-2. Swipe cues & joined ledger rating bars (no ALL-CAPS stamps, no full-card wash)
   assert.match(css, /\.lm-swipe-stamp\s*\{[\s\S]*text-transform:\s*none;/, 'Swipe gesture pill must use refined sentence case, never ALL CAPS');
@@ -1123,7 +1123,7 @@ test('Round 21–22 (v23): Editorial swipe/rating ledger, clean bottom toast, ba
   assert.match(css, /\.lm-grade-btn:focus-visible,\s*\.lm-grade-flip:focus-visible\s*\{[\s\S]*outline-offset:\s*-2px;/, 'Trainer ledger buttons must use inset -2px focus-visible inside overflow:hidden dock');
   assert.match(css, /\.lm-audio-dock\s+\.lm-dock-btn\s*\{[\s\S]*min-width:\s*44px;\s*min-height:\s*44px;/, 'Mobile audio dock buttons must preserve >=44x44px touch targets');
   assert.match(css, /\.lm-toast-action\s*\{[\s\S]*min-height:\s*44px;/, 'Mobile toast action button must preserve >=44px touch height');
-  assert.match(css, /html\[data-scroll-locked="1"\]\s+body\.has-bottom-bar\.has-audio-dock\s+\.lm-toast\s*\{[\s\S]*top:\s*calc\(14px/, 'Modal-open toast must rise into top scrim even when bottom bar and audio dock are active');
+  assert.match(css, /body\.has-bottom-bar\.has-audio-dock\s+\.lm-toast\.is-top\s*\{[\s\S]*top:\s*calc\(14px/, 'Modal-open toast (.is-top) must rise into top scrim even when bottom bar and audio dock are active');
   assert.ok(appJs.includes("document.body.classList.add('has-audio-dock')"), 'Floating audio dock must toggle body.has-audio-dock for safe bottom spacing');
   assert.ok(appJs.includes('setActiveSingingHighlight(step ? step.singKey : null, \'read\')'), 'Gaudeamus stanza reading must pass explicit read mode');
   assert.ok(appJs.includes("!(stNow.activeKind === 'speech-mp3' && app.activeSingingMode === 'read')"), 'Idle vocal player UI refresh must preserve active Gaudeamus read-mode highlight');
@@ -1233,7 +1233,7 @@ test('Round 23 (v24): Synchronized disclosure button color/motion transitions wi
   const iconsJs = fs.readFileSync(path.join(ROOT, 'js/icons.js'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
-  assert.ok(swJs.includes("CACHE_NAME = 'lingua-medica-v24'"), 'Service Worker must be at lingua-medica-v24');
+  assert.ok(swJs.includes("CACHE_NAME = 'lingua-medica-v25'"), 'Service Worker must be at lingua-medica-v25');
   assert.ok(!/transition\s*:\s*all\b/i.test(css), 'CSS must never use transition: all');
 
   // Unified solid chip tokens & synchronized disclosure motion tokens
@@ -1283,4 +1283,62 @@ test('Round 23 (v24): Synchronized disclosure button color/motion transitions wi
   assert.ok((appJs.match(/\[data-gaud-word\]\.is-selected/g) || []).length >= 2, 'Both closeGaudeamusGlossarySmooth and glossToggle must clear .is-selected on words');
   assert.ok(appJs.includes("details.classList.add('is-closing')"), 'bindSmoothDetails must mark .is-closing at t=0 for synchronized chevron collapse');
   assert.match(css, /\.lm-details\[open\]:not\(\.is-closing\)\s*>\s*summary::before/);
+});
+
+test('Round 24 (v25): Circular switch thumb geometry, clean stripe-free smooth-exit toast, and zero blue tap-highlight on study cards', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'css/design-system.css'), 'utf8');
+  const appJs = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
+  const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+
+  assert.ok(swJs.includes("CACHE_NAME = 'lingua-medica-v25'"), 'Service Worker must bump cache to lingua-medica-v25');
+  assert.ok(!/transition\s*:\s*all\b/i.test(css), 'CSS must never use transition: all');
+
+  // 1. Switch thumb stays pure circle (18x18, border-radius: 50%), zero asymmetric width squish or translate3d(13px)
+  const switchThumbBlock = css.match(/\.lm-switch-thumb\s*\{[^}]*\}/);
+  assert.ok(switchThumbBlock, '.lm-switch-thumb rule must exist');
+  assert.match(switchThumbBlock[0], /width:\s*18px;/);
+  assert.match(switchThumbBlock[0], /height:\s*18px;/);
+  assert.match(switchThumbBlock[0], /border-radius:\s*50%;/);
+  assert.ok(!/\bwidth\s+\d+ms/.test(switchThumbBlock[0]), '.lm-switch-thumb must not transition layout width');
+  assert.ok(!/\.lm-switch-thumb\s*\{\s*width:\s*21px/i.test(css), 'Asymmetric width: 21px on :active switch thumb must be removed');
+  assert.ok(!/translate3d\(13px,\s*0,\s*0\)/.test(css), 'Asymmetric translate3d(13px, 0, 0) on checked :active switch thumb must be removed');
+
+  // 2. Toast: zero left maroon stripe, uniform border, smooth exit lifecycle before DOM cleanup
+  const toastBlock = css.match(/\.lm-toast\s*\{[^}]*\}/);
+  const darkToastBlock = css.match(/\[data-theme="dark"\]\s*\.lm-toast\s*\{[^}]*\}/);
+  assert.ok(toastBlock && !/border-left:/i.test(toastBlock[0]), 'Light toast must not have a left accent border stripe');
+  assert.ok(darkToastBlock && !/border-left:/i.test(darkToastBlock[0]), 'Dark toast must not have a left accent border stripe');
+  assert.ok(html.includes('<span class="lm-toast-action-pill"></span>'), 'Toast action button must use inner pill inside >=44px touch target');
+  assert.match(css, /\.lm-toast\.is-exiting\s*\{/);
+  assert.match(css, /\.lm-toast\.has-action\s+\.lm-toast-msg\s*\{\s*padding:\s*8px 0;\s*\}/);
+  assert.match(css, /body\.has-resume-dock\s+\.lm-toast,[\s\S]*bottom:\s*84px;/, 'Desktop toast must lift to bottom:84px above #resume-bar');
+  assert.match(css, /\.lm-hide-toggle:focus-visible,\s*\.lm-pop-switch:focus-visible\s*\{\s*outline:\s*none;\s*\}/, 'Button-based switches must draw a single focus-visible ring on .lm-switch-track');
+  assert.ok(appJs.includes('function finalizeToastDom(instant)') && appJs.includes("ev.propertyName === 'opacity'"), 'Toast must wait for opacity transitionend before hiding action button/clearing DOM');
+  assert.match(css, /\.lm-toast\.is-instant\s*\{\s*transition:\s*none !important;\s*\}/, 'Immediate toast hide must suppress transition to prevent empty ghost box fade');
+  assert.ok(appJs.includes("el.classList.toggle('is-top', !!activeModalEl)"), 'Toast top/bottom position must lock at showToast() time via .is-top');
+  assert.ok(appJs.includes('hideToast({ immediate: true })'), 'openModal and setTab must clear exiting toast immediately without vertical teleport');
+  assert.ok(appJs.includes('el.inert = true') && appJs.includes('actBtn.tabIndex = -1'), 'Exiting toast must disable keyboard focusability during fade-out');
+
+  // 3. Zero blue Android tap-highlight on interactive study card surfaces + palette-aligned pressed feedback
+  const tapBlock = css.match(/button,\s*a,[\s\S]*?-webkit-tap-highlight-color:\s*transparent;/);
+  assert.ok(tapBlock, 'Unified tap-highlight reset block must exist');
+  for (const cls of ['.lm-flash-surface', '.lm-exam-surface', '.lm-card', '.lm-stage-card', '.lm-switch-row']) {
+    assert.ok(tapBlock[0].includes(cls), `Tap-highlight reset must cover ${cls}`);
+  }
+  assert.match(css, /\.lm-flash-surface:not\(\.is-dragging\):not\(\.is-flying\):not\(:has\(button:active\)\):active/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.lm-switch-track,[\s\S]*\.lm-switch-thumb,[\s\S]*\.lm-flash-surface,/);
+
+  // 4. Trainer grading ledger buttons must NOT show bottom colored inset underline bar
+  for (const sel of [
+    /\.lm-grade-btn\.is-current\.is-review\s*\{[^}]*\}/g,
+    /\.lm-grade-btn\.is-current\.is-mastered\s*\{[^}]*\}/g
+  ]) {
+    const matches = css.match(sel) || [];
+    assert.ok(matches.length >= 2, `Expected light + dark rules for ${sel}`);
+    for (const blk of matches) {
+      assert.ok(!/box-shadow\s*:\s*inset\s+0\s+-/i.test(blk), `Trainer grade button must not render bottom inset underline: ${blk}`);
+      assert.ok(!/border-bottom/i.test(blk), `Trainer grade button must not render border-bottom underline: ${blk}`);
+    }
+  }
 });

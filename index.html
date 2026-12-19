@@ -1323,10 +1323,10 @@
     </div>
   </div>
 
-  <!-- Toast (Top Safe Zone — never collides with bottom docks!) -->
+  <!-- Toast (Bottom Safe Zone on page; Top Scrim when modal open) -->
   <div id="toast" class="lm-toast" role="status" aria-live="polite">
-    <span id="toast-msg"></span>
-    <button id="toast-action" type="button" class="hidden lm-toast-action"></button>
+    <span id="toast-msg" class="lm-toast-msg"></span>
+    <button id="toast-action" type="button" class="hidden lm-toast-action"><span class="lm-toast-action-pill"></span></button>
   </div>
 
   <script src="./js/app.js"></script>
